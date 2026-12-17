@@ -25,9 +25,11 @@ _server: McpServer | None = None
 
 
 def catalog() -> tuple[Tool, ...]:
-    """Outils exposés aux agents externes. Vide jusqu'à la phase V4 03."""
+    """Outils exposés aux agents externes (catalogue version ``CATALOG_VERSION``)."""
 
-    return ()
+    from .gateway_tools import READ_TOOLS
+
+    return READ_TOOLS
 
 
 def server() -> McpServer:

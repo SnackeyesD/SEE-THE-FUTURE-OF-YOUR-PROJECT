@@ -893,7 +893,14 @@ mod tests {
             json!("2025-11-25")
         );
         let tools = exchange(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }));
-        assert_eq!(tools["result"]["tools"], json!([]));
+        let names: Vec<&str> = tools["result"]["tools"]
+            .as_array()
+            .expect("liste d'outils")
+            .iter()
+            .filter_map(|tool| tool["name"].as_str())
+            .collect();
+        assert!(names.contains(&"list_projects"));
+        assert!(names.contains(&"get_results"));
         manager.shutdown();
     }
 

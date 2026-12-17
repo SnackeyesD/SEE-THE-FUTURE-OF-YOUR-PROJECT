@@ -30,7 +30,7 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 |---|---|---|
 | 01 — Audit & décisions | **terminée** (2026-12-17), maquette des réglages reportée en phase 06 | [`audit.md`](01-audit-et-decisions/audit.md), [`catalogue-outils.md`](01-audit-et-decisions/catalogue-outils.md), ADR 0022–0023 |
 | 02 — Pont & passerelle locale | **terminée** (2026-12-17), tests Windows et clients réels en attente | [`IMPLEMENTATION.md`](02-pont-et-passerelle/IMPLEMENTATION.md), `see-the-future mcp`, socket + jeton, sous-ensemble MCP, protocole `1.18.0`, panneau minimal |
-| 03 — Outils de lecture | à faire | [`03-outils-lecture/README.md`](03-outils-lecture/README.md) |
+| 03 — Outils de lecture | **terminée** (2026-12-17), jalon A à valider avec deux clients | [`IMPLEMENTATION.md`](03-outils-lecture/IMPLEMENTATION.md), 8 outils, nettoyage commun, schémas issus du protocole |
 | 04 — Simulation & analyse | à faire | [`04-simulation-analyse/README.md`](04-simulation-analyse/README.md) |
 | 05 — Propositions & validation | à faire | [`05-propositions-validation/README.md`](05-propositions-validation/README.md) |
 | 06 — Réglages, journal & UX | à faire | [`06-reglages-journal/README.md`](06-reglages-journal/README.md) |

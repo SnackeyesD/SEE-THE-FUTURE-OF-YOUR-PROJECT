@@ -191,6 +191,7 @@ const pyHeader = [
   "",
   "from __future__ import annotations",
   "",
+  "import json",
   "from typing import Any, Literal",
   "",
   "from pydantic import BaseModel, ConfigDict",
@@ -203,7 +204,22 @@ const pyHeader = [
 const tsBody = defNames.map((name) => tsDefinition(name, defs[name])).join("\n\n");
 const pyBody = defNames.map((name) => pyDefinition(name, defs[name])).join("\n\n\n");
 const tsContent = `${tsHeader}\n${tsBody}\n`;
-const pyContent = `${pyHeader}${pyBody}\n`;
+const gatewayToolSchemas = Object.fromEntries(
+  defNames
+    .filter((name) => name.startsWith("GatewayTool"))
+    .map((name) => [name, defs[name]]),
+);
+const gatewayToolJson = JSON.stringify(gatewayToolSchemas, null, 2);
+if (gatewayToolJson.includes('"""')) {
+  throw new Error("GatewayTool* schemas must not contain triple quotes");
+}
+const pyGatewayTools = [
+  "",
+  "",
+  "# Schémas JSON bruts des outils MCP de la passerelle, contraintes comprises.",
+  `GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""${gatewayToolJson}""")`,
+].join("\n");
+const pyContent = `${pyHeader}${pyBody}${pyGatewayTools}\n`;
 
 const outputs = [
   [tsPath, tsContent],

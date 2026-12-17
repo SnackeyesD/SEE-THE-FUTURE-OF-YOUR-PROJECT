@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -1623,6 +1624,66 @@ class GatewayStatusResult(BaseModel):
     mcpVersions: list[str]
 
 
+class GatewayToolListProjectsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cursor: str | None = None
+    limit: int | None = None
+    includeArchived: bool | None = None
+
+
+class GatewayToolGetProjectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+
+
+class GatewayToolListScenariosInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    includeArchived: bool | None = None
+
+
+class GatewayToolListRunsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    cursor: str | None = None
+    limit: int | None = None
+
+
+class GatewayToolGetResultsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    runId: str | None = None
+
+
+class GatewayToolGetProvenanceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    runId: str
+    metric: str
+    month: int | None = None
+
+
+class GatewayToolLookupBenchmarkInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    indicator: str
+    country: str | None = None
+    region: str | None = None
+    sector: str | None = None
+    subsector: str | None = None
+    asOf: str | None = None
+
+
+GatewayToolListTemplatesInput = dict[str, Any]
+
+
 class AgentCancelParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2256,3 +2317,194 @@ class SimulationExplainResult(BaseModel):
     repaired: bool
     reason: str | None = None
     provenance: Provenance
+
+# Schémas JSON bruts des outils MCP de la passerelle, contraintes comprises.
+GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
+  "GatewayToolListProjectsInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]{1,6}$",
+        "description": "Curseur opaque renvoyé par l'appel précédent (nextCursor)."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "description": "Nombre d'éléments par page (50 au plus, 20 par défaut)."
+      },
+      "includeArchived": {
+        "type": "boolean",
+        "description": "Inclure les éléments archivés."
+      }
+    }
+  },
+  "GatewayToolGetProjectInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Identifiant du projet (list_projects)."
+      }
+    }
+  },
+  "GatewayToolListScenariosInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "includeArchived": {
+        "type": "boolean",
+        "description": "Inclure les éléments archivés."
+      }
+    }
+  },
+  "GatewayToolListRunsInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Restreindre à une branche."
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]{1,6}$",
+        "description": "Curseur opaque renvoyé par l'appel précédent (nextCursor)."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "description": "Nombre d'éléments par page (50 au plus, 20 par défaut)."
+      }
+    }
+  },
+  "GatewayToolGetResultsInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Run final à lire ; par défaut le plus récent."
+      }
+    }
+  },
+  "GatewayToolGetProvenanceInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "runId",
+      "metric"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "metric": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,40}$",
+        "description": "Par exemple profit_p50, loss_probability ; avec month : cash_p50."
+      },
+      "month": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 600,
+        "description": "Mois (1 = premier) pour une métrique mensuelle."
+      }
+    }
+  },
+  "GatewayToolLookupBenchmarkInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "indicator"
+    ],
+    "properties": {
+      "indicator": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "Indicateur canonique, par exemple gross_margin_rate."
+      },
+      "country": {
+        "type": "string",
+        "maxLength": 8,
+        "description": "Code pays ISO, par exemple CI ou SN."
+      },
+      "region": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "sector": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "subsector": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "asOf": {
+        "type": "string",
+        "format": "date",
+        "description": "Date de référence AAAA-MM-JJ."
+      }
+    }
+  },
+  "GatewayToolListTemplatesInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}""")
