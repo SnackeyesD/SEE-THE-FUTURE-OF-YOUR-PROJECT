@@ -26,11 +26,11 @@ fixe aussi la forme de toutes les réponses futures.
 
 ## 3. Livrables
 
-- [ ] Huit outils déclarés dans le catalogue, avec schémas d'entrée et de
+- [x] Huit outils déclarés dans le catalogue, avec schémas d'entrée et de
       sortie dérivés de `messages.schema.json`.
-- [ ] Fonction de nettoyage commune à toutes les réponses.
-- [ ] Texte de provenance commun (« chiffres issus du moteur… »).
-- [ ] Tests par outil.
+- [x] Fonction de nettoyage commune à toutes les réponses.
+- [x] Texte de provenance commun (« chiffres issus du moteur… »).
+- [x] Tests par outil.
 
 ## 4. Tâches détaillées
 

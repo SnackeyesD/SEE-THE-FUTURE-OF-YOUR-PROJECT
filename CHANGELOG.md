@@ -12,8 +12,11 @@ et le versionnage sémantique.
   passerelle locale, désactivée par défaut. Un agent IA (Claude Code, Codex,
   Claude Desktop…) lance `see-the-future mcp` et rejoint l'application ouverte
   par une socket réservée à l'utilisateur, authentifiée par un jeton du
-  trousseau ; aucun port réseau. Révocation en un clic. Aucun outil n'est
-  encore exposé (plan V4, ADR 0022 et 0023).
+  trousseau ; aucun port réseau. Révocation en un clic. Huit outils de
+  lecture : projets, scénarios, runs finaux, résultats P10/P50/P90 avec
+  graine, provenance d'un chiffre, référentiels et modèles. Réponses
+  nettoyées (clés, chemins, courriels) et plafonnées à 64 Ko (plan V4,
+  ADR 0022 et 0023).
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit

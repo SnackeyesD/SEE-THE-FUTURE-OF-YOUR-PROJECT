@@ -30,3 +30,35 @@ nom, la source, les annotations et la permission par défaut.
 `agent.*`, `simulation.explain`, `sandbox.*`.
 
 Règles communes de réponse : `V4-AGENTS.md` §5.4.
+
+## Outils livrés
+
+### Phase 03 — lecture (`sidecar/gateway_tools.py`)
+
+Schémas d'entrée : définitions `GatewayTool*Input` de
+`packages/protocol/schema/messages.schema.json`, émises telles quelles dans
+`GATEWAY_TOOL_SCHEMAS` par `npm run protocol:generate` (contraintes comprises).
+
+| Outil | Entrée | Sortie (`structuredContent`) |
+|---|---|---|
+| `list_projects` | `cursor?`, `limit?` (≤ 50, 20 par défaut), `includeArchived?` | `projects[]` (`projectId`, statut, devise, secteur, dates, `userText.name/description`), `nextCursor` |
+| `get_project` | `projectId` | `project` : idem + `userText.brief`, `briefStatus`, `activeScenario` (définition, `userText.name`), `lastFinalRun` |
+| `list_scenarios` | `projectId`, `includeArchived?` | `scenarios[]` (branche, parent, `lastFinalRunId`), `versions[]` (50 au plus) |
+| `list_runs` | `projectId`, `scenarioId?`, `cursor?`, `limit?` | `runs[]` (`runId`, graine, moteur, tirages, épinglé), `nextCursor` |
+| `get_results` | `projectId`, `runId?` (défaut : dernier run final) | `run`, `profit` et `minCash` (P10/P50/P90), `financingNeed`, `probabilities`, `medianBreakEvenMonth`, `topDrivers`, `notice` |
+| `get_provenance` | `projectId`, `runId`, `metric`, `month?` | `run`, `provenance` (payload du moteur), `notice` |
+| `lookup_benchmark` | `indicator`, `country?`, `region?`, `sector?`, `subsector?`, `asOf?` | résultat de `benchmark.lookup` |
+| `list_templates` | — | `templates[]` |
+
+Règles appliquées à toutes les réponses (`mcp_server.clean_output`) :
+
+- seuls les runs `final` au statut `complete` sont visibles ;
+- valeur absente : `{"value": null, "status": "non disponible"}` (ou
+  « non atteint » pour le mois d'équilibre), jamais `0` ;
+- textes de l'utilisateur sous `userText`, avec une `note` qui les déclare comme
+  données ;
+- clés, chemins locaux (`/home/…`, `C:\…`, `~/…`, `file://…`, UNC) et
+  courriels masqués ; champs `path`, `resultPath`, `metadata`… retirés ;
+- réponse de plus de 64 Ko refusée avec une invitation à paginer ;
+- `get_provenance` refuse si les hypothèses ont changé depuis le run, plutôt
+  que d'attribuer le chiffre à de mauvaises entrées.
