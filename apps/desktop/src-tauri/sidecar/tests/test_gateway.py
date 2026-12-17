@@ -177,7 +177,7 @@ def test_rpc_gateway_relays_mcp_once_enabled(process: SidecarProcess) -> None:
         {"connectionId": "c1", "message": _request("tools/list")},
         request_id=3,
     )["result"]["reply"]
-    assert tools["result"]["tools"] == []
+    assert len(tools["result"]["tools"]) == 8
 
 
 def test_rpc_gateway_validates_params(process: SidecarProcess) -> None:
@@ -185,3 +185,17 @@ def test_rpc_gateway_validates_params(process: SidecarProcess) -> None:
     assert process.call("gateway.settings.set", {"enabled": "oui"}, request_id=2)["error"][
         "code"
     ] == INVALID_PARAMS
+
+
+def test_rpc_gateway_reads_projects_from_a_worker(process: SidecarProcess) -> None:
+    process.call("gateway.settings.set", {"enabled": True})
+    created = process.call("project.create", {"name": "Via agent"}, request_id=2)["result"]
+    reply = process.call(
+        "gateway.message",
+        {"connectionId": "c1", "client": "codex",
+         "message": _request("tools/call", {"name": "list_projects", "arguments": {}})},
+        request_id=3,
+    )["result"]["reply"]
+    projects = reply["result"]["structuredContent"]["projects"]
+    assert [item["projectId"] for item in projects] == [created["project"]["id"]]
+    assert projects[0]["userText"]["name"] == "Via agent"

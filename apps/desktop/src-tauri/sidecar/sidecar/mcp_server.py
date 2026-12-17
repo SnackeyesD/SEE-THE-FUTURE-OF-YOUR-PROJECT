@@ -8,6 +8,7 @@ le catalogue d'outils et les appels.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
@@ -15,12 +16,29 @@ from dataclasses import dataclass, field
 from threading import Lock
 from typing import Any, Literal
 
+from agent_core.guardrails import scrub_secrets
+
 LATEST_MCP_VERSION = "2026-07-28"
 SUPPORTED_MCP_VERSIONS = (LATEST_MCP_VERSION, "2025-11-25", "2025-06-18")
 CATALOG_VERSION = "1"
 SERVER_NAME = "see-the-future"
 SERVER_TITLE = "See The Future"
 JOURNAL_SIZE = 200
+MAX_RESPONSE_BYTES = 64 * 1024
+
+_PATH_PATTERNS = (
+    re.compile(r"file://\S+", re.IGNORECASE),
+    re.compile(r"(?<![\w.])/(?:home|Users|root|tmp|var|mnt|media|private|opt|etc|Volumes)/[^\s\"'<>|]*"),
+    re.compile(r"\b[A-Za-z]:[\\/][^\s\"'<>|]*"),
+    re.compile(r"\\\\[^\s\"'<>|]+"),
+    re.compile(r"(?<![\w/])~[/\\][^\s\"'<>|]*"),
+)
+_EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_SECRET_KEYS = frozenset({
+    "apikey", "api_key", "secret", "authorization", "password", "token",
+    "accesstoken", "refreshtoken", "clientsecret",
+})
+_DROPPED_KEYS = frozenset({"path", "filePath", "resultPath", "dataDir", "sourcePath", "metadata"})
 
 INSTRUCTIONS = (
     "See The Future simule la viabilité d'un projet d'entreprise par Monte Carlo. "
@@ -209,14 +227,24 @@ class McpServer:
             structured = tool.handler(arguments)
         except ToolError as error:
             self._record(client, tool.name, decision, "erreur", started)
-            return _result(request_id, _tool_error(str(error)))
+            return _result(request_id, _tool_error(str(clean_output(str(error)))))
         except Exception:
             self._record(client, tool.name, decision, "erreur interne", started)
             return _result(request_id, _tool_error("erreur interne de See The Future"))
+        cleaned = clean_output(structured)
+        text = _summary(cleaned)
+        if len(text.encode("utf-8")) > MAX_RESPONSE_BYTES:
+            self._record(client, tool.name, decision, "trop volumineux", started)
+            return _result(request_id, _tool_error(
+                "réponse trop volumineuse : réduisez limit ou utilisez cursor"
+            ))
+        notice = cleaned.get("notice")
+        if isinstance(notice, str):
+            text = f"{notice}\n{text}"
         self._record(client, tool.name, decision, "ok", started)
         return _result(request_id, {
-            "content": [{"type": "text", "text": _summary(structured)}],
-            "structuredContent": structured,
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": cleaned,
             "isError": False,
         })
 
@@ -242,6 +270,25 @@ class McpServer:
         )
         with self._journal_lock:
             self._journal.append(entry)
+
+
+def clean_output(value: Any) -> Any:
+    """Retire clés, chemins locaux et courriels d'une réponse destinée à un agent."""
+
+    if isinstance(value, str):
+        cleaned = str(scrub_secrets(value))
+        for pattern in _PATH_PATTERNS:
+            cleaned = pattern.sub("[chemin]", cleaned)
+        return _EMAIL_PATTERN.sub("[courriel]", cleaned)
+    if isinstance(value, dict):
+        return {
+            str(key): "[REDACTED]" if str(key).lower() in _SECRET_KEYS else clean_output(item)
+            for key, item in value.items()
+            if key not in _DROPPED_KEYS
+        }
+    if isinstance(value, (list, tuple)):
+        return [clean_output(item) for item in value]
+    return value
 
 
 def _summary(structured: dict[str, Any]) -> str:

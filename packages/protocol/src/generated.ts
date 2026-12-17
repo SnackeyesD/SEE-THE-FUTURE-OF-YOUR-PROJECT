@@ -1135,6 +1135,51 @@ export interface GatewayStatusResult {
   mcpVersions: string[];
 }
 
+export interface GatewayToolListProjectsInput {
+  cursor?: string;
+  limit?: number;
+  includeArchived?: boolean;
+}
+
+export interface GatewayToolGetProjectInput {
+  projectId: string;
+}
+
+export interface GatewayToolListScenariosInput {
+  projectId: string;
+  includeArchived?: boolean;
+}
+
+export interface GatewayToolListRunsInput {
+  projectId: string;
+  scenarioId?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface GatewayToolGetResultsInput {
+  projectId: string;
+  runId?: string;
+}
+
+export interface GatewayToolGetProvenanceInput {
+  projectId: string;
+  runId: string;
+  metric: string;
+  month?: number;
+}
+
+export interface GatewayToolLookupBenchmarkInput {
+  indicator: string;
+  country?: string;
+  region?: string;
+  sector?: string;
+  subsector?: string;
+  asOf?: string;
+}
+
+export type GatewayToolListTemplatesInput = Record<string, unknown>;
+
 export interface AgentCancelParams {
   projectId: string;
   turnId?: string;
