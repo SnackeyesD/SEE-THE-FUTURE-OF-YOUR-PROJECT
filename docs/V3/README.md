@@ -1,0 +1,44 @@
+# Documentation V3→V4 — Agents externes
+
+Ce dossier contient la spécification de la V4 et son découpage d'implémentation :
+ouvrir See The Future aux agents IA de l'utilisateur (Claude, Codex, Gemini
+CLI…) par MCP et par une CLI, sans renoncer au local-first ni à la règle « le
+moteur calcule ».
+
+| Document | Rôle |
+|---|---|
+| [`V4-AGENTS.md`](V4-AGENTS.md) | Spécification produit (intentions, §0–11). |
+| [`PLAN-IMPLEMENTATION-V4.md`](PLAN-IMPLEMENTATION-V4.md) | **Document maître** : recherche et conséquences, 9 phases, graphe de dépendances, jalons, budgets, risques. |
+| `01-…` à `09-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
+
+Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
+(architecture) et [ADR 0023](../adr/0023-securite-agents-externes.md)
+(sécurité, permissions, validation).
+
+## Par où commencer
+
+1. Lire `PLAN-IMPLEMENTATION-V4.md` en entier (20 min).
+2. Lire la phase assignée et ses phases amont.
+3. Ne jamais modifier `packages/protocol/schema/messages.schema.json` hors des
+   phases 02 et 05, et toujours relancer `npm run protocol:generate`.
+4. Tout écart au plan se consigne dans un ADR et, si nécessaire, dans le plan
+   maître.
+
+## État d'avancement
+
+| Phase | Statut | Livrables |
+|---|---|---|
+| 01 — Audit & décisions | **en cours** (2026-12-17) : ADR 0022 et 0023 proposés | [`01-audit-et-decisions/README.md`](01-audit-et-decisions/README.md) |
+| 02 — Pont & passerelle locale | à faire | [`02-pont-et-passerelle/README.md`](02-pont-et-passerelle/README.md) |
+| 03 — Outils de lecture | à faire | [`03-outils-lecture/README.md`](03-outils-lecture/README.md) |
+| 04 — Simulation & analyse | à faire | [`04-simulation-analyse/README.md`](04-simulation-analyse/README.md) |
+| 05 — Propositions & validation | à faire | [`05-propositions-validation/README.md`](05-propositions-validation/README.md) |
+| 06 — Réglages, journal & UX | à faire | [`06-reglages-journal/README.md`](06-reglages-journal/README.md) |
+| 07 — CLI & Skill | à faire | [`07-cli-et-skill/README.md`](07-cli-et-skill/README.md) |
+| 08 — MCP Apps | à faire (coupable) | [`08-mcp-apps/README.md`](08-mcp-apps/README.md) |
+| 09 — Durcissement & distribution | à faire | [`09-durcissement-distribution/README.md`](09-durcissement-distribution/README.md) |
+
+## Règle d'or
+
+En cas de contradiction, **le plan maître et les phases priment sur la spec**,
+et `CLAUDE.md` prime sur tout. La V4 ne doit casser aucune règle de la V3.
