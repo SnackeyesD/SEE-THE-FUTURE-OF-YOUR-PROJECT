@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.17.0
+# Protocol version: 1.18.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.17.0"
+PROTOCOL_VERSION = "1.18.0"
 
 RequestId = int | str
 
@@ -115,6 +115,10 @@ MethodName = Literal[
     "agent.trace",
     "agent.trace.export",
     "agent.tools",
+    "gateway.message",
+    "gateway.status",
+    "gateway.settings.get",
+    "gateway.settings.set",
     "benchmark.lookup",
     "benchmark.pack.list",
     "benchmark.pack.import",
@@ -1582,6 +1586,41 @@ class AgentDelta(BaseModel):
     text: str | None = None
     tool: str | None = None
     ok: bool | None = None
+
+
+class GatewayMessageParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    connectionId: str
+    client: str | None = None
+    message: dict[str, Any]
+
+
+class GatewayMessageResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reply: dict[str, Any] | None
+
+
+class GatewaySettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
+GatewaySettingsGetParams = dict[str, Any]
+
+
+GatewayStatusParams = dict[str, Any]
+
+
+class GatewayStatusResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    catalogVersion: str
+    toolCount: int
+    mcpVersions: list[str]
 
 
 class AgentCancelParams(BaseModel):

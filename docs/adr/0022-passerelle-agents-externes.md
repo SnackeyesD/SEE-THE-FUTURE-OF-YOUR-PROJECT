@@ -1,6 +1,6 @@
 # ADR 0022 — Passerelle pour agents externes (MCP et CLI)
 
-- **Statut** : proposé
+- **Statut** : accepté (plan V4 validé le 2026-12-17)
 - **Date** : 2026-12-17
 - **Contexte** : `docs/V3/V4-AGENTS.md`, plan V4 phase 01 ; complète l'ADR 0020
 

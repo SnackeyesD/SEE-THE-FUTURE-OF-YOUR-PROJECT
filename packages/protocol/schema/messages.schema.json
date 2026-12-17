@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -121,6 +121,10 @@
         "agent.trace",
         "agent.trace.export",
         "agent.tools",
+        "gateway.message",
+        "gateway.status",
+        "gateway.settings.get",
+        "gateway.settings.set",
         "benchmark.lookup",
         "benchmark.pack.list",
         "benchmark.pack.import"
@@ -2326,6 +2330,57 @@
         "text": { "type": "string" },
         "tool": { "type": "string" },
         "ok": { "type": "boolean" }
+      }
+    },
+    "GatewayMessageParams": {
+      "description": "Message MCP relayé par le shell depuis un agent externe connecté à la socket locale (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["connectionId", "message"],
+      "properties": {
+        "connectionId": { "type": "string" },
+        "client": { "type": "string" },
+        "message": { "type": "object" }
+      }
+    },
+    "GatewayMessageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reply"],
+      "properties": {
+        "reply": {
+          "description": "Réponse MCP à renvoyer à l'agent, ou null pour une notification.",
+          "anyOf": [{ "type": "object" }, { "type": "null" }]
+        }
+      }
+    },
+    "GatewaySettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "GatewaySettingsGetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "GatewayStatusParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "GatewayStatusResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "catalogVersion", "toolCount", "mcpVersions"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "catalogVersion": { "type": "string" },
+        "toolCount": { "type": "integer", "minimum": 0 },
+        "mcpVersions": { "type": "array", "items": { "type": "string" } }
       }
     },
     "AgentCancelParams": {
