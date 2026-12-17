@@ -30,6 +30,8 @@ const ACCEPT_POLL: Duration = Duration::from_millis(100);
 const MAX_CLIENT_NAME: usize = 80;
 
 #[cfg(unix)]
+const SOCKET_DIR: &str = "run";
+#[cfg(unix)]
 const SOCKET_FILE: &str = "agents.sock";
 #[cfg(windows)]
 const PIPE_NAME: &str = "see-the-future-agents";
@@ -44,9 +46,39 @@ pub fn data_dir() -> Option<PathBuf> {
 pub fn socket_name(data_dir: &std::path::Path) -> io::Result<Name<'static>> {
     use interprocess::local_socket::GenericFilePath;
     data_dir
+        .join(SOCKET_DIR)
         .join(SOCKET_FILE)
         .to_fs_name::<GenericFilePath>()
         .map(Name::into_owned)
+}
+
+/// Prépare le dossier de la socket, réservé à l'utilisateur (`0700`).
+///
+/// macOS refuse `fchmod` sur une socket : la protection repose sur ce dossier,
+/// puis sur un `chmod` du chemin une fois la socket créée.
+#[cfg(unix)]
+pub fn prepare_socket_dir(data_dir: &std::path::Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = data_dir.join(SOCKET_DIR);
+    std::fs::create_dir_all(&dir)?;
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))
+}
+
+#[cfg(windows)]
+pub fn prepare_socket_dir(data_dir: &std::path::Path) -> io::Result<()> {
+    std::fs::create_dir_all(data_dir)
+}
+
+#[cfg(unix)]
+pub fn secure_socket_file(data_dir: &std::path::Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let path = data_dir.join(SOCKET_DIR).join(SOCKET_FILE);
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+}
+
+#[cfg(windows)]
+pub fn secure_socket_file(_data_dir: &std::path::Path) -> io::Result<()> {
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -179,8 +211,7 @@ impl Drop for GatewayServer {
 
 #[cfg(unix)]
 fn restrict_access(options: ListenerOptions<'_>) -> io::Result<ListenerOptions<'_>> {
-    use interprocess::os::unix::local_socket::ListenerOptionsExt;
-    Ok(options.mode(0o600))
+    Ok(options)
 }
 
 #[cfg(windows)]
@@ -238,6 +269,9 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
     let Ok(Some(handshake)) = read_limited_line(&mut reader, HANDSHAKE_LIMIT) else {
         return;
     };
+    // Lue avant le jeton : une révocation pendant la poignée de main ferme la
+    // connexion au lieu de la laisser vivre avec l'ancien jeton.
+    let epoch = shared.epoch.load(Ordering::SeqCst);
     let handshake: Value = serde_json::from_str(&handshake).unwrap_or(Value::Null);
     let presented = handshake.get("token").and_then(Value::as_str).unwrap_or("");
     let expected = shared
@@ -263,7 +297,6 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
 
     shared.connections.fetch_add(1, Ordering::SeqCst);
     let _guard = ConnectionGuard(&shared.connections);
-    let epoch = shared.epoch.load(Ordering::SeqCst);
     let connection_id = format!("c{}", shared.next_connection.fetch_add(1, Ordering::SeqCst));
     applog::write(
         "gateway",
@@ -356,7 +389,7 @@ pub(crate) mod tests {
         {
             let dir =
                 std::env::temp_dir().join(format!("see-gateway-{label}-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
+            prepare_socket_dir(&dir).unwrap();
             socket_name(&dir).unwrap()
         }
         #[cfg(windows)]
@@ -457,6 +490,23 @@ pub(crate) mod tests {
         assert_eq!(reply, None);
         let (_reader, ack) = connect(&name, "other");
         assert_eq!(ack, Some(json!({ "ok": true })));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn socket_is_reserved_to_the_user() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("see-gateway-perm-{}", std::process::id()));
+        prepare_socket_dir(&dir).unwrap();
+        let _server =
+            GatewayServer::start(socket_name(&dir).unwrap(), "secret".into(), Arc::new(Echo))
+                .unwrap();
+        secure_socket_file(&dir).unwrap();
+        let mode = |path: std::path::PathBuf| {
+            std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+        };
+        assert_eq!(mode(dir.join(SOCKET_DIR)), 0o700);
+        assert_eq!(mode(dir.join(SOCKET_DIR).join(SOCKET_FILE)), 0o600);
     }
 
     #[test]

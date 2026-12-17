@@ -636,10 +636,14 @@ fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
     let token = gateway::ensure_token().map_err(keychain_error)?;
     let data_dir =
         gateway::data_dir().ok_or_else(|| gateway_error("dossier de données introuvable"))?;
-    std::fs::create_dir_all(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
+    gateway::prepare_socket_dir(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
     let name = gateway::socket_name(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
-    let started = gateway::GatewayServer::start(name, token, Arc::new(SidecarRelay(handle)))
+    let mut started = gateway::GatewayServer::start(name, token, Arc::new(SidecarRelay(handle)))
         .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
+    if let Err(error) = gateway::secure_socket_file(&data_dir) {
+        started.stop();
+        return Err(gateway_error(format!("passerelle indisponible: {error}")));
+    }
     *server = Some(started);
     applog::write("gateway", "INFO", "passerelle agents activée");
     Ok(())

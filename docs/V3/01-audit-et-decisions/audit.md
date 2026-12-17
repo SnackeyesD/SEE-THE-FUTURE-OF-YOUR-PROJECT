@@ -38,8 +38,9 @@ grossit (MCP Apps, Tasks).
 
 ### 2.2 Transport local
 
-- Unix : socket `<dossier de données>/agents.sock`, droits `0600`, supprimée à
-  l'arrêt et au démarrage si orpheline.
+- Unix : socket `<dossier de données>/run/agents.sock`, dans un dossier `0700`,
+  puis `chmod 0600` sur le chemin (macOS refuse `fchmod` sur une socket),
+  supprimée à l'arrêt et au démarrage si orpheline.
 - Windows : named pipe `see-the-future-agents` (espace de noms local de
   `interprocess`), réservé à l'utilisateur courant. ACL à vérifier sur VM
   (phase 09).
