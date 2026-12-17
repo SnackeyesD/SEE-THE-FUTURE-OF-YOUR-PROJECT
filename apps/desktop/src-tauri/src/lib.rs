@@ -1,4 +1,6 @@
 mod applog;
+mod bridge;
+mod gateway;
 mod keychain;
 mod sidecar;
 
@@ -584,9 +586,149 @@ async fn app_log_tail(lines: Option<usize>) -> Result<Vec<String>, IpcError> {
     off_main_thread(move || Ok(applog::tail(lines))).await
 }
 
+/// Point d'entrée du pont `see-the-future mcp` (sans fenêtre ni sidecar).
+pub fn run_mcp_bridge() -> i32 {
+    bridge::run_mcp()
+}
+
+/// Relais des messages MCP authentifiés vers la passerelle du sidecar.
+struct SidecarRelay(Arc<SidecarHandle>);
+
+impl gateway::Relay for SidecarRelay {
+    fn relay(
+        &self,
+        connection_id: &str,
+        client: &str,
+        message: Value,
+    ) -> Result<Option<Value>, String> {
+        self.0
+            .request(
+                "gateway.message",
+                json!({ "connectionId": connection_id, "client": client, "message": message }),
+            )
+            .map(|result| {
+                result
+                    .get("reply")
+                    .cloned()
+                    .filter(|reply| !reply.is_null())
+            })
+            .map_err(|error| error.message)
+    }
+}
+
+#[derive(Default)]
+struct GatewayState(Mutex<Option<gateway::GatewayServer>>);
+
+fn gateway_error(message: impl Into<String>) -> IpcError {
+    IpcError::shell("gateway", message)
+}
+
+fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
+    let state = app.state::<GatewayState>();
+    let mut server = state
+        .0
+        .lock()
+        .map_err(|error| gateway_error(error.to_string()))?;
+    if server.is_some() {
+        return Ok(());
+    }
+    let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+    let token = gateway::ensure_token().map_err(keychain_error)?;
+    let data_dir =
+        gateway::data_dir().ok_or_else(|| gateway_error("dossier de données introuvable"))?;
+    std::fs::create_dir_all(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
+    let name = gateway::socket_name(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
+    let started = gateway::GatewayServer::start(name, token, Arc::new(SidecarRelay(handle)))
+        .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
+    *server = Some(started);
+    applog::write("gateway", "INFO", "passerelle agents activée");
+    Ok(())
+}
+
+fn stop_gateway(app: &tauri::AppHandle) {
+    let state = app.state::<GatewayState>();
+    let taken = state.0.lock().ok().and_then(|mut server| server.take());
+    if let Some(mut server) = taken {
+        server.stop();
+        applog::write("gateway", "INFO", "passerelle agents désactivée");
+    }
+}
+
+fn gateway_status_value(app: &tauri::AppHandle) -> Result<Value, IpcError> {
+    let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+    let mut status = handle.request("gateway.status", json!({}))?;
+    let (listening, connections) = app
+        .state::<GatewayState>()
+        .0
+        .lock()
+        .ok()
+        .and_then(|server| server.as_ref().map(|server| (true, server.connections())))
+        .unwrap_or((false, 0));
+    if let Some(object) = status.as_object_mut() {
+        object.insert("listening".into(), json!(listening));
+        object.insert("connections".into(), json!(connections));
+        let command = std::env::current_exe()
+            .ok()
+            .map(|path| path.to_string_lossy().into_owned());
+        object.insert("command".into(), json!(command));
+    }
+    Ok(status)
+}
+
+#[tauri::command]
+async fn gateway_status(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || gateway_status_value(&app)).await
+}
+
+#[tauri::command]
+async fn gateway_set_enabled(app: tauri::AppHandle, enabled: bool) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+        handle.request("gateway.settings.set", json!({ "enabled": enabled }))?;
+        if enabled {
+            start_gateway(&app)?;
+        } else {
+            stop_gateway(&app);
+        }
+        gateway_status_value(&app)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn gateway_revoke(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        let token = gateway::regenerate_token().map_err(keychain_error)?;
+        if let Ok(server) = app.state::<GatewayState>().0.lock() {
+            if let Some(server) = server.as_ref() {
+                server.rotate_token(token);
+            }
+        }
+        applog::write("gateway", "INFO", "accès des agents révoqué");
+        gateway_status_value(&app)
+    })
+    .await
+}
+
+/// Rouvre la passerelle au démarrage si l'utilisateur l'avait activée.
+fn restore_gateway(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        let enabled = sidecar_handle(&app.state::<Mutex<SidecarManager>>())
+            .and_then(|handle| handle.request("gateway.settings.get", json!({})))
+            .map(|settings| settings.get("enabled") == Some(&json!(true)))
+            .unwrap_or(false);
+        if enabled {
+            if let Err(error) = start_gateway(&app) {
+                applog::write("gateway", "ERROR", &error.message);
+            }
+        }
+    });
+}
+
 pub fn run() {
     tauri::Builder::default()
         .manage(Mutex::new(SidecarManager::new()))
+        .manage(GatewayState::default())
         .setup(|app| {
             if let Ok(log_dir) = app.path().app_log_dir() {
                 if let Err(error) = applog::init(log_dir) {
@@ -625,6 +767,7 @@ pub fn run() {
                 manager.enable_supervision();
             }
             start_supervisor(app.handle().clone());
+            restore_gateway(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -667,7 +810,10 @@ pub fn run() {
             provider_models,
             provider_chat,
             ui_log,
-            app_log_tail
+            app_log_tail,
+            gateway_status,
+            gateway_set_enabled,
+            gateway_revoke
         ])
         .build(tauri::generate_context!())
         .expect("erreur au démarrage de l'application Tauri")
@@ -677,6 +823,7 @@ pub fn run() {
                 tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }
             ) {
                 SHUTTING_DOWN.store(true, Ordering::SeqCst);
+                stop_gateway(app_handle);
                 let state = app_handle.state::<Mutex<SidecarManager>>();
                 let locked = state.lock();
                 if let Ok(manager) = locked {
@@ -689,6 +836,62 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gateway_relays_mcp_messages_to_the_sidecar() {
+        use std::io::{BufRead, BufReader, Write};
+
+        use interprocess::local_socket::{prelude::*, Stream};
+
+        let data_dir = std::env::temp_dir().join(format!("see-gateway-e2e-{}", std::process::id()));
+        std::fs::create_dir_all(&data_dir).unwrap();
+        let manager = SidecarManager::new();
+        manager.set_data_dir(data_dir);
+        let handle = manager.handle();
+        handle
+            .request("gateway.settings.set", json!({ "enabled": true }))
+            .expect("réglage de la passerelle");
+
+        let name = gateway::tests::test_name("e2e");
+        let _server = gateway::GatewayServer::start(
+            name.clone(),
+            "jeton".into(),
+            Arc::new(SidecarRelay(Arc::clone(&handle))),
+        )
+        .unwrap();
+
+        let stream = Stream::connect(name.borrow()).unwrap();
+        let mut writer = &stream;
+        let mut reader = BufReader::new(&stream);
+        let mut exchange = |message: Value| -> Value {
+            let mut line = serde_json::to_vec(&message).unwrap();
+            line.push(b'\n');
+            writer.write_all(&line).unwrap();
+            let mut reply = String::new();
+            reader.read_line(&mut reply).unwrap();
+            serde_json::from_str(&reply).unwrap()
+        };
+
+        assert_eq!(
+            exchange(json!({ "token": "jeton", "client": "essai" })),
+            json!({ "ok": true })
+        );
+        let initialized = exchange(json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": { "protocolVersion": "2025-11-25" }
+        }));
+        assert_eq!(
+            initialized["result"]["serverInfo"]["name"],
+            json!("see-the-future")
+        );
+        assert_eq!(
+            initialized["result"]["protocolVersion"],
+            json!("2025-11-25")
+        );
+        let tools = exchange(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }));
+        assert_eq!(tools["result"]["tools"], json!([]));
+        manager.shutdown();
+    }
 
     #[test]
     fn restart_budget_stops_a_crash_loop() {

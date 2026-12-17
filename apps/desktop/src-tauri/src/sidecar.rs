@@ -26,6 +26,7 @@ const SIMULATION_CANCEL_TIMEOUT: Duration = Duration::from_secs(2);
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(120);
 const AGENT_TIMEOUT: Duration = Duration::from_secs(300);
 const AGENT_CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
+const GATEWAY_TIMEOUT: Duration = Duration::from_secs(120);
 const SIMULATION_TIMEOUT: Duration = Duration::from_secs(600);
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 
@@ -587,6 +588,8 @@ fn timeout_for(method: &str) -> Duration {
         SIMULATION_CANCEL_TIMEOUT
     } else if method == "agent.cancel" {
         AGENT_CANCEL_TIMEOUT
+    } else if method == "gateway.message" {
+        GATEWAY_TIMEOUT
     } else if method.starts_with("provider.") {
         PROVIDER_TIMEOUT
     } else if method.starts_with("agent.") {
@@ -735,7 +738,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.17.0"));
+        assert_eq!(result["protocolVersion"], json!("1.18.0"));
         manager.shutdown();
     }
 
