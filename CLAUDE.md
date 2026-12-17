@@ -90,6 +90,7 @@ npm run bench:ui
 - `docs/release` : checklist de publication et procédure de rollback.
 - `scripts/perf` : bancs moteur/sidecar/UI et orchestrateur.
 - `docs/V2` : plan d'implémentation V3 et une phase par dossier.
+- `docs/V3` : plan d'implémentation V4 (agents externes, MCP et CLI) et une phase par dossier.
 
 ## Conventions
 
