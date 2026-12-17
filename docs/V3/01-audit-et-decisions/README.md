@@ -29,12 +29,12 @@ réglages, choix de la bibliothèque MCP.
 
 ## 3. Livrables
 
-- [ ] `audit.md` : méthodes réutilisables, écarts, risques de concurrence.
-- [x] ADR 0022 — architecture de la passerelle (pont, socket, sidecar). *Proposé.*
-- [x] ADR 0023 — sécurité, permissions et validation des agents externes. *Proposé.*
-- [ ] `catalogue-outils.md` : nom, description, schéma d'entrée et de sortie,
+- [x] `audit.md` : méthodes réutilisables, écarts, risques de concurrence.
+- [x] ADR 0022 — architecture de la passerelle (pont, socket, sidecar).
+- [x] ADR 0023 — sécurité, permissions et validation des agents externes.
+- [x] `catalogue-outils.md` : nom, description, schéma d'entrée et de sortie,
       méthode appelée, annotations, permission par défaut, pour chaque outil.
-- [ ] Maquette basse fidélité de « Réglages → Agents externes ».
+- [ ] Maquette basse fidélité de « Réglages → Agents externes ». *Reportée en phase 06 ; un panneau minimal existe.*
 
 ## 4. Tâches détaillées
 

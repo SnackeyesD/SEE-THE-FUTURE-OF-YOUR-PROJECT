@@ -1,6 +1,6 @@
 # ADR 0023 — Sécurité, permissions et validation des agents externes
 
-- **Statut** : proposé
+- **Statut** : accepté (plan V4 validé le 2026-12-17)
 - **Date** : 2026-12-17
 - **Contexte** : `docs/V3/V4-AGENTS.md` §6, §8 ; ADR 0005, 0014, 0022
 

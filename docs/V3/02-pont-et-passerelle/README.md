@@ -32,11 +32,11 @@ relaie donc stdio vers une socket locale réservée à l'utilisateur.
 
 ## 3. Livrables
 
-- [ ] `see-the-future mcp` : relais stdio ↔ socket, arrêt propre.
-- [ ] Écoute de la socket dans Rust, uniquement si la passerelle est activée.
-- [ ] Module `gateway` du sidecar : routage MCP, catalogue vide, journal minimal.
-- [ ] Protocole `1.18.0` généré et vérifié.
-- [ ] Tests Rust et Python.
+- [x] `see-the-future mcp` : relais stdio ↔ socket, arrêt propre.
+- [x] Écoute de la socket dans Rust, uniquement si la passerelle est activée.
+- [x] Module `gateway` du sidecar : routage MCP, catalogue vide, journal minimal.
+- [x] Protocole `1.18.0` généré et vérifié.
+- [x] Tests Rust et Python.
 
 ## 4. Tâches détaillées
 

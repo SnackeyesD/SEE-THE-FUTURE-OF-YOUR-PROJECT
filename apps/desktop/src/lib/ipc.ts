@@ -2,6 +2,7 @@ import type {
   AgentCancelParams,
   AgentCancelResult,
   AgentDelta,
+  GatewayStatusResult,
   AgentPermissionDeleteParams,
   AgentPermissionDeleteResult,
   AgentPermissionListResult,
@@ -151,6 +152,25 @@ export function uiLog(level: "info" | "warn" | "error", message: string): Promis
 export function appLogTail(lines = 100): Promise<string[]> {
   if (!ipcAvailable) return Promise.resolve([]);
   return invoke<string[]>("app_log_tail", { lines });
+}
+
+/** État de la passerelle pour agents externes (ADR 0022). */
+export interface GatewayPanelStatus extends GatewayStatusResult {
+  listening: boolean;
+  connections: number;
+  command: string | null;
+}
+
+export function getGatewayStatus(): Promise<GatewayPanelStatus> {
+  return invoke<GatewayPanelStatus>("gateway_status");
+}
+
+export function setGatewayEnabled(enabled: boolean): Promise<GatewayPanelStatus> {
+  return invoke<GatewayPanelStatus>("gateway_set_enabled", { enabled });
+}
+
+export function revokeGatewayAccess(): Promise<GatewayPanelStatus> {
+  return invoke<GatewayPanelStatus>("gateway_revoke");
 }
 
 export function getSidecarStatus(): Promise<SidecarStatus> {
