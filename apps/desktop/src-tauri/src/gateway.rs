@@ -230,6 +230,11 @@ fn accept_loop(listener: interprocess::local_socket::Listener, shared: Arc<Share
     while !shared.stop.load(Ordering::SeqCst) {
         match listener.accept() {
             Ok(stream) => {
+                // macOS transmet O_NONBLOCK de l'écoute aux connexions acceptées.
+                if let Err(error) = stream.set_nonblocking(false) {
+                    applog::write("gateway", "WARN", &format!("connexion ignorée: {error}"));
+                    continue;
+                }
                 let connection_shared = Arc::clone(&shared);
                 let spawned = thread::Builder::new()
                     .name("gateway-connection".into())
