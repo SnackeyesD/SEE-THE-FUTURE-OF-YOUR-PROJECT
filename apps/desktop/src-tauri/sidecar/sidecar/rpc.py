@@ -27,6 +27,7 @@ from . import (
     analysis_service,
     benchmark_service,
     explain_service,
+    gateway_service,
     project_service,
     provenance_service,
     provider_service,
@@ -46,7 +47,7 @@ MAX_MESSAGE_BYTES = 1024 * 1024
 # Méthodes dont la durée dépend d'un fournisseur IA : exécutées hors de la
 # boucle RPC pour que les autres requêtes restent servies pendant l'attente.
 BACKGROUND_METHODS = frozenset(
-    {"agent.turn", "provider.chat", "provider.test", "provider.models"}
+    {"agent.turn", "provider.chat", "provider.test", "provider.models", "gateway.message"}
 )
 BACKGROUND_WORKERS = 4
 
@@ -807,6 +808,34 @@ def agent_turn(params: dict[str, Any], context: RequestContext) -> dict[str, Any
     return agent_service.turn(get_store(), params, context.notify)
 
 
+def gateway_message(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    connection_id = params.get("connectionId")
+    message = params.get("message")
+    client = params.get("client", "")
+    if not isinstance(connection_id, str) or not connection_id:
+        raise RpcError(INVALID_PARAMS, "connectionId requis")
+    if not isinstance(message, dict):
+        raise RpcError(INVALID_PARAMS, "message MCP requis")
+    if not isinstance(client, str):
+        raise RpcError(INVALID_PARAMS, "client doit être une chaîne")
+    return gateway_service.relay(connection_id, client, message)
+
+
+def gateway_status(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.status()
+
+
+def gateway_settings_get(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.read_settings()
+
+
+def gateway_settings_set(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    enabled = params.get("enabled")
+    if not isinstance(enabled, bool):
+        raise RpcError(INVALID_PARAMS, "enabled doit être un booléen")
+    return gateway_service.write_settings(enabled)
+
+
 @_agent_handler
 def agent_cancel(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
     return agent_service.cancel(params)
@@ -954,6 +983,10 @@ def default_handlers() -> dict[str, Handler]:
         "agent.trace": agent_trace,
         "agent.trace.export": agent_trace_export,
         "agent.tools": agent_tools,
+        "gateway.message": gateway_message,
+        "gateway.status": gateway_status,
+        "gateway.settings.get": gateway_settings_get,
+        "gateway.settings.set": gateway_settings_set,
         "sandbox.analyze": sandbox_analyze,
         "sandbox.audit.record": sandbox_audit_record,
         "sandbox.audit.list": sandbox_audit_list,
