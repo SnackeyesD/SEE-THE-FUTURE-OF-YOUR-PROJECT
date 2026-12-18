@@ -28,28 +28,28 @@ et `run_simulation`.
 
 ## 3. Livrables
 
-- [ ] Bundle HTML autonome construit depuis `@see/ui/viz` (aucune ressource
+- [x] Bundle HTML autonome construit depuis `@see/ui/viz` (aucune ressource
       externe).
-- [ ] Ressource `ui://see-the-future/run-results` déclarée par la passerelle.
-- [ ] Repli texte identique pour les clients sans MCP Apps.
+- [x] Ressource `ui://see-the-future/run-results` déclarée par la passerelle.
+- [x] Repli texte identique pour les clients sans MCP Apps.
 
 ## 4. Tâches détaillées
 
-- [ ] Construire le bundle (Vite, une seule page, CSS et police embarquées),
+- [x] Construire le bundle (Vite, une seule page, CSS et police embarquées),
       taille ≤ 150 kB gzip.
-- [ ] Les données arrivent par le résultat de l'outil ; la vue ne calcule rien
+- [x] Les données arrivent par le résultat de l'outil ; la vue ne calcule rien
       (règle « un seul producteur de chiffres »).
-- [ ] Aucun appel d'outil initié par la vue dans cette phase.
-- [ ] Négocier l'extension via les capacités ; ne rien envoyer si le client ne
+- [x] Aucun appel d'outil initié par la vue dans cette phase.
+- [x] Négocier l'extension via les capacités ; ne rien envoyer si le client ne
       la déclare pas.
-- [ ] Thème clair et sombre, texte alternatif, « non disponible » respecté.
+- [x] Thème clair et sombre, texte alternatif, « non disponible » respecté.
 
 ## 5. Critères d'acceptation
 
 - [ ] Dans Claude Desktop, `get_results` affiche l'éventail et les KPI avec la
       graine.
 - [ ] Les chiffres de la vue sont identiques à ceux du cockpit.
-- [ ] Aucun réseau depuis l'iframe (vérifié par la CSP par défaut).
+- [x] Aucun réseau depuis l'iframe (vérifié par la CSP par défaut).
 
 ## 6. Tests
 
@@ -68,5 +68,5 @@ et `run_simulation`.
 
 ## 8. Definition of Done
 
-- [ ] Tests verts ; `ui:check` et `bundle:check` verts.
+- [x] Tests verts ; `ui:check` et `bundle:check` verts.
 - [ ] Capture consignée pour deux clients.
