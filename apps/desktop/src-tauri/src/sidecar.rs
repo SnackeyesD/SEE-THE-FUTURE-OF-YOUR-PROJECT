@@ -122,9 +122,13 @@ impl ProcessState {
 /// Le lecteur ne capture que ce dispatcher (pas le handle complet), ce qui
 /// évite tout cycle de vie ou pointeur brut : quand le manager disparaît, le
 /// process est arrêté et le thread se termine sur EOF.
+/// Destinataire des messages MCP que le sidecar adresse à une connexion d'agent.
+pub type GatewaySink = Arc<dyn Fn(&str, Value) + Send + Sync>;
+
 struct Dispatcher {
     app: Mutex<Option<AppHandle>>,
     pending: Mutex<HashMap<u64, PendingRequest>>,
+    gateway_sink: Mutex<Option<GatewaySink>>,
 }
 
 impl Dispatcher {
@@ -132,6 +136,7 @@ impl Dispatcher {
         Self {
             app: Mutex::new(None),
             pending: Mutex::new(HashMap::new()),
+            gateway_sink: Mutex::new(None),
         }
     }
 
@@ -166,6 +171,10 @@ impl Dispatcher {
     }
 
     fn emit_notification(&self, message: &Value, method: &str) {
+        if method == "gateway.event" {
+            self.forward_gateway_event(message);
+            return;
+        }
         let app = self.app.lock().ok().and_then(|app| app.clone());
         let Some(app) = app else {
             return;
@@ -181,6 +190,18 @@ impl Dispatcher {
         if method == "simulate.progress" {
             let payload = message.get("params").cloned().unwrap_or_else(|| json!({}));
             let _ = app.emit(LEGACY_PROGRESS_EVENT, payload);
+        }
+    }
+
+    fn forward_gateway_event(&self, message: &Value) {
+        let sink = self.gateway_sink.lock().ok().and_then(|sink| sink.clone());
+        let params = message.get("params");
+        let connection = params
+            .and_then(|params| params.get("connectionId"))
+            .and_then(Value::as_str);
+        let payload = params.and_then(|params| params.get("message"));
+        if let (Some(sink), Some(connection), Some(payload)) = (sink, connection, payload) {
+            sink(connection, payload.clone());
         }
     }
 
@@ -235,6 +256,12 @@ pub struct SidecarHandle {
 }
 
 impl SidecarHandle {
+    pub fn set_gateway_sink(&self, sink: Option<GatewaySink>) {
+        if let Ok(mut slot) = self.dispatcher.gateway_sink.lock() {
+            *slot = sink;
+        }
+    }
+
     pub fn new() -> Self {
         Self {
             dispatcher: Arc::new(Dispatcher::new()),

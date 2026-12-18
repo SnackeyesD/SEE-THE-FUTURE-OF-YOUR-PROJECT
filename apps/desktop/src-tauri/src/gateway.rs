@@ -5,6 +5,7 @@
 //! du trousseau, puis chaque ligne est un message MCP relayé au sidecar.
 
 use std::{
+    collections::HashMap,
     io::{self, BufRead, BufReader, Read, Write},
     path::PathBuf,
     sync::{
@@ -28,6 +29,11 @@ pub const MAX_LINE: u64 = 1024 * 1024;
 const HANDSHAKE_LIMIT: u64 = 4096;
 const ACCEPT_POLL: Duration = Duration::from_millis(100);
 const MAX_CLIENT_NAME: usize = 80;
+/// Requêtes relayées en même temps pour une connexion.
+const MAX_INFLIGHT: usize = 8;
+
+/// Destinataire des messages MCP que le sidecar adresse à une connexion.
+pub type Sink = Arc<dyn Fn(&str, Value) + Send + Sync>;
 
 #[cfg(unix)]
 const SOCKET_DIR: &str = "run";
@@ -141,6 +147,24 @@ pub trait Relay: Send + Sync {
         client: &str,
         message: Value,
     ) -> Result<Option<Value>, String>;
+
+    /// Connexion fermée : ses calculs en cours doivent être annulés.
+    fn disconnect(&self, _connection_id: &str) {}
+}
+
+/// Écriture d'une connexion, partagée entre les réponses et la progression.
+struct ConnectionWriter {
+    stream: Arc<Stream>,
+    lock: Mutex<()>,
+    inflight: AtomicUsize,
+}
+
+impl ConnectionWriter {
+    fn send(&self, value: &Value) -> io::Result<()> {
+        let _guard = self.lock.lock().map_err(|_| io::Error::other("verrou"))?;
+        let mut writer = &*self.stream;
+        write_line(&mut writer, value)
+    }
 }
 
 struct Shared {
@@ -150,6 +174,7 @@ struct Shared {
     connections: AtomicUsize,
     next_connection: AtomicU64,
     relay: Arc<dyn Relay>,
+    writers: Mutex<HashMap<String, Arc<ConnectionWriter>>>,
 }
 
 pub struct GatewayServer {
@@ -171,6 +196,7 @@ impl GatewayServer {
             connections: AtomicUsize::new(0),
             next_connection: AtomicU64::new(1),
             relay,
+            writers: Mutex::new(HashMap::new()),
         });
         let accept_shared = Arc::clone(&shared);
         let thread = thread::Builder::new()
@@ -179,6 +205,21 @@ impl GatewayServer {
         Ok(Self {
             shared,
             thread: Some(thread),
+        })
+    }
+
+    /// Transmet au bon agent les messages que le sidecar lui adresse.
+    pub fn sink(&self) -> Sink {
+        let shared = Arc::clone(&self.shared);
+        Arc::new(move |connection_id: &str, message: Value| {
+            let writer = shared
+                .writers
+                .lock()
+                .ok()
+                .and_then(|writers| writers.get(connection_id).cloned());
+            if let Some(writer) = writer {
+                let _ = writer.send(&message);
+            }
         })
     }
 
@@ -267,9 +308,26 @@ fn write_line<W: Write>(writer: &mut W, value: &Value) -> io::Result<()> {
     writer.flush()
 }
 
+fn error_reply(id: Value, code: i64, message: &str) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+fn relay_reply(
+    shared: &Shared,
+    connection_id: &str,
+    client: &str,
+    message: Value,
+) -> Option<Value> {
+    let request_id = message.get("id").cloned();
+    match shared.relay.relay(connection_id, client, message) {
+        Ok(reply) => reply,
+        Err(_) => request_id.map(|id| error_reply(id, -32603, "See The Future ne répond pas.")),
+    }
+}
+
 fn serve_connection(stream: Stream, shared: Arc<Shared>) {
-    let mut sender = &stream;
-    let mut reader = BufReader::new(&stream);
+    let stream = Arc::new(stream);
+    let mut reader = BufReader::new(&*stream);
 
     let Ok(Some(handshake)) = read_limited_line(&mut reader, HANDSHAKE_LIMIT) else {
         return;
@@ -296,13 +354,21 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
         .filter(|character| !character.is_control())
         .take(MAX_CLIENT_NAME)
         .collect();
-    if write_line(&mut sender, &json!({ "ok": true })).is_err() {
+    let writer = Arc::new(ConnectionWriter {
+        stream: Arc::clone(&stream),
+        lock: Mutex::new(()),
+        inflight: AtomicUsize::new(0),
+    });
+    if writer.send(&json!({ "ok": true })).is_err() {
         return;
     }
 
     shared.connections.fetch_add(1, Ordering::SeqCst);
     let _guard = ConnectionGuard(&shared.connections);
     let connection_id = format!("c{}", shared.next_connection.fetch_add(1, Ordering::SeqCst));
+    if let Ok(mut writers) = shared.writers.lock() {
+        writers.insert(connection_id.clone(), Arc::clone(&writer));
+    }
     applog::write(
         "gateway",
         "INFO",
@@ -319,45 +385,73 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
         let message: Value = match serde_json::from_str(&line) {
             Ok(message) => message,
             Err(_) => {
-                let reply = json!({
-                    "jsonrpc": "2.0",
-                    "id": null,
-                    "error": { "code": -32700, "message": "JSON invalide" }
-                });
-                if write_line(&mut sender, &reply).is_err() {
+                if writer
+                    .send(&error_reply(Value::Null, -32700, "JSON invalide"))
+                    .is_err()
+                {
                     break;
                 }
                 continue;
             }
         };
         if !message.is_object() {
-            let reply = json!({
-                "jsonrpc": "2.0",
-                "id": null,
-                "error": { "code": -32600, "message": "message JSON-RPC 2.0 attendu" }
-            });
-            if write_line(&mut sender, &reply).is_err() {
+            if writer
+                .send(&error_reply(
+                    Value::Null,
+                    -32600,
+                    "message JSON-RPC 2.0 attendu",
+                ))
+                .is_err()
+            {
                 break;
             }
             continue;
         }
-        let request_id = message.get("id").cloned();
-        let reply = match shared.relay.relay(&connection_id, &client, message) {
-            Ok(reply) => reply,
-            Err(_) => request_id.map(|id| {
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "error": { "code": -32603, "message": "See The Future ne répond pas." }
-                })
-            }),
-        };
-        if let Some(reply) = reply {
-            if write_line(&mut sender, &reply).is_err() {
+
+        let is_request = message.get("id").is_some() && message.get("method").is_some();
+        if !is_request {
+            // Notification (annulation…) : relayée tout de suite, dans l'ordre.
+            if let Some(reply) = relay_reply(&shared, &connection_id, &client, message) {
+                if writer.send(&reply).is_err() {
+                    break;
+                }
+            }
+            continue;
+        }
+        if writer.inflight.fetch_add(1, Ordering::SeqCst) >= MAX_INFLIGHT {
+            writer.inflight.fetch_sub(1, Ordering::SeqCst);
+            let id = message.get("id").cloned().unwrap_or(Value::Null);
+            if writer
+                .send(&error_reply(id, -32000, "trop de requêtes simultanées"))
+                .is_err()
+            {
                 break;
             }
+            continue;
+        }
+        let task_shared = Arc::clone(&shared);
+        let task_writer = Arc::clone(&writer);
+        let task_connection = connection_id.clone();
+        let task_client = client.clone();
+        let spawned = thread::Builder::new()
+            .name("gateway-request".into())
+            .spawn(move || {
+                if let Some(reply) =
+                    relay_reply(&task_shared, &task_connection, &task_client, message)
+                {
+                    let _ = task_writer.send(&reply);
+                }
+                task_writer.inflight.fetch_sub(1, Ordering::SeqCst);
+            });
+        if spawned.is_err() {
+            writer.inflight.fetch_sub(1, Ordering::SeqCst);
+            applog::write("gateway", "WARN", "requête ignorée : thread indisponible");
         }
     }
+    if let Ok(mut writers) = shared.writers.lock() {
+        writers.remove(&connection_id);
+    }
+    shared.relay.disconnect(&connection_id);
     applog::write(
         "gateway",
         "INFO",
@@ -495,6 +589,99 @@ pub(crate) mod tests {
         assert_eq!(reply, None);
         let (_reader, ack) = connect(&name, "other");
         assert_eq!(ack, Some(json!({ "ok": true })));
+    }
+
+    /// Relais lent : « slow » attend une notification « release » ; il note les
+    /// déconnexions.
+    struct Slow {
+        release: Mutex<bool>,
+        released: std::sync::Condvar,
+        disconnected: Mutex<Vec<String>>,
+    }
+
+    impl Relay for Slow {
+        fn relay(
+            &self,
+            _connection_id: &str,
+            _client: &str,
+            message: Value,
+        ) -> Result<Option<Value>, String> {
+            match message.get("method").and_then(Value::as_str) {
+                Some("release") => {
+                    *self.release.lock().unwrap() = true;
+                    self.released.notify_all();
+                    Ok(None)
+                }
+                Some("slow") => {
+                    let mut released = self.release.lock().unwrap();
+                    while !*released {
+                        released = self.released.wait(released).unwrap();
+                    }
+                    Ok(Some(
+                        json!({ "jsonrpc": "2.0", "id": message["id"], "result": "lent" }),
+                    ))
+                }
+                _ => Ok(Some(
+                    json!({ "jsonrpc": "2.0", "id": message["id"], "result": "vite" }),
+                )),
+            }
+        }
+
+        fn disconnect(&self, connection_id: &str) {
+            self.disconnected
+                .lock()
+                .unwrap()
+                .push(connection_id.to_string());
+        }
+    }
+
+    fn read(reader: &mut BufReader<Stream>) -> Value {
+        serde_json::from_str(&read_limited_line(reader, MAX_LINE).unwrap().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn slow_requests_do_not_block_the_connection() {
+        let name = test_name("concurrent");
+        let relay = Arc::new(Slow {
+            release: Mutex::new(false),
+            released: std::sync::Condvar::new(),
+            disconnected: Mutex::new(Vec::new()),
+        });
+        let server = GatewayServer::start(name.clone(), "secret".into(), relay.clone()).unwrap();
+        let (mut reader, _) = connect(&name, "secret");
+        write_line(
+            reader.get_mut(),
+            &json!({ "jsonrpc": "2.0", "id": 1, "method": "slow" }),
+        )
+        .unwrap();
+        write_line(
+            reader.get_mut(),
+            &json!({ "jsonrpc": "2.0", "id": 2, "method": "fast" }),
+        )
+        .unwrap();
+        assert_eq!(read(&mut reader)["id"], json!(2));
+
+        server.sink()(
+            "c1",
+            json!({ "jsonrpc": "2.0", "method": "notifications/progress" }),
+        );
+        assert_eq!(read(&mut reader)["method"], json!("notifications/progress"));
+
+        write_line(
+            reader.get_mut(),
+            &json!({ "jsonrpc": "2.0", "method": "release" }),
+        )
+        .unwrap();
+        assert_eq!(read(&mut reader)["result"], json!("lent"));
+
+        drop(reader);
+        for _ in 0..50 {
+            if !relay.disconnected.lock().unwrap().is_empty() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(*relay.disconnected.lock().unwrap(), vec!["c1".to_string()]);
     }
 
     #[cfg(unix)]
