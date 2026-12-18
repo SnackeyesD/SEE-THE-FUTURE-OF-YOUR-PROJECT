@@ -150,10 +150,14 @@ pub trait Relay: Send + Sync {
 
     /// Connexion fermée : ses calculs en cours doivent être annulés.
     fn disconnect(&self, _connection_id: &str) {}
+
+    /// Liste des agents connectés, après chaque connexion ou déconnexion.
+    fn connections_changed(&self, _clients: Vec<String>) {}
 }
 
 /// Écriture d'une connexion, partagée entre les réponses et la progression.
 struct ConnectionWriter {
+    client: String,
     stream: Arc<Stream>,
     lock: Mutex<()>,
     inflight: AtomicUsize,
@@ -227,6 +231,11 @@ impl GatewayServer {
         self.shared.connections.load(Ordering::SeqCst)
     }
 
+    /// Noms déclarés par les agents connectés, triés.
+    pub fn clients(&self) -> Vec<String> {
+        connected_clients(&self.shared)
+    }
+
     /// Remplace le jeton et ferme les connexions ouvertes à leur prochain message.
     pub fn rotate_token(&self, token: String) {
         if let Ok(mut current) = self.shared.token.lock() {
@@ -293,6 +302,21 @@ fn accept_loop(listener: interprocess::local_socket::Listener, shared: Arc<Share
     }
 }
 
+fn connected_clients(shared: &Shared) -> Vec<String> {
+    let mut clients: Vec<String> = shared
+        .writers
+        .lock()
+        .map(|writers| {
+            writers
+                .values()
+                .map(|writer| writer.client.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    clients.sort();
+    clients
+}
+
 struct ConnectionGuard<'a>(&'a AtomicUsize);
 
 impl Drop for ConnectionGuard<'_> {
@@ -355,6 +379,7 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
         .take(MAX_CLIENT_NAME)
         .collect();
     let writer = Arc::new(ConnectionWriter {
+        client: client.clone(),
         stream: Arc::clone(&stream),
         lock: Mutex::new(()),
         inflight: AtomicUsize::new(0),
@@ -369,6 +394,7 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
     if let Ok(mut writers) = shared.writers.lock() {
         writers.insert(connection_id.clone(), Arc::clone(&writer));
     }
+    shared.relay.connections_changed(connected_clients(&shared));
     applog::write(
         "gateway",
         "INFO",
@@ -451,6 +477,7 @@ fn serve_connection(stream: Stream, shared: Arc<Shared>) {
     if let Ok(mut writers) = shared.writers.lock() {
         writers.remove(&connection_id);
     }
+    shared.relay.connections_changed(connected_clients(&shared));
     shared.relay.disconnect(&connection_id);
     applog::write(
         "gateway",
@@ -563,6 +590,7 @@ pub(crate) mod tests {
         assert_eq!(reply["id"], json!(7));
         assert_eq!(reply["result"]["client"], json!("TestClient"));
         assert_eq!(server.connections(), 1);
+        assert_eq!(server.clients(), vec!["TestClient".to_string()]);
 
         let invalid = call(&mut reader, Value::String("pas un objet".into())).unwrap();
         assert_eq!(invalid["error"]["code"], json!(-32600));

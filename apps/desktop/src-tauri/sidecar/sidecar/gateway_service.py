@@ -47,7 +47,8 @@ def _stored_permission(tool: str, client: str) -> Permission | None:
     from .storage_service import with_store
 
     try:
-        decision = with_store(lambda store: store.gateway_permissions.get(client or "agent", tool))
+        decision = with_store(
+            lambda store: store.gateway_permissions.resolve(client or "agent", tool))
     except Exception:
         logger.warning("règles de la passerelle illisibles ; valeurs par défaut appliquées")
         return None
@@ -89,6 +90,72 @@ def permission_list() -> dict[str, Any]:
     from .storage_service import with_store
 
     return {"permissions": with_store(lambda store: store.gateway_permissions.list())}
+
+
+class GatewayRuleError(ValueError):
+    """Règle impossible à enregistrer pour cet outil."""
+
+
+def tools() -> dict[str, Any]:
+    from see_storage import GATEWAY_ALL_CLIENTS
+
+    from .storage_service import with_store
+
+    def read(store: Any) -> dict[str, Any]:
+        return {"tools": [
+            {
+                "name": tool.name,
+                "title": tool.title,
+                "readOnly": tool.read_only,
+                "approval": tool.approval,
+                "defaultPermission": tool.default_permission,
+                "rule": store.gateway_permissions.get(GATEWAY_ALL_CLIENTS, tool.name),
+            }
+            for tool in server().tools
+        ]}
+
+    return with_store(read)
+
+
+def permission_set(client: str, tool: str, decision: str) -> dict[str, Any]:
+    from .storage_service import with_store
+
+    known = {item.name: item for item in server().tools}
+    target = known.get(tool)
+    if target is None:
+        raise GatewayRuleError(f"outil inconnu : {tool}")
+    if decision not in ("allow", "ask", "deny"):
+        raise GatewayRuleError("décision invalide")
+    if target.default_permission == "deny":
+        raise GatewayRuleError("cet outil ne peut pas être activé")
+    if decision == "ask" and not target.approval:
+        raise GatewayRuleError("cet outil ne peut pas être soumis à validation")
+    return with_store(lambda store: store.gateway_permissions.set(client, tool, decision))
+
+
+def permission_reset() -> dict[str, Any]:
+    from see_storage import GATEWAY_ALL_CLIENTS
+
+    from .storage_service import with_store
+
+    return {"reset": with_store(
+        lambda store: store.gateway_permissions.delete_client(GATEWAY_ALL_CLIENTS))}
+
+
+def journal_list(limit: int = 100, client: str | None = None) -> dict[str, Any]:
+    from .storage_service import with_store
+
+    def read(store: Any) -> dict[str, Any]:
+        return {"entries": store.gateway_journal.list(limit=limit, client=client),
+                "clients": store.gateway_journal.clients()}
+
+    return with_store(read)
+
+
+def journal_clear() -> dict[str, Any]:
+    from .storage_service import with_store
+
+    return {"cleared": with_store(lambda store: store.gateway_journal.clear())}
 
 
 def permission_revoke(client: str, tool: str) -> dict[str, Any]:

@@ -125,6 +125,11 @@ MethodName = Literal[
     "gateway.approval.pending",
     "gateway.permission.list",
     "gateway.permission.revoke",
+    "gateway.permission.set",
+    "gateway.permission.reset",
+    "gateway.tools",
+    "gateway.journal.list",
+    "gateway.journal.clear",
     "benchmark.lookup",
     "benchmark.pack.list",
     "benchmark.pack.import",
@@ -1814,6 +1819,68 @@ class GatewayPermissionRevokeResult(BaseModel):
     revoked: bool
 
 
+class GatewayPermissionSetParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client: str
+    tool: str
+    decision: Literal["allow", "ask", "deny"]
+
+
+class GatewayPermissionResetResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reset: int
+
+
+class GatewayToolEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    title: str
+    readOnly: bool
+    approval: bool
+    defaultPermission: Literal["allow", "ask", "deny"]
+    rule: Literal["allow", "ask", "deny", None] | None = None
+
+
+class GatewayToolsResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tools: list[GatewayToolEntry]
+
+
+class GatewayJournalListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int | None = None
+    client: str | None = None
+
+
+class GatewayJournalEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    at: str
+    client: str
+    tool: str
+    decision: str
+    outcome: str
+    durationMs: int
+
+
+class GatewayJournalListResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entries: list[GatewayJournalEntry]
+    clients: list[str]
+
+
+class GatewayJournalClearResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cleared: int
+
+
 class GatewayToolListProjectsInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2941,6 +3008,63 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "minLength": 1,
         "maxLength": 64,
         "description": "Run final ; par défaut le dernier."
+      }
+    }
+  },
+  "GatewayToolEntry": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "title",
+      "readOnly",
+      "approval",
+      "defaultPermission"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "readOnly": {
+        "type": "boolean"
+      },
+      "approval": {
+        "type": "boolean",
+        "description": "Peut être soumis à validation (ask)."
+      },
+      "defaultPermission": {
+        "enum": [
+          "allow",
+          "ask",
+          "deny"
+        ]
+      },
+      "rule": {
+        "enum": [
+          "allow",
+          "ask",
+          "deny",
+          null
+        ],
+        "description": "Règle commune enregistrée, sinon null."
+      }
+    }
+  },
+  "GatewayToolsResult": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tools"
+    ],
+    "properties": {
+      "tools": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/GatewayToolEntry"
+        }
       }
     }
   },
