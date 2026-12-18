@@ -134,6 +134,12 @@ def test_results_carry_ranges_seed_and_engine(store: ProjectStore) -> None:
     assert data["probabilities"]["loss"]["status"] == "disponible"
     assert data["medianBreakEvenMonth"]["status"] in {"disponible", "non atteint"}
     assert "graine 11" in result["content"][0]["text"]
+    expected = simulate(Scenario.model_validate(SCENARIO), SimulationConfig(runs=40, seed=11))
+    assert data["cashFan"] == [
+        {"month": entry.index, "p10": entry.cash_p10, "p50": entry.cash_p50,
+         "p90": entry.cash_p90}
+        for entry in expected.monthly.values
+    ], "mêmes bandes que le cockpit"
     listed = _call("list_runs", {"projectId": project_id})["structuredContent"]["runs"]
     assert [item["runId"] for item in listed] == [run_id]
 

@@ -11,10 +11,12 @@ from sidecar.mcp_server import (
     INVALID_PARAMS,
     LATEST_MCP_VERSION,
     METHOD_NOT_FOUND,
+    UI_MIME_TYPE,
     CallContext,
     McpServer,
     Tool,
     ToolError,
+    UiResource,
 )
 
 
@@ -250,3 +252,75 @@ def test_tool_errors_carry_a_stable_code() -> None:
     assert invalid["structuredContent"]["error"]["code"] == "invalid_arguments"
     assert denied["structuredContent"]["error"]["code"] == "denied"
     assert invalid["isError"] and denied["isError"]
+
+
+def _ui_server() -> McpServer:
+    return McpServer(
+        tools=(_echo_tool(ui_resource="ui://see-the-future/run-results"), _echo_tool(name="plain")),
+        ui_resources=(UiResource(uri="ui://see-the-future/run-results", name="Vue",
+                                 description="Vue", load=lambda: "<!doctype html><p>vue</p>"),),
+    )
+
+
+def _initialize(server: McpServer, connection: str, capabilities: dict[str, Any]) -> None:
+    server.handle(_request("initialize", {"protocolVersion": "2025-11-25",
+                                          "capabilities": capabilities}),
+                  connection_id=connection)
+
+
+def test_ui_metadata_only_for_clients_declaring_mcp_apps() -> None:
+    server = _ui_server()
+    ui = {"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": [UI_MIME_TYPE]}}}
+    _initialize(server, "c-ui", ui)
+    _initialize(server, "c-text", {})
+
+    def listing(connection: str) -> dict[str, Any]:
+        tools = server.handle(_request("tools/list"), connection_id=connection)["result"]["tools"]
+        return {tool["name"]: tool for tool in tools}
+
+    with_ui = listing("c-ui")
+    assert with_ui["echo"]["_meta"] == {"ui": {"resourceUri": "ui://see-the-future/run-results"}}
+    assert "_meta" not in with_ui["plain"]
+    assert all("_meta" not in tool for tool in listing("c-text").values())
+    resources = server.handle(_request("resources/list"), connection_id="c-ui")["result"]
+    assert [item["uri"] for item in resources["resources"]] == ["ui://see-the-future/run-results"]
+    assert resources["resources"][0]["mimeType"] == UI_MIME_TYPE
+    assert server.handle(_request("resources/list"),
+                         connection_id="c-text")["result"]["resources"] == []
+
+    read = server.handle(_request("resources/read", {"uri": "ui://see-the-future/run-results"}),
+                         connection_id="c-ui")["result"]["contents"][0]
+    assert read["mimeType"] == UI_MIME_TYPE
+    assert read["text"].startswith("<!doctype html>")
+    assert "csp" not in read["_meta"]["ui"], "CSP par défaut de l'hôte : aucun réseau"
+    unknown = server.handle(_request("resources/read", {"uri": "ui://autre"}), connection_id="c-ui")
+    assert unknown["error"]["code"] == -32002
+
+    server.disconnect("c-ui")
+    assert all("_meta" not in tool for tool in listing("c-ui").values())
+
+
+def test_wrong_mime_type_or_no_view_means_text_only() -> None:
+    server = _ui_server()
+    _initialize(server, "c", {"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": ["x"]}}})
+    tools = server.handle(_request("tools/list"), connection_id="c")["result"]["tools"]
+    assert all("_meta" not in tool for tool in tools)
+    plain = McpServer(tools=(_echo_tool(ui_resource="ui://x"),))
+    init = plain.handle(_request("initialize", {"capabilities": {"extensions": {
+        "io.modelcontextprotocol/ui": {"mimeTypes": [UI_MIME_TYPE]}}}}), connection_id="d")
+    assert "resources" not in init["result"]["capabilities"]
+    tools = plain.handle(_request("tools/list"), connection_id="d")["result"]["tools"]
+    assert "_meta" not in tools[0]
+
+
+def test_bundled_view_is_declared_by_the_gateway() -> None:
+    from sidecar.gateway_ui import RUN_RESULTS_FILE, RUN_RESULTS_URI, ui_resources
+
+    assert RUN_RESULTS_FILE.is_file(), "lancer npm run mcp-app:build"
+    resources = ui_resources()
+    assert [item.uri for item in resources] == [RUN_RESULTS_URI]
+    html = resources[0].read()["contents"][0]["text"]
+    assert "http://" not in html.split("<script", 1)[0]
+    catalog = {tool.name: tool for tool in gateway_service.catalog()}
+    assert catalog["get_results"].ui_resource == RUN_RESULTS_URI
+    assert catalog["run_simulation"].ui_resource == RUN_RESULTS_URI

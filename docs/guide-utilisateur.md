@@ -121,6 +121,12 @@ Skill affiché en dessous se copie dans le dossier de Skills de votre agent pour
 qu'il sache quand et comment s'en servir. Mêmes outils, mêmes permissions et
 même journal que le serveur MCP.
 
+**Graphiques dans la conversation.** Les agents compatibles MCP Apps
+(Claude Desktop, par exemple) affichent sous les résultats d'un run
+l'éventail P10–P90 de trésorerie et les indicateurs clés, avec la graine. La
+vue est fournie par l'application, n'accède à aucun réseau et ne calcule rien :
+ce sont les chiffres du moteur, identiques au cockpit.
+
 ## 7. Données, diagnostic et support
 
 - Les projets, runs et versions restent sur votre machine.

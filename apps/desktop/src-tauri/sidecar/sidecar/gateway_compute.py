@@ -42,6 +42,7 @@ from .gateway_tools import (
     _run_item,
     figures,
 )
+from .gateway_ui import RUN_RESULTS_URI
 from .mcp_server import CallCancelled, CallContext, Tool, ToolError
 from .protocol_models import (
     GATEWAY_TOOL_SCHEMAS,
@@ -344,6 +345,7 @@ COMPUTE_TOOLS: tuple[Tool, ...] = (
         handler=run_simulation,
         read_only=False,
         idempotent=False,
+        ui_resource=RUN_RESULTS_URI,
     ),
     Tool(
         name="compare_runs",

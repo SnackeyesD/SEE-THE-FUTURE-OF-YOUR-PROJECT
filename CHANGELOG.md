@@ -35,6 +35,10 @@ et le versionnage sémantique.
   la passerelle, sortie JSON identique à MCP hors terminal, codes de sortie
   (2 usage, 3 application fermée, 4 refusé, 5 moteur), installation sans
   droits administrateur depuis les réglages et Skill `see-the-future`.
+- Vue MCP Apps « résultats d'un run » : les clients qui la prennent en charge
+  (Claude Desktop…) affichent l'éventail P10–P90 de trésorerie et les KPI avec
+  la graine sous `get_results` et `run_simulation`, rendus par See The Future
+  sans réseau ; repli texte inchangé pour les autres clients.
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit
