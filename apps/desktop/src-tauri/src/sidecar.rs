@@ -26,13 +26,15 @@ const SIMULATION_CANCEL_TIMEOUT: Duration = Duration::from_secs(2);
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(120);
 const AGENT_TIMEOUT: Duration = Duration::from_secs(300);
 const AGENT_CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
-const GATEWAY_TIMEOUT: Duration = Duration::from_secs(120);
+// Une proposition attend jusqu'à 120 s la validation de l'utilisateur (ADR 0023).
+const GATEWAY_TIMEOUT: Duration = Duration::from_secs(180);
 const SIMULATION_TIMEOUT: Duration = Duration::from_secs(600);
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 
 const STATUS_EVENT: &str = "sidecar:status";
 const SIMULATION_EVENT: &str = "simulation:event";
 const AGENT_EVENT: &str = "agent:event";
+const APPROVAL_EVENT: &str = "gateway:approval";
 const LEGACY_PROGRESS_EVENT: &str = "simulation:progress";
 
 #[derive(Debug, Clone, Serialize)]
@@ -179,6 +181,16 @@ impl Dispatcher {
         let Some(app) = app else {
             return;
         };
+        if method.starts_with("gateway.approval.") {
+            let _ = app.emit(
+                APPROVAL_EVENT,
+                json!({
+                    "method": method,
+                    "params": message.get("params").cloned().unwrap_or(Value::Null),
+                }),
+            );
+            return;
+        }
         if method.starts_with("agent.") {
             let _ = app.emit(
                 AGENT_EVENT,
@@ -765,7 +777,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.18.0"));
+        assert_eq!(result["protocolVersion"], json!("1.19.0"));
         manager.shutdown();
     }
 

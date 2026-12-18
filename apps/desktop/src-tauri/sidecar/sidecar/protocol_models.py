@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.18.0
+# Protocol version: 1.19.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.18.0"
+PROTOCOL_VERSION = "1.19.0"
 
 RequestId = int | str
 
@@ -121,6 +121,10 @@ MethodName = Literal[
     "gateway.settings.get",
     "gateway.settings.set",
     "gateway.disconnect",
+    "gateway.approval.respond",
+    "gateway.approval.pending",
+    "gateway.permission.list",
+    "gateway.permission.revoke",
     "benchmark.lookup",
     "benchmark.pack.list",
     "benchmark.pack.import",
@@ -137,6 +141,8 @@ NotificationName = Literal[
     "simulation.error",
     "agent.delta",
     "gateway.event",
+    "gateway.approval.request",
+    "gateway.approval.closed",
 ]
 
 
@@ -1700,6 +1706,114 @@ class GatewayToolSensitivityInput(BaseModel):
     runs: int | None = None
 
 
+class GatewayToolProposeHypothesesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    changes: dict[str, dict[str, Any]]
+
+
+class GatewayToolProposeEventsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    add: list[dict[str, Any]] | None = None
+    remove: list[str] | None = None
+
+
+class GatewayToolCreateProjectFromTemplateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    templateId: str
+    name: str | None = None
+
+
+class GatewayToolExportReportInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    format: Literal["markdown", "pdf"] | None = None
+    runId: str | None = None
+
+
+class GatewayApprovalRequestParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approvalId: str
+    client: str
+    tool: str
+    kind: Literal["scenario", "project", "export"]
+    title: str
+    expiresInMs: int
+    projectId: str | None = None
+    projectName: str | None = None
+    sourceBranch: str | None = None
+    branchLabel: str | None = None
+    before: Scenario | None = None
+    after: Scenario | None = None
+    templateId: str | None = None
+    templateName: str | None = None
+    format: Literal["markdown", "pdf"] | None = None
+    runId: str | None = None
+
+
+class GatewayApprovalClosedParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approvalId: str
+    reason: Literal["accepted", "refused", "timeout", "cancelled", "failed"]
+
+
+class GatewayApprovalRespondParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approvalId: str
+    decision: Literal["accept", "refuse", "failed"]
+    remember: bool | None = None
+
+
+class GatewayApprovalRespondResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recorded: bool
+
+
+class GatewayApprovalPendingResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    requests: list[GatewayApprovalRequestParams]
+
+
+class GatewayPermissionEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client: str
+    tool: str
+    decision: Literal["allow", "ask", "deny"]
+    updatedAt: str
+
+
+class GatewayPermissionListResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    permissions: list[GatewayPermissionEntry]
+
+
+class GatewayPermissionRevokeParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client: str
+    tool: str
+
+
+class GatewayPermissionRevokeResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revoked: bool
+
+
 class GatewayToolListProjectsInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2616,6 +2730,217 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "minimum": 50,
         "maximum": 1000,
         "description": "Tirages par point (200 par défaut)."
+      }
+    }
+  },
+  "GatewayToolProposeHypothesesInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "changes"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Branche source ; par défaut la branche active."
+      },
+      "changes": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 30,
+        "description": "Hypothèses remplacées, par clé (get_project).",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "distribution": {
+              "type": "object",
+              "description": "Loi : kind (normal, triangular…) et ses paramètres."
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        }
+      }
+    }
+  },
+  "GatewayToolProposeEventsInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Branche source ; par défaut la branche active."
+      },
+      "add": {
+        "type": "array",
+        "maxItems": 20,
+        "description": "Événements ajoutés ou remplacés (même id).",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type",
+            "startMonth",
+            "durationMonths",
+            "target",
+            "magnitude"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            "type": {
+              "enum": [
+                "supplier_price_rise",
+                "supply_disruption",
+                "competitor_entry",
+                "power_outage",
+                "fx_shock",
+                "demand_peak",
+                "key_customer_loss"
+              ]
+            },
+            "startMonth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "Premier mois, à partir de 1."
+            },
+            "durationMonths": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "Durée en mois, bornes incluses."
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "mode": {
+              "enum": [
+                "multiplicative",
+                "additive"
+              ]
+            },
+            "magnitude": {
+              "type": "object",
+              "description": "Loi de l'effet (ex. triangular low/mode/high)."
+            },
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "remove": {
+        "type": "array",
+        "maxItems": 20,
+        "description": "Identifiants d'événements retirés.",
+        "items": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "GatewayToolCreateProjectFromTemplateInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "templateId"
+    ],
+    "properties": {
+      "templateId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "Modèle (list_templates)."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    }
+  },
+  "GatewayToolExportReportInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "format": {
+        "enum": [
+          "markdown",
+          "pdf"
+        ],
+        "description": "markdown par défaut."
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Run final ; par défaut le dernier."
       }
     }
   },

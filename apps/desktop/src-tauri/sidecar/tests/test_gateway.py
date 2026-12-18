@@ -11,6 +11,7 @@ from sidecar.mcp_server import (
     INVALID_PARAMS,
     LATEST_MCP_VERSION,
     METHOD_NOT_FOUND,
+    CallContext,
     McpServer,
     Tool,
     ToolError,
@@ -123,14 +124,34 @@ def test_unknown_tool_is_an_error() -> None:
     assert reply["error"]["code"] == INVALID_PARAMS
 
 
-def test_permissions_cannot_be_loosened_by_the_resolver() -> None:
-    server = McpServer(
-        tools=(_echo_tool(default_permission="ask"),),
-        permission_for=lambda _tool, _client: "allow",
-    )
+def test_a_tool_without_approval_cannot_be_asked() -> None:
+    server = McpServer(tools=(_echo_tool(default_permission="ask"),))
     reply = server.handle(_request("tools/call", {"name": "echo", "arguments": {}}))
     assert reply["result"]["isError"] is True
     assert server.journal()[0]["decision"] == "ask"
+
+
+def test_only_a_user_rule_lifts_a_validation_and_nothing_enables_deny() -> None:
+    seen: list[bool] = []
+
+    def handler(_arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+        seen.append(context.approval_required)
+        return {"ok": True}
+
+    tool = Tool(name="propose", title="P", description="P", input_schema={"type": "object"},
+                handler=handler, default_permission="ask", approval=True)
+    rules: dict[str, str | None] = {"rule": None}
+    server = McpServer(tools=(tool,), permission_for=lambda _tool, _client: rules["rule"])
+    call = _request("tools/call", {"name": "propose", "arguments": {}})
+    server.handle(call)
+    rules["rule"] = "allow"
+    server.handle(call)
+    assert seen == [True, False]
+
+    locked = McpServer(tools=(_echo_tool(default_permission="deny"),),
+                       permission_for=lambda _tool, _client: "allow")
+    reply = locked.handle(_request("tools/call", {"name": "echo", "arguments": {}}))
+    assert reply["result"]["isError"] is True
 
 
 def test_denied_tool_is_refused() -> None:
@@ -177,7 +198,7 @@ def test_rpc_gateway_relays_mcp_once_enabled(process: SidecarProcess) -> None:
         {"connectionId": "c1", "message": _request("tools/list")},
         request_id=3,
     )["result"]["reply"]
-    assert len(tools["result"]["tools"]) == 12
+    assert len(tools["result"]["tools"]) == 16
 
 
 def test_rpc_gateway_validates_params(process: SidecarProcess) -> None:

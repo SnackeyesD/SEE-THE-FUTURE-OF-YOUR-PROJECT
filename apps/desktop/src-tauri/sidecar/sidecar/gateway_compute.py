@@ -93,10 +93,10 @@ def _branch(store: ProjectStore, project_id: str, scenario_id: str | None) -> Sc
         if record.archived_at is not None:
             raise ToolError("cette branche est archivée")
         return record
-    records = store.scenarios.list(project_id, limit=1)
-    if not records:
+    record = store.scenarios.default(project_id)
+    if record is None:
         raise ToolError("ce projet n'a pas encore de scénario : hypothèses non disponibles")
-    return records[0]
+    return record
 
 
 def _scenario(record: ScenarioRecord) -> Scenario:

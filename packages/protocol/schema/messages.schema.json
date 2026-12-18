@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -126,6 +126,10 @@
         "gateway.settings.get",
         "gateway.settings.set",
         "gateway.disconnect",
+        "gateway.approval.respond",
+        "gateway.approval.pending",
+        "gateway.permission.list",
+        "gateway.permission.revoke",
         "benchmark.lookup",
         "benchmark.pack.list",
         "benchmark.pack.import"
@@ -142,7 +146,9 @@
         "simulation.cancelled",
         "simulation.error",
         "agent.delta",
-        "gateway.event"
+        "gateway.event",
+        "gateway.approval.request",
+        "gateway.approval.closed"
       ]
     },
     "PingParams": {
@@ -2464,6 +2470,146 @@
         "axisY": { "type": "object", "additionalProperties": false, "required": ["key", "minimum", "maximum"], "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 80 }, "minimum": { "type": "number" }, "maximum": { "type": "number" } } },
         "grid": { "type": "integer", "minimum": 3, "maximum": 25, "description": "Points par axe (15 par défaut)." },
         "runs": { "type": "integer", "minimum": 50, "maximum": 1000, "description": "Tirages par point (200 par défaut)." }
+      }
+    },
+    "GatewayToolProposeHypothesesInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "changes"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche source ; par défaut la branche active." },
+        "changes": { "type": "object", "minProperties": 1, "maxProperties": 30, "description": "Hypothèses remplacées, par clé (get_project).", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "number" }, "min": { "type": "number" }, "max": { "type": "number" }, "distribution": { "type": "object", "description": "Loi : kind (normal, triangular…) et ses paramètres." }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "source": { "type": "string", "maxLength": 500 }, "description": { "type": "string", "maxLength": 2000 } } } }
+      }
+    },
+    "GatewayToolProposeEventsInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche source ; par défaut la branche active." },
+        "add": { "type": "array", "maxItems": 20, "description": "Événements ajoutés ou remplacés (même id).", "items": { "type": "object", "additionalProperties": false, "required": ["id", "type", "startMonth", "durationMonths", "target", "magnitude"], "properties": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" }, "type": { "enum": ["supplier_price_rise", "supply_disruption", "competitor_entry", "power_outage", "fx_shock", "demand_peak", "key_customer_loss"] }, "startMonth": { "type": "integer", "minimum": 1, "maximum": 120, "description": "Premier mois, à partir de 1." }, "durationMonths": { "type": "integer", "minimum": 1, "maximum": 120, "description": "Durée en mois, bornes incluses." }, "target": { "type": "string", "minLength": 1, "maxLength": 64 }, "mode": { "enum": ["multiplicative", "additive"] }, "magnitude": { "type": "object", "description": "Loi de l'effet (ex. triangular low/mode/high)." }, "probability": { "type": "number", "minimum": 0, "maximum": 1 }, "enabled": { "type": "boolean" } } } },
+        "remove": { "type": "array", "maxItems": 20, "description": "Identifiants d'événements retirés.", "items": { "type": "string", "maxLength": 64 } }
+      }
+    },
+    "GatewayToolCreateProjectFromTemplateInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["templateId"],
+      "properties": {
+        "templateId": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Modèle (list_templates)." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "GatewayToolExportReportInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "format": { "enum": ["markdown", "pdf"], "description": "markdown par défaut." },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Run final ; par défaut le dernier." }
+      }
+    },
+    "GatewayApprovalRequestParams": {
+      "description": "Demande de validation d'une proposition d'agent externe (ADR 0023). Résumé et diff calculés par l'application.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvalId", "client", "tool", "kind", "title", "expiresInMs"],
+      "properties": {
+        "approvalId": { "type": "string" },
+        "client": { "type": "string" },
+        "tool": { "type": "string" },
+        "kind": { "enum": ["scenario", "project", "export"] },
+        "title": { "type": "string" },
+        "expiresInMs": { "type": "integer", "minimum": 0 },
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "sourceBranch": { "type": "string" },
+        "branchLabel": { "type": "string" },
+        "before": { "$ref": "#/definitions/Scenario" },
+        "after": { "$ref": "#/definitions/Scenario" },
+        "templateId": { "type": "string" },
+        "templateName": { "type": "string" },
+        "format": { "enum": ["markdown", "pdf"] },
+        "runId": { "type": "string" }
+      }
+    },
+    "GatewayApprovalClosedParams": {
+      "description": "Fin d'une demande de validation (réponse, délai ou annulation par l'agent).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvalId", "reason"],
+      "properties": {
+        "approvalId": { "type": "string" },
+        "reason": { "enum": ["accepted", "refused", "timeout", "cancelled", "failed"] }
+      }
+    },
+    "GatewayApprovalRespondParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvalId", "decision"],
+      "properties": {
+        "approvalId": { "type": "string", "minLength": 1 },
+        "decision": { "enum": ["accept", "refuse", "failed"], "description": "failed : l'application n'a pas pu exécuter l'action acceptée (export)." },
+        "remember": { "type": "boolean", "description": "Toujours autoriser cet outil pour ce client." }
+      }
+    },
+    "GatewayApprovalRespondResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recorded"],
+      "properties": {
+        "recorded": { "type": "boolean", "description": "false si la demande a déjà expiré." }
+      }
+    },
+    "GatewayApprovalPendingResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests"],
+      "properties": {
+        "requests": { "type": "array", "items": { "$ref": "#/definitions/GatewayApprovalRequestParams" } }
+      }
+    },
+    "GatewayPermissionEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client", "tool", "decision", "updatedAt"],
+      "properties": {
+        "client": { "type": "string" },
+        "tool": { "type": "string" },
+        "decision": { "enum": ["allow", "ask", "deny"] },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "GatewayPermissionListResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["permissions"],
+      "properties": {
+        "permissions": { "type": "array", "items": { "$ref": "#/definitions/GatewayPermissionEntry" } }
+      }
+    },
+    "GatewayPermissionRevokeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client", "tool"],
+      "properties": {
+        "client": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tool": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "GatewayPermissionRevokeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revoked"],
+      "properties": {
+        "revoked": { "type": "boolean" }
       }
     },
     "GatewayToolListProjectsInput": {
