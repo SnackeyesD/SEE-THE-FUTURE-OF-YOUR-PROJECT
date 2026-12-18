@@ -125,6 +125,7 @@
         "gateway.status",
         "gateway.settings.get",
         "gateway.settings.set",
+        "gateway.disconnect",
         "benchmark.lookup",
         "benchmark.pack.list",
         "benchmark.pack.import"
@@ -140,7 +141,8 @@
         "simulation.done",
         "simulation.cancelled",
         "simulation.error",
-        "agent.delta"
+        "agent.delta",
+        "gateway.event"
       ]
     },
     "PingParams": {
@@ -2381,6 +2383,87 @@
         "catalogVersion": { "type": "string" },
         "toolCount": { "type": "integer", "minimum": 0 },
         "mcpVersions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "GatewayDisconnectParams": {
+      "description": "Connexion d'agent fermée : ses calculs en cours sont annulés.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["connectionId"],
+      "properties": {
+        "connectionId": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "GatewayDisconnectResult": {
+      "description": "Nombre de calculs annulés.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cancelled"],
+      "properties": {
+        "cancelled": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "GatewayEventParams": {
+      "description": "Message MCP (progression) à transmettre à une connexion d'agent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["connectionId", "message"],
+      "properties": {
+        "connectionId": { "type": "string" },
+        "message": { "type": "object" }
+      }
+    },
+    "GatewayToolRunSimulationInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche ; par défaut la branche active." },
+        "quality": { "enum": ["draft", "final"], "description": "final (défaut) : 5 000 tirages, enregistré ; draft : aperçu non enregistré." },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "description": "Graine, acceptée seulement pour un draft." }
+      }
+    },
+    "GatewayToolCompareRunsInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "runIdA", "runIdB"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "runIdA": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "runIdB": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "GatewayToolGoalSeekInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "metric", "comparator", "target", "lever"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche ; par défaut la branche active." },
+        "metric": { "enum": ["profit_p50", "profit_p10", "profit_p90", "break_even_months_p50", "financing_need_p90", "loss_probability"] },
+        "comparator": { "enum": [">=", "<="] },
+        "target": { "type": "number" },
+        "lever": { "type": "object", "additionalProperties": false, "required": ["key", "minimum", "maximum"], "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 80 }, "minimum": { "type": "number" }, "maximum": { "type": "number" } } },
+        "maxEvaluations": { "type": "integer", "minimum": 5, "maximum": 120, "description": "Budget d'évaluations du moteur (40 par défaut)." }
+      }
+    },
+    "GatewayToolSensitivityInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "metric", "axisX", "axisY"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche ; par défaut la branche active." },
+        "metric": { "enum": ["profit_p50", "profit_p10", "profit_p90", "break_even_months_p50", "financing_need_p90", "loss_probability"] },
+        "axisX": { "type": "object", "additionalProperties": false, "required": ["key", "minimum", "maximum"], "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 80 }, "minimum": { "type": "number" }, "maximum": { "type": "number" } } },
+        "axisY": { "type": "object", "additionalProperties": false, "required": ["key", "minimum", "maximum"], "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 80 }, "minimum": { "type": "number" }, "maximum": { "type": "number" } } },
+        "grid": { "type": "integer", "minimum": 3, "maximum": 25, "description": "Points par axe (15 par défaut)." },
+        "runs": { "type": "integer", "minimum": 50, "maximum": 1000, "description": "Tirages par point (200 par défaut)." }
       }
     },
     "GatewayToolListProjectsInput": {

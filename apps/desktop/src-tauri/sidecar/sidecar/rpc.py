@@ -808,7 +808,7 @@ def agent_turn(params: dict[str, Any], context: RequestContext) -> dict[str, Any
     return agent_service.turn(get_store(), params, context.notify)
 
 
-def gateway_message(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+def gateway_message(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
     connection_id = params.get("connectionId")
     message = params.get("message")
     client = params.get("client", "")
@@ -818,7 +818,18 @@ def gateway_message(params: dict[str, Any], _context: RequestContext) -> dict[st
         raise RpcError(INVALID_PARAMS, "message MCP requis")
     if not isinstance(client, str):
         raise RpcError(INVALID_PARAMS, "client doit être une chaîne")
-    return gateway_service.relay(connection_id, client, message)
+
+    def outbound(mcp_message: dict[str, Any]) -> None:
+        context.notify("gateway.event", {"connectionId": connection_id, "message": mcp_message})
+
+    return gateway_service.relay(connection_id, client, message, outbound)
+
+
+def gateway_disconnect(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    connection_id = params.get("connectionId")
+    if not isinstance(connection_id, str) or not connection_id:
+        raise RpcError(INVALID_PARAMS, "connectionId requis")
+    return gateway_service.disconnect(connection_id)
 
 
 def gateway_status(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
@@ -987,6 +998,7 @@ def default_handlers() -> dict[str, Handler]:
         "gateway.status": gateway_status,
         "gateway.settings.get": gateway_settings_get,
         "gateway.settings.set": gateway_settings_set,
+        "gateway.disconnect": gateway_disconnect,
         "sandbox.analyze": sandbox_analyze,
         "sandbox.audit.record": sandbox_audit_record,
         "sandbox.audit.list": sandbox_audit_list,
@@ -1176,7 +1188,11 @@ class RpcServer:
         )
 
         params = request.params or {}
-        if request.method in BACKGROUND_METHODS and not is_notification:
+        if (
+            request.method in BACKGROUND_METHODS
+            and not is_notification
+            and not _quick_gateway_message(request.method, params)
+        ):
             self._submit_background(request.id, request.method, handler, params, context)
             return
 
@@ -1278,6 +1294,15 @@ class RpcServer:
             method in simulation_service.DROP_NOTIFICATIONS
         )
         self._writer.send(payload, droppable=droppable)
+
+
+def _quick_gateway_message(method: str, params: dict[str, Any]) -> bool:
+    """Une notification MCP (annulation…) est traitée tout de suite, sans file."""
+
+    if method != "gateway.message":
+        return False
+    message = params.get("message")
+    return isinstance(message, dict) and "id" not in message
 
 
 class ScrubbingFormatter(logging.Formatter):

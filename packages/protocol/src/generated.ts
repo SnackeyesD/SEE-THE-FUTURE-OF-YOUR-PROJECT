@@ -27,9 +27,9 @@ export interface JSONRPCResponse {
   error?: JSONRPCErrorObject;
 }
 
-export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
+export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
 
-export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta";
+export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta" | "gateway.event";
 
 export interface PingParams {
   echo?: string;
@@ -1133,6 +1133,52 @@ export interface GatewayStatusResult {
   catalogVersion: string;
   toolCount: number;
   mcpVersions: string[];
+}
+
+export interface GatewayDisconnectParams {
+  connectionId: string;
+}
+
+export interface GatewayDisconnectResult {
+  cancelled: number;
+}
+
+export interface GatewayEventParams {
+  connectionId: string;
+  message: Record<string, unknown>;
+}
+
+export interface GatewayToolRunSimulationInput {
+  projectId: string;
+  scenarioId?: string;
+  quality?: "draft" | "final";
+  seed?: number;
+}
+
+export interface GatewayToolCompareRunsInput {
+  projectId: string;
+  runIdA: string;
+  runIdB: string;
+}
+
+export interface GatewayToolGoalSeekInput {
+  projectId: string;
+  scenarioId?: string;
+  metric: "profit_p50" | "profit_p10" | "profit_p90" | "break_even_months_p50" | "financing_need_p90" | "loss_probability";
+  comparator: ">=" | "<=";
+  target: number;
+  lever: { key: string; minimum: number; maximum: number };
+  maxEvaluations?: number;
+}
+
+export interface GatewayToolSensitivityInput {
+  projectId: string;
+  scenarioId?: string;
+  metric: "profit_p50" | "profit_p10" | "profit_p90" | "break_even_months_p50" | "financing_need_p90" | "loss_probability";
+  axisX: { key: string; minimum: number; maximum: number };
+  axisY: { key: string; minimum: number; maximum: number };
+  grid?: number;
+  runs?: number;
 }
 
 export interface GatewayToolListProjectsInput {
