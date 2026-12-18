@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { activityLabel, AgentActivityBadge } from "./AgentActivityBadge";
+import { CliSection } from "./CliSection";
 import { GatewayJournal } from "./GatewayJournal";
 import { PermissionTable } from "./PermissionTable";
 
@@ -16,6 +17,9 @@ const ipc = vi.hoisted(() => ({
   clearGatewayJournal: vi.fn(),
   getGatewayStatus: vi.fn(),
   onGatewayConnections: vi.fn(),
+  getCliStatus: vi.fn(),
+  installCli: vi.fn(),
+  uninstallCli: vi.fn(),
 }));
 vi.mock("../../lib/ipc", () => ipc);
 
@@ -143,5 +147,36 @@ describe("AgentActivityBadge", () => {
     expect(activityLabel(["Claude Code", "codex"])).toBe(
       "2 agents consultent vos projets (Claude Code, codex)",
     );
+  });
+});
+
+describe("CliSection", () => {
+  const status = {
+    path: "/home/u/.local/bin/see",
+    directory: "/home/u/.local/bin",
+    installed: false,
+    occupied: false,
+    onPath: false,
+    skill: "---\nname: see-the-future\n---\nsee compare",
+  };
+
+  it("installe la commande, signale le PATH et montre le Skill", async () => {
+    ipc.getCliStatus.mockResolvedValue(status);
+    ipc.installCli.mockResolvedValue({ ...status, installed: true, skill: undefined });
+    render(<CliSection disabled={false} onError={vi.fn()} />);
+
+    expect(await screen.findByLabelText("Skill see-the-future")).toHaveTextContent("see compare");
+    await userEvent.click(screen.getByRole("button", { name: "Installer la commande see" }));
+    await waitFor(() => expect(ipc.installCli).toHaveBeenCalled());
+    expect(await screen.findByText(/ajoutez \/home\/u\/\.local\/bin à votre PATH/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retirer la commande see" })).toBeEnabled();
+    expect(screen.getByLabelText("Skill see-the-future")).toBeTruthy();
+  });
+
+  it("ne propose pas d'écraser un fichier étranger", async () => {
+    ipc.getCliStatus.mockResolvedValue({ ...status, occupied: true });
+    render(<CliSection disabled={false} onError={vi.fn()} />);
+    expect(await screen.findByText(/n'appartient pas à See The Future/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Installer la commande see" })).toBeDisabled();
   });
 });

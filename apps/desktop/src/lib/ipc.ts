@@ -211,6 +211,28 @@ export function clearGatewayJournal(): Promise<GatewayJournalClearResult> {
   return invoke<GatewayJournalClearResult>("gateway_journal_clear");
 }
 
+export interface CliStatus {
+  path: string;
+  directory: string;
+  installed: boolean;
+  occupied: boolean;
+  onPath: boolean;
+  skill?: string;
+}
+
+export function getCliStatus(): Promise<CliStatus> {
+  if (!ipcAvailable) return Promise.reject(new Error("CLI indisponible hors de l'application"));
+  return invoke<CliStatus>("cli_status");
+}
+
+export function installCli(): Promise<CliStatus> {
+  return invoke<CliStatus>("cli_install");
+}
+
+export function uninstallCli(): Promise<CliStatus> {
+  return invoke<CliStatus>("cli_uninstall");
+}
+
 export function getGatewayStatus(): Promise<GatewayPanelStatus> {
   return invoke<GatewayPanelStatus>("gateway_status");
 }
