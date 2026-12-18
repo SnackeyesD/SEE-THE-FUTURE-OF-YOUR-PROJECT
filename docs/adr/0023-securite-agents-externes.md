@@ -27,6 +27,9 @@ indicatives, et l'elicitation dépend du client.
 - Trois décisions par outil et par client : `allow`, `ask`, `deny`, sur le
   modèle de `agent_core.permissions`. Une annotation déclarée par le client ne
   peut jamais assouplir une règle.
+- Seule une règle « Toujours autoriser cet outil pour ce client », accordée
+  par l'utilisateur dans la fenêtre de validation, lève une validation ; elle
+  est révocable dans les réglages et ne réactive jamais un outil `deny`.
 - Défauts : lecture et simulation `allow`, propositions `ask`. Les outils de
   suppression, de restauration et d'accès aux fournisseurs n'existent pas.
 - `simulation.explain` et l'agent interne ne sont pas exposés : ils

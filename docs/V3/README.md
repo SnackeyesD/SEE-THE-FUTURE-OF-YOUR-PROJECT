@@ -32,7 +32,7 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 | 02 — Pont & passerelle locale | **terminée** (2026-12-17), tests Windows et clients réels en attente | [`IMPLEMENTATION.md`](02-pont-et-passerelle/IMPLEMENTATION.md), `see-the-future mcp`, socket + jeton, sous-ensemble MCP, protocole `1.18.0`, panneau minimal |
 | 03 — Outils de lecture | **terminée** (2026-12-17), jalon A à valider avec deux clients | [`IMPLEMENTATION.md`](03-outils-lecture/IMPLEMENTATION.md), 8 outils, nettoyage commun, schémas issus du protocole |
 | 04 — Simulation & analyse | **terminée** (2026-12-18), jalon B à valider avec deux clients | [`IMPLEMENTATION.md`](04-simulation-analyse/IMPLEMENTATION.md), 4 outils, progression et annulation MCP, calculs hors de la file du cockpit |
-| 05 — Propositions & validation | à faire | [`05-propositions-validation/README.md`](05-propositions-validation/README.md) |
+| 05 — Propositions & validation | **terminée** (2026-12-18), jalon C à valider avec la phase 06 | [`IMPLEMENTATION.md`](05-propositions-validation/IMPLEMENTATION.md), 4 propositions, fenêtre de validation, migration `0008`, protocole `1.19.0` |
 | 06 — Réglages, journal & UX | à faire | [`06-reglages-journal/README.md`](06-reglages-journal/README.md) |
 | 07 — CLI & Skill | à faire | [`07-cli-et-skill/README.md`](07-cli-et-skill/README.md) |
 | 08 — MCP Apps | à faire (coupable) | [`08-mcp-apps/README.md`](08-mcp-apps/README.md) |

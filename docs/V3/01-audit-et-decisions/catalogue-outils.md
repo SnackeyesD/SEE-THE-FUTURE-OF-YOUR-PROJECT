@@ -86,3 +86,17 @@ Règles de calcul :
   client fournit un `progressToken` ; `notifications/cancelled` ou fermeture du
   pont annulent le calcul, sans réponse et sans rien enregistrer ;
 - 60 appels d'outils par minute et par client.
+
+### Phase 05 — propositions (`sidecar/gateway_proposals.py`)
+
+| Outil | Entrée | Acceptée |
+|---|---|---|
+| `propose_hypotheses` | `projectId`, `scenarioId?`, `changes` {clé → hypothèse} | branche `agent/<client>/<horodatage>` depuis la source |
+| `propose_events` | `projectId`, `scenarioId?`, `add?` (événements du catalogue), `remove?` (ids) | idem |
+| `create_project_from_template` | `templateId`, `name?` | nouveau projet, aucun run |
+| `export_report` | `projectId`, `format?` (`markdown`/`pdf`), `runId?` (run final) | export fait par l'utilisateur ; l'agent reçoit « exporté » |
+
+Règles : permission `ask` par défaut ; validation par le moteur avant toute
+fenêtre ; fenêtre de 2 minutes dans l'application (sans réponse : refus) ;
+« Toujours autoriser » par outil et par client, révocable ; refus pendant un
+tour de l'agent interne (`agent_busy`) ; la branche active ne change jamais.
