@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -27,9 +28,10 @@ _server: McpServer | None = None
 def catalog() -> tuple[Tool, ...]:
     """Outils exposés aux agents externes (catalogue version ``CATALOG_VERSION``)."""
 
+    from .gateway_compute import COMPUTE_TOOLS
     from .gateway_tools import READ_TOOLS
 
-    return READ_TOOLS
+    return READ_TOOLS + COMPUTE_TOOLS
 
 
 def server() -> McpServer:
@@ -80,7 +82,16 @@ def status() -> dict[str, Any]:
     }
 
 
-def relay(connection_id: str, client: str, message: dict[str, Any]) -> dict[str, Any]:
+def disconnect(connection_id: str) -> dict[str, Any]:
+    return {"cancelled": server().disconnect(connection_id)}
+
+
+def relay(
+    connection_id: str,
+    client: str,
+    message: dict[str, Any],
+    outbound: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
     if not read_settings()["enabled"]:
         reply = None
         if "id" in message and isinstance(message.get("method"), str):
@@ -93,4 +104,11 @@ def relay(connection_id: str, client: str, message: dict[str, Any]) -> dict[str,
                 },
             }
         return {"reply": reply}
-    return {"reply": server().handle(message, client=client[:MAX_CLIENT_NAME])}
+    return {
+        "reply": server().handle(
+            message,
+            client=client[:MAX_CLIENT_NAME],
+            connection_id=connection_id,
+            outbound=outbound,
+        )
+    }

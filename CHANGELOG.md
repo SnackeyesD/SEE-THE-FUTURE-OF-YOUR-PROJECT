@@ -14,9 +14,12 @@ et le versionnage sémantique.
   par une socket réservée à l'utilisateur, authentifiée par un jeton du
   trousseau ; aucun port réseau. Révocation en un clic. Huit outils de
   lecture : projets, scénarios, runs finaux, résultats P10/P50/P90 avec
-  graine, provenance d'un chiffre, référentiels et modèles. Réponses
-  nettoyées (clés, chemins, courriels) et plafonnées à 64 Ko (plan V4,
-  ADR 0022 et 0023).
+  graine, provenance d'un chiffre, référentiels et modèles. Quatre outils de
+  calcul : simulation draft ou finale (enregistrée), comparaison de runs,
+  recherche d'objectif et sensibilité, avec progression et annulation ; ils
+  ne passent jamais devant le cockpit. Réponses nettoyées (clés, chemins,
+  courriels) et plafonnées à 64 Ko, 60 appels par minute (plan V4, ADR 0022
+  et 0023).
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit

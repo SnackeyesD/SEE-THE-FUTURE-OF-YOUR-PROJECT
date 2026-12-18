@@ -17,6 +17,7 @@ from threading import Lock
 from typing import Any, Literal
 
 from agent_core.guardrails import scrub_secrets
+from engine import CancelToken
 
 LATEST_MCP_VERSION = "2026-07-28"
 SUPPORTED_MCP_VERSIONS = (LATEST_MCP_VERSION, "2025-11-25", "2025-06-18")
@@ -24,6 +25,9 @@ CATALOG_VERSION = "1"
 SERVER_NAME = "see-the-future"
 SERVER_TITLE = "See The Future"
 JOURNAL_SIZE = 200
+RATE_LIMIT_CALLS = 60
+RATE_LIMIT_WINDOW = 60.0
+PROGRESS_INTERVAL = 0.25
 MAX_RESPONSE_BYTES = 64 * 1024
 
 _PATH_PATTERNS = (
@@ -55,7 +59,46 @@ INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
 
 Permission = Literal["allow", "ask", "deny"]
-ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
+Outbound = Callable[[dict[str, Any]], None]
+
+
+class CallCancelled(Exception):
+    """Appel annulé par l'agent ou par la fermeture de sa connexion."""
+
+
+@dataclass
+class CallContext:
+    """Contexte d'un appel d'outil : annulation et progression MCP."""
+
+    connection_id: str = ""
+    client: str = ""
+    cancel: CancelToken = field(default_factory=CancelToken)
+    progress_token: Any = None
+    outbound: Outbound | None = None
+    clock: Callable[[], float] = time.monotonic
+    _last_progress: float = field(default=float("-inf"))
+
+    def check_cancelled(self) -> None:
+        if self.cancel.is_cancelled():
+            raise CallCancelled()
+
+    def progress(self, completed: float, total: float | None = None,
+                 message: str | None = None, *, force: bool = False) -> None:
+        if self.progress_token is None or self.outbound is None:
+            return
+        now = self.clock()
+        if not force and now - self._last_progress < PROGRESS_INTERVAL:
+            return
+        self._last_progress = now
+        params: dict[str, Any] = {"progressToken": self.progress_token, "progress": completed}
+        if total is not None:
+            params["total"] = total
+        if message:
+            params["message"] = message
+        self.outbound({"jsonrpc": "2.0", "method": "notifications/progress", "params": params})
+
+
+ToolHandler = Callable[[dict[str, Any], CallContext], dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -121,6 +164,10 @@ class McpServer:
     permission_for: Callable[[str, str], Permission] | None = None
     _journal: deque[JournalEntry] = field(default_factory=lambda: deque(maxlen=JOURNAL_SIZE))
     _journal_lock: Lock = field(default_factory=Lock)
+    clock: Callable[[], float] = time.monotonic
+    _inflight: dict[tuple[str, str], CancelToken] = field(default_factory=dict)
+    _calls: dict[str, deque[float]] = field(default_factory=dict)
+    _state_lock: Lock = field(default_factory=Lock)
 
     def __post_init__(self) -> None:
         names = [tool.name for tool in self.tools]
@@ -128,7 +175,8 @@ class McpServer:
             raise ValueError("noms d'outils en double dans le catalogue")
         self._by_name = {tool.name: tool for tool in self.tools}
 
-    def handle(self, message: Any, *, client: str = "") -> dict[str, Any] | None:
+    def handle(self, message: Any, *, client: str = "", connection_id: str = "",
+               outbound: Outbound | None = None) -> dict[str, Any] | None:
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
             return _error(None, INVALID_REQUEST, "message JSON-RPC 2.0 attendu")
         method = message.get("method")
@@ -144,6 +192,8 @@ class McpServer:
                 request_id, INVALID_PARAMS, "params doit être un objet"
             )
         if is_notification:
+            if method == "notifications/cancelled":
+                self._cancel_request(connection_id, params.get("requestId"))
             return None
 
         version_error = self._check_request_version(params)
@@ -160,8 +210,35 @@ class McpServer:
         if method == "tools/list":
             return _result(request_id, {"tools": [tool.describe() for tool in self.tools]})
         if method == "tools/call":
-            return self._call(request_id, params, client)
+            return self._call(request_id, params, client, connection_id, outbound)
         return _error(request_id, METHOD_NOT_FOUND, f"méthode MCP non prise en charge : {method}")
+
+    def disconnect(self, connection_id: str) -> int:
+        """Annule les appels en cours d'une connexion fermée."""
+
+        with self._state_lock:
+            tokens = [token for (cid, _), token in self._inflight.items() if cid == connection_id]
+        for token in tokens:
+            token.cancel()
+        return len(tokens)
+
+    def _cancel_request(self, connection_id: str, request_id: Any) -> None:
+        key = (connection_id, json.dumps(request_id))
+        with self._state_lock:
+            token = self._inflight.get(key)
+        if token is not None:
+            token.cancel()
+
+    def _allow_rate(self, client: str) -> bool:
+        now = self.clock()
+        with self._state_lock:
+            calls = self._calls.setdefault(client, deque())
+            while calls and now - calls[0] >= RATE_LIMIT_WINDOW:
+                calls.popleft()
+            if len(calls) >= RATE_LIMIT_CALLS:
+                return False
+            calls.append(now)
+            return True
 
     def journal(self) -> list[dict[str, Any]]:
         with self._journal_lock:
@@ -202,7 +279,9 @@ class McpServer:
                     return f"version MCP non prise en charge : {value}"
         return None
 
-    def _call(self, request_id: Any, params: dict[str, Any], client: str) -> dict[str, Any]:
+    def _call(self, request_id: Any, params: dict[str, Any], client: str,
+              connection_id: str = "", outbound: Outbound | None = None
+              ) -> dict[str, Any] | None:
         name = params.get("name")
         arguments = params.get("arguments") or {}
         tool = self._by_name.get(name) if isinstance(name, str) else None
@@ -223,14 +302,38 @@ class McpServer:
             )
             return _result(request_id, _tool_error(reason))
 
+        if not self._allow_rate(client):
+            self._record(client, tool.name, decision, "limite d'appels", started)
+            return _result(request_id, _tool_error(
+                f"limite de {RATE_LIMIT_CALLS} appels par minute atteinte ; réessayez plus tard"
+            ))
+
+        meta = params.get("_meta")
+        context = CallContext(
+            connection_id=connection_id,
+            client=client,
+            progress_token=meta.get("progressToken") if isinstance(meta, dict) else None,
+            outbound=outbound,
+            clock=self.clock,
+        )
+        key = (connection_id, json.dumps(request_id))
+        with self._state_lock:
+            self._inflight[key] = context.cancel
         try:
-            structured = tool.handler(arguments)
+            structured = tool.handler(arguments, context)
+        except CallCancelled:
+            # MCP : pas de réponse à une requête annulée par le client.
+            self._record(client, tool.name, decision, "annulé", started)
+            return None
         except ToolError as error:
             self._record(client, tool.name, decision, "erreur", started)
             return _result(request_id, _tool_error(str(clean_output(str(error)))))
         except Exception:
             self._record(client, tool.name, decision, "erreur interne", started)
             return _result(request_id, _tool_error("erreur interne de See The Future"))
+        finally:
+            with self._state_lock:
+                self._inflight.pop(key, None)
         cleaned = clean_output(structured)
         text = _summary(cleaned)
         if len(text.encode("utf-8")) > MAX_RESPONSE_BYTES:

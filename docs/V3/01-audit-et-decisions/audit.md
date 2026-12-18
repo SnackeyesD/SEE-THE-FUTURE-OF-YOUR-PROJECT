@@ -49,8 +49,11 @@ grossit (MCP Apps, Tasks).
 
 ### 2.3 Extension Tasks
 
-Reportée à la phase 04 : la progression MCP standard suffit tant que
-`run_simulation` reste sous la minute.
+Décision de la phase 04 : **non utilisée**. Les calculs d'un agent durent
+quelques secondes (run final de 5 000 tirages, grille plafonnée à 25×25) ;
+`notifications/progress` et `notifications/cancelled`, gérés par tous les
+clients, suffisent. À réexaminer si un outil dépasse le délai de relais de
+120 s ou si les clients exigent les tâches.
 
 ## 3. Risques ouverts
 

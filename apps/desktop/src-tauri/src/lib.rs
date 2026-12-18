@@ -595,6 +595,13 @@ pub fn run_mcp_bridge() -> i32 {
 struct SidecarRelay(Arc<SidecarHandle>);
 
 impl gateway::Relay for SidecarRelay {
+    fn disconnect(&self, connection_id: &str) {
+        let _ = self.0.request(
+            "gateway.disconnect",
+            json!({ "connectionId": connection_id }),
+        );
+    }
+
     fn relay(
         &self,
         connection_id: &str,
@@ -633,17 +640,20 @@ fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
         return Ok(());
     }
     let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+    let relay_handle = Arc::clone(&handle);
     let token = gateway::ensure_token().map_err(keychain_error)?;
     let data_dir =
         gateway::data_dir().ok_or_else(|| gateway_error("dossier de données introuvable"))?;
     gateway::prepare_socket_dir(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
     let name = gateway::socket_name(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
-    let mut started = gateway::GatewayServer::start(name, token, Arc::new(SidecarRelay(handle)))
-        .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
+    let mut started =
+        gateway::GatewayServer::start(name, token, Arc::new(SidecarRelay(relay_handle)))
+            .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
     if let Err(error) = gateway::secure_socket_file(&data_dir) {
         started.stop();
         return Err(gateway_error(format!("passerelle indisponible: {error}")));
     }
+    handle.set_gateway_sink(Some(started.sink()));
     *server = Some(started);
     applog::write("gateway", "INFO", "passerelle agents activée");
     Ok(())
@@ -652,6 +662,9 @@ fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
 fn stop_gateway(app: &tauri::AppHandle) {
     let state = app.state::<GatewayState>();
     let taken = state.0.lock().ok().and_then(|mut server| server.take());
+    if let Ok(handle) = sidecar_handle(&app.state::<Mutex<SidecarManager>>()) {
+        handle.set_gateway_sink(None);
+    }
     if let Some(mut server) = taken {
         server.stop();
         applog::write("gateway", "INFO", "passerelle agents désactivée");
@@ -857,12 +870,33 @@ mod tests {
             .expect("réglage de la passerelle");
 
         let name = gateway::tests::test_name("e2e");
-        let _server = gateway::GatewayServer::start(
+        let server = gateway::GatewayServer::start(
             name.clone(),
             "jeton".into(),
             Arc::new(SidecarRelay(Arc::clone(&handle))),
         )
         .unwrap();
+        handle.set_gateway_sink(Some(server.sink()));
+        let project = handle
+            .request("project.create", json!({ "name": "Essai agent" }))
+            .expect("projet");
+        let project_id = project["project"]["id"].as_str().unwrap().to_string();
+        handle
+            .request(
+                "project.scenario.save",
+                json!({ "projectId": project_id, "scenario": {
+                    "name": "Base", "horizonMonths": 3,
+                    "assumptions": {
+                        "initial_cash": { "value": 1000 }, "unit_price": { "value": 20 },
+                        "unit_cost": { "value": 8 }, "fixed_costs_monthly": { "value": 100 },
+                        "demand_mean_monthly": { "value": 50 }, "demand_cv": { "value": 0.2 },
+                        "loss_rate": { "value": 0 }, "target_stock_months": { "value": 1 },
+                        "reorder_lead_time_months": { "value": 1 },
+                        "initial_stock": { "value": 100 }, "tax_rate": { "value": 0 }
+                    }
+                } }),
+            )
+            .expect("scénario");
 
         let stream = Stream::connect(name.borrow()).unwrap();
         let mut writer = &stream;
@@ -900,7 +934,37 @@ mod tests {
             .filter_map(|tool| tool["name"].as_str())
             .collect();
         assert!(names.contains(&"list_projects"));
-        assert!(names.contains(&"get_results"));
+        assert!(names.contains(&"run_simulation"));
+
+        let mut line = serde_json::to_vec(&json!({
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {
+                "name": "run_simulation",
+                "arguments": { "projectId": project_id, "quality": "draft" },
+                "_meta": { "progressToken": "p" }
+            }
+        }))
+        .unwrap();
+        line.push(b'\n');
+        writer.write_all(&line).unwrap();
+        let mut progress = 0;
+        let result = loop {
+            let mut reply = String::new();
+            reader.read_line(&mut reply).unwrap();
+            let reply: Value = serde_json::from_str(&reply).unwrap();
+            if reply["method"] == json!("notifications/progress") {
+                assert_eq!(reply["params"]["progressToken"], json!("p"));
+                progress += 1;
+                continue;
+            }
+            break reply;
+        };
+        assert!(progress >= 1, "progression attendue avant la réponse");
+        assert_eq!(result["id"], json!(3));
+        assert_eq!(
+            result["result"]["structuredContent"]["run"]["persisted"],
+            json!(false)
+        );
         manager.shutdown();
     }
 

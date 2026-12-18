@@ -31,7 +31,7 @@ def _request(method: str, params: dict[str, Any] | None = None, request_id: int 
 
 
 def _echo_tool(**overrides: Any) -> Tool:
-    def handler(arguments: dict[str, Any]) -> dict[str, Any]:
+    def handler(arguments: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         if arguments.get("fail"):
             raise ToolError("échec demandé")
         if arguments.get("crash"):
@@ -177,7 +177,7 @@ def test_rpc_gateway_relays_mcp_once_enabled(process: SidecarProcess) -> None:
         {"connectionId": "c1", "message": _request("tools/list")},
         request_id=3,
     )["result"]["reply"]
-    assert len(tools["result"]["tools"]) == 8
+    assert len(tools["result"]["tools"]) == 12
 
 
 def test_rpc_gateway_validates_params(process: SidecarProcess) -> None:
@@ -199,3 +199,17 @@ def test_rpc_gateway_reads_projects_from_a_worker(process: SidecarProcess) -> No
     projects = reply["result"]["structuredContent"]["projects"]
     assert [item["projectId"] for item in projects] == [created["project"]["id"]]
     assert projects[0]["userText"]["name"] == "Via agent"
+
+
+def test_rpc_gateway_disconnect_and_notifications(process: SidecarProcess) -> None:
+    process.call("gateway.settings.set", {"enabled": True})
+    assert process.call("gateway.disconnect", {"connectionId": "c1"}, request_id=2)[
+        "result"] == {"cancelled": 0}
+    reply = process.call(
+        "gateway.message",
+        {"connectionId": "c1", "message": {"jsonrpc": "2.0", "method": "notifications/cancelled",
+                                           "params": {"requestId": 4}}},
+        request_id=3,
+    )
+    assert reply["result"] == {"reply": None}
+    assert process.call("gateway.disconnect", {}, request_id=4)["error"]["code"] == INVALID_PARAMS

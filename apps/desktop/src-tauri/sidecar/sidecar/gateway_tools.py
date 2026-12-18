@@ -19,7 +19,7 @@ from see_storage import ProjectStore, StorageError
 from see_storage.models import Project, SimulationRun
 
 from . import benchmark_service, template_service
-from .mcp_server import Tool, ToolError
+from .mcp_server import CallContext, Tool, ToolError
 from .protocol_models import (
     GATEWAY_TOOL_SCHEMAS,
     GatewayToolGetProjectInput,
@@ -34,6 +34,8 @@ from .storage_service import with_store
 
 M = TypeVar("M", bound=BaseModel)
 T = TypeVar("T")
+
+OptionalContext = CallContext | None
 
 DEFAULT_PAGE = 20
 UNAVAILABLE = "non disponible"
@@ -133,7 +135,7 @@ def _run_item(run: SimulationRun) -> dict[str, Any]:
     }
 
 
-def list_projects(arguments: dict[str, Any]) -> dict[str, Any]:
+def list_projects(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolListProjectsInput, arguments)
     offset, size = _page(params.cursor, params.limit)
 
@@ -150,7 +152,7 @@ def list_projects(arguments: dict[str, Any]) -> dict[str, Any]:
     return _read(read)
 
 
-def get_project(arguments: dict[str, Any]) -> dict[str, Any]:
+def get_project(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolGetProjectInput, arguments)
 
     def read(store: ProjectStore) -> dict[str, Any]:
@@ -180,7 +182,7 @@ def get_project(arguments: dict[str, Any]) -> dict[str, Any]:
     return _read(read)
 
 
-def list_scenarios(arguments: dict[str, Any]) -> dict[str, Any]:
+def list_scenarios(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolListScenariosInput, arguments)
 
     def read(store: ProjectStore) -> dict[str, Any]:
@@ -223,7 +225,7 @@ def list_scenarios(arguments: dict[str, Any]) -> dict[str, Any]:
     return _read(read)
 
 
-def list_runs(arguments: dict[str, Any]) -> dict[str, Any]:
+def list_runs(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolListRunsInput, arguments)
     offset, size = _page(params.cursor, params.limit)
 
@@ -257,43 +259,54 @@ def _load_result(store: ProjectStore, run: SimulationRun) -> SimulationResult | 
         return None
 
 
-def get_results(arguments: dict[str, Any]) -> dict[str, Any]:
+def figures(
+    metrics: dict[str, Any], result: SimulationResult | None, currency: str
+) -> dict[str, Any]:
+    """Chiffres d'un résultat du moteur, sans valeur inventée."""
+
+    m = metrics
+    financing_keys = ("financingNeedP50", "financingNeedP90")
+    financing_ready = all(m.get(key) is not None for key in financing_keys)
+    drivers = (
+        sorted(result.sensitivity, key=lambda item: abs(item.contribution), reverse=True)[:5]
+        if result is not None
+        else []
+    )
+    return {
+        "currency": result.currency if result is not None else currency,
+        "horizonMonths": result.horizon_months if result is not None else None,
+        "profit": _range(m.get("p10"), m.get("p50"), m.get("p90")),
+        "meanProfit": _figure(m.get("meanProfit")),
+        "minCash": _range(m.get("minCashP10"), m.get("minCashP50"), m.get("minCashP90")),
+        "financingNeed": {
+            "p50": m.get("financingNeedP50"),
+            "p90": m.get("financingNeedP90"),
+            "status": "disponible" if financing_ready else UNAVAILABLE,
+        },
+        "probabilities": {
+            "loss": _figure(m.get("lossProbability")),
+            "profitPositive": _figure(m.get("profitPositiveProbability")),
+            "cashNegative": _figure(m.get("cashNegativeProbability")),
+            "breakEven": _figure(m.get("breakEvenProbability")),
+        },
+        "medianBreakEvenMonth": _figure(m.get("medianBreakEvenMonth"), NOT_REACHED),
+        "topDrivers": [
+            {"hypothesis": entry.hypothesis, "contribution": entry.contribution}
+            for entry in drivers
+        ],
+    }
+
+
+def get_results(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolGetResultsInput, arguments)
 
     def read(store: ProjectStore) -> dict[str, Any]:
         project = store.projects.require(params.projectId)
         run = _require_run(store, project.id, params.runId)
         result = _load_result(store, run)
-        m: dict[str, Any] = dict(run.summary or {})
         return {
             "run": _run_item(run),
-            "currency": result.currency if result is not None else project.currency,
-            "horizonMonths": result.horizon_months if result is not None else None,
-            "profit": _range(m.get("p10"), m.get("p50"), m.get("p90")),
-            "meanProfit": _figure(m.get("meanProfit")),
-            "minCash": _range(m.get("minCashP10"), m.get("minCashP50"), m.get("minCashP90")),
-            "financingNeed": {
-                "p50": m.get("financingNeedP50"),
-                "p90": m.get("financingNeedP90"),
-                "status": "disponible"
-                if m.get("financingNeedP50") is not None and m.get("financingNeedP90") is not None
-                else UNAVAILABLE,
-            },
-            "probabilities": {
-                "loss": _figure(m.get("lossProbability")),
-                "profitPositive": _figure(m.get("profitPositiveProbability")),
-                "cashNegative": _figure(m.get("cashNegativeProbability")),
-                "breakEven": _figure(m.get("breakEvenProbability")),
-            },
-            "medianBreakEvenMonth": _figure(m.get("medianBreakEvenMonth"), NOT_REACHED),
-            "topDrivers": [
-                {"hypothesis": entry.hypothesis, "contribution": entry.contribution}
-                for entry in sorted(
-                    result.sensitivity, key=lambda item: abs(item.contribution), reverse=True
-                )[:5]
-            ]
-            if result is not None
-            else [],
+            **figures(dict(run.summary or {}), result, project.currency),
             "notice": _notice(run),
         }
 
@@ -320,7 +333,7 @@ def _scenario_at_run(store: ProjectStore, run: SimulationRun) -> Scenario:
         raise ToolError("scénario de ce run illisible : provenance non disponible") from error
 
 
-def get_provenance(arguments: dict[str, Any]) -> dict[str, Any]:
+def get_provenance(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolGetProvenanceInput, arguments)
 
     def read(store: ProjectStore) -> dict[str, Any]:
@@ -339,7 +352,7 @@ def get_provenance(arguments: dict[str, Any]) -> dict[str, Any]:
     return _read(read)
 
 
-def lookup_benchmark(arguments: dict[str, Any]) -> dict[str, Any]:
+def lookup_benchmark(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolLookupBenchmarkInput, arguments)
     try:
         return benchmark_service.get_service().lookup(params.model_dump(exclude_none=True))
@@ -347,7 +360,7 @@ def lookup_benchmark(arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolError(str(error)) from error
 
 
-def list_templates(arguments: dict[str, Any]) -> dict[str, Any]:
+def list_templates(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     if arguments:
         raise ToolError(f"arguments invalides : {', '.join(sorted(arguments))}")
     listing = template_service.get_service().list()
