@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { activityLabel, AgentActivityBadge } from "./AgentActivityBadge";
 import { CliSection } from "./CliSection";
 import { GatewayJournal } from "./GatewayJournal";
+import { McpbSection } from "./McpbSection";
 import { PermissionTable } from "./PermissionTable";
 
 const ipc = vi.hoisted(() => ({
@@ -20,6 +21,8 @@ const ipc = vi.hoisted(() => ({
   getCliStatus: vi.fn(),
   installCli: vi.fn(),
   uninstallCli: vi.fn(),
+  prepareMcpb: vi.fn(),
+  openMcpb: vi.fn(),
 }));
 vi.mock("../../lib/ipc", () => ipc);
 
@@ -178,5 +181,27 @@ describe("CliSection", () => {
     render(<CliSection disabled={false} onError={vi.fn()} />);
     expect(await screen.findByText(/n'appartient pas à See The Future/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Installer la commande see" })).toBeDisabled();
+  });
+});
+
+describe("McpbSection", () => {
+  it("montre la commande exacte avant de l'exécuter", async () => {
+    ipc.prepareMcpb.mockResolvedValue({
+      supported: true,
+      platform: "darwin",
+      path: "/Users/u/see/mcpb/see-the-future.mcpb",
+      command: 'open "/Users/u/see/mcpb/see-the-future.mcpb"',
+    });
+    ipc.openMcpb.mockResolvedValue({ opened: true });
+    render(<McpbSection disabled={false} onError={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Installer dans Claude Desktop" }));
+    expect(await screen.findByLabelText("Commande d'installation Claude Desktop")).toHaveTextContent(
+      'open "/Users/u/see/mcpb/see-the-future.mcpb"',
+    );
+    expect(ipc.openMcpb).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Ouvrir avec Claude Desktop" }));
+    await waitFor(() => expect(ipc.openMcpb).toHaveBeenCalled());
+    expect(await screen.findByText(/confirmez l'installation/)).toBeTruthy();
   });
 });

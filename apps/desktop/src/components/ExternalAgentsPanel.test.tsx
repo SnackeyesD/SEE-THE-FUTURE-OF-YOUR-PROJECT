@@ -24,6 +24,8 @@ const ipc = vi.hoisted(() => ({
   getCliStatus: vi.fn(() => Promise.reject(new Error("hors app"))),
   installCli: vi.fn(),
   uninstallCli: vi.fn(),
+  prepareMcpb: vi.fn(),
+  openMcpb: vi.fn(),
 }));
 vi.mock("../lib/ipc", () => ipc);
 

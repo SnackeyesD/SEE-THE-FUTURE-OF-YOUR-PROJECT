@@ -39,6 +39,12 @@ et le versionnage sémantique.
   (Claude Desktop…) affichent l'éventail P10–P90 de trésorerie et les KPI avec
   la graine sous `get_results` et `run_simulation`, rendus par See The Future
   sans réseau ; repli texte inchangé pour les autres clients.
+- Installation dans Claude Desktop (macOS, Windows) : le bouton crée un
+  paquet `.mcpb` local, sans secret, montre la commande exacte puis l'ouvre.
+- Durcissement de la passerelle : tests de sécurité (aucun port TCP, jeton
+  jamais journalisé, projet piégé, refus et délai sans écriture, messages
+  malformés) ; section « Agents IA externes » dans la politique de
+  confidentialité ; règles V4 dans `CLAUDE.md` ; checklist de release.
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit
@@ -79,6 +85,10 @@ et le versionnage sémantique.
 - Protocole IPC `1.17.0` généré depuis une source unique.
 
 ### Corrigé
+
+- Passerelle des agents : le libellé des événements et le nom interne du
+  scénario renvoyés par `get_project` sont désormais balisés comme texte de
+  l'utilisateur (`userText`), comme le reste des saisies.
 
 - Pendant un tour d'agent, seuls l'entretien, le brief, les hypothèses et la
   liste des projets sont verrouillés : le cockpit de simulation reste

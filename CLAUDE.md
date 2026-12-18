@@ -30,6 +30,15 @@
 - **Performance** : toute régression > 20 % sur un budget de `docs/perf/baseline.md` bloque le merge. Mesurer sur la machine de référence modeste, pas sur un poste de développement rapide.
 - **Hors ligne** : l'application reste utilisable sans fournisseur IA ; l'explication est alors déterministe.
 
+## Règles V4 — agents externes
+
+- **Passerelle désactivée par défaut**, aucun port TCP : socket locale `0600` (Unix) ou named pipe réservé à l'utilisateur (Windows), jeton de 256 bits dans le trousseau, comparé en temps constant, jamais journalisé (ADR 0022, 0023).
+- **Un agent externe n'écrit que dans une branche `agent/…`**, après validation dans l'app ; un refus ou un délai n'écrit rien ; aucun outil de suppression.
+- **Catalogue unique** : tout outil externe est déclaré dans le catalogue de la passerelle (`gateway_service.catalog`), avec un schéma d'entrée issu de `packages/protocol` ; la CLI `see` et le serveur MCP exposent le même catalogue.
+- **Réponses d'outils** : aucune clé, aucun chemin, aucun projet entier ; textes saisis par l'utilisateur uniquement sous `userText` ; descriptions d'outils figées dans le code.
+- **Chiffres** : les outils et la vue MCP Apps ne renvoient que des chiffres du moteur, avec graine et version ; « non disponible » plutôt que 0.
+- **Tests de sécurité** (`tests/test_gateway_security.py`, tests Rust de `gateway.rs`) obligatoires pour toute modification de la passerelle.
+
 ## Commandes
 
 ```powershell

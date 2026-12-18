@@ -12,6 +12,7 @@ import {
 } from "../lib/ipc";
 import { gatewayToolLabel } from "./gateway/ApprovalCenter";
 import { CliSection } from "./gateway/CliSection";
+import { McpbSection } from "./gateway/McpbSection";
 import { GatewayJournal } from "./gateway/GatewayJournal";
 import { PermissionTable } from "./gateway/PermissionTable";
 import type { LogLevel } from "../lib/logs";
@@ -226,6 +227,9 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
         <>
           <PermissionTable disabled={disabled} onError={setError} />
           <GatewayJournal disabled={disabled} onError={setError} />
+          {enabled && status.mcpbSupported ? (
+            <McpbSection disabled={disabled} onError={setError} />
+          ) : null}
           {enabled ? <CliSection disabled={disabled} onError={setError} /> : null}
         </>
       ) : null}

@@ -176,6 +176,23 @@ export interface GatewayPanelStatus extends GatewayStatusResult {
   /** Noms déclarés par les agents connectés. */
   clients?: string[];
   command: string | null;
+  /** Claude Desktop existe sur ce système (macOS, Windows). */
+  mcpbSupported?: boolean;
+}
+
+export interface McpbPackage {
+  supported: boolean;
+  platform?: string;
+  path?: string;
+  command?: string;
+}
+
+export function prepareMcpb(): Promise<McpbPackage> {
+  return invoke<McpbPackage>("mcpb_prepare");
+}
+
+export function openMcpb(): Promise<{ opened: boolean }> {
+  return invoke<{ opened: boolean }>("mcpb_open");
 }
 
 export function onGatewayConnections(

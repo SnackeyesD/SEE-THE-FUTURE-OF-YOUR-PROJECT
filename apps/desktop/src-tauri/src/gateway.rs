@@ -737,4 +737,94 @@ pub(crate) mod tests {
         server.stop();
         assert!(Stream::connect(name.borrow()).is_err());
     }
+
+    #[test]
+    fn malformed_handshakes_never_stop_the_server() {
+        let name = test_name("fuzz");
+        let server = GatewayServer::start(name.clone(), "secret".into(), Arc::new(Echo)).unwrap();
+        let oversized = vec![b'a'; MAX_LINE as usize + 10];
+        let garbage: Vec<Vec<u8>> = vec![
+            b"\n".to_vec(),
+            b"pas du json\n".to_vec(),
+            b"{\"token\": 3}\n".to_vec(),
+            b"{\"token\": \"secret\"}\n".to_vec(),
+            b"[\"secret\"]\n".to_vec(),
+            b"\xff\xfe\x00\x01\n".to_vec(),
+            b"{\"token\": \"secret\", \"client\": {\"a\": 1}}\n".to_vec(),
+            oversized,
+        ];
+        for bytes in garbage {
+            if let Ok(mut stream) = Stream::connect(name.borrow()) {
+                let _ = stream.write_all(&bytes);
+                let mut reader = BufReader::new(stream);
+                let mut line = String::new();
+                let _ = reader.read_line(&mut line);
+                assert!(!line.contains("secret"), "le jeton n'est jamais renvoyé");
+            }
+        }
+        let (_reader, ack) = connect(&name, "secret");
+        assert_eq!(
+            ack,
+            Some(json!({ "ok": true })),
+            "le serveur accepte encore"
+        );
+        drop(server);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_tcp_port_is_listening() {
+        let name = test_name("tcp");
+        let server = GatewayServer::start(name.clone(), "secret".into(), Arc::new(Echo)).unwrap();
+        let (_reader, ack) = connect(&name, "secret");
+        assert_eq!(ack, Some(json!({ "ok": true })));
+
+        let own: std::collections::HashSet<String> = std::fs::read_dir("/proc/self/fd")
+            .unwrap()
+            .filter_map(|entry| std::fs::read_link(entry.ok()?.path()).ok())
+            .filter_map(|target| {
+                let target = target.to_string_lossy().into_owned();
+                target
+                    .strip_prefix("socket:[")
+                    .and_then(|rest| rest.strip_suffix(']'))
+                    .map(str::to_string)
+            })
+            .collect();
+        assert!(!own.is_empty(), "la socket locale est bien ouverte");
+        for table in ["/proc/net/tcp", "/proc/net/tcp6"] {
+            let Ok(content) = std::fs::read_to_string(table) else {
+                continue;
+            };
+            for line in content.lines().skip(1) {
+                let fields: Vec<&str> = line.split_whitespace().collect();
+                if fields.len() > 9 && fields[3] == "0A" {
+                    assert!(!own.contains(fields[9]), "port TCP en écoute : {line}");
+                }
+            }
+        }
+        drop(server);
+    }
+
+    #[test]
+    fn logs_never_format_the_token() {
+        for (file, source) in [
+            ("gateway.rs", include_str!("gateway.rs")),
+            ("bridge.rs", include_str!("bridge.rs")),
+            ("cli.rs", include_str!("cli.rs")),
+            ("lib.rs", include_str!("lib.rs")),
+        ] {
+            let lines: Vec<&str> = source.lines().collect();
+            for (index, line) in lines.iter().enumerate() {
+                if line.contains("applog::write") || line.contains("eprintln!") {
+                    let call = lines[index..(index + 4).min(lines.len())].join(" ");
+                    let call = call.split(';').next().unwrap_or_default().to_lowercase();
+                    assert!(
+                        !call.contains("token") && !call.contains("jeton"),
+                        "{file}:{} journalise peut-être le jeton",
+                        index + 1
+                    );
+                }
+            }
+        }
+    }
 }

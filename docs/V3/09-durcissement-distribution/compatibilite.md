@@ -1,0 +1,42 @@
+# Compatibilité des clients MCP
+
+> État au 2026-12-18. Révision MCP visée : `2026-07-28` (acceptée aussi :
+> `2025-11-25`). Transport : stdio (`see-the-future mcp`).
+
+## Garanties testées automatiquement
+
+| Point | Test |
+|---|---|
+| `initialize`, négociation de version, `tools/list`, `tools/call` | tests `test_gateway.py`, test Rust de bout en bout avec le vrai sidecar |
+| Progression (`notifications/progress`) et annulation (`notifications/cancelled`) | `test_gateway_compute.py`, test Rust de bout en bout |
+| Application fermée : erreur JSON-RPC lisible, code de sortie 3 | test du binaire (phase 02), CLI (phase 07) |
+| MCP Apps : `_meta.ui` seulement si l'extension est déclarée | `test_ui_metadata_only_for_clients_declaring_mcp_apps` |
+| CLI `see` : même résultat que MCP | test de parité (phase 07) |
+
+## Parcours par client (à consigner)
+
+Légende : ✅ vérifié, ❌ échec, ⏳ à faire. Indiquer la version du client et
+de l'OS.
+
+| Client | Installation | Connexion | Lecture | Simulation | Proposition | Annulation | Vue MCP Apps | Version, OS, date |
+|---|---|---|---|---|---|---|---|---|
+| Claude Code | `claude mcp add …` | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — | |
+| Claude Desktop | paquet `.mcpb` (macOS, Windows) ou JSON | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | |
+| Codex CLI | `config.toml` | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — | |
+| Gemini CLI | `settings.json` (JSON `mcpServers`) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — | |
+| Cursor | JSON `mcpServers` | ⏳ | ⏳ | — | — | — | — | |
+| GitHub Copilot (VS Code) | JSON `servers` | ⏳ | ⏳ | — | — | — | — | |
+| Inspector MCP | `npx @modelcontextprotocol/inspector` | ⏳ conformité `2026-07-28` | | | | | | |
+
+## Points connus
+
+- **Claude Desktop** n'existe que sur macOS et Windows : le bouton
+  « Installer dans Claude Desktop » n'apparaît pas sous Linux.
+- **Paquet `.mcpb`** : `server.type = "binary"` avec un chemin absolu vers
+  l'exécutable installé. La spécification MCPB ne montre que des chemins
+  internes au paquet ; l'acceptation d'un chemin absolu externe est à
+  confirmer dans Claude Desktop (sinon, repli sur la configuration JSON).
+- **Révision sans état `2026-07-28`** : le nom exact du champ de version porté
+  par chaque requête est à confirmer avec l'Inspector.
+- **Copilot** : la configuration VS Code utilise la clé `servers` (et non
+  `mcpServers`) ; la ligne JSON affichée doit être adaptée.

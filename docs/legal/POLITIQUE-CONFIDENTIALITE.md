@@ -2,7 +2,7 @@
 
 > **Statut : provisoire.** Ce texte décrit le comportement réel de la version
 > `3.0.0` du logiciel et doit être validé par un conseil juridique avant
-> diffusion commerciale. Dernière mise à jour : 2026-12-12.
+> diffusion commerciale. Dernière mise à jour : 2026-12-18.
 
 ## 1. Données traitées localement
 
@@ -44,6 +44,32 @@ vous avez choisi, depuis le composant `packages/providers`.
 
 Le fournisseur choisi applique sa propre politique de confidentialité. Vérifiez
 la destination des données avant d'activer une API distante.
+
+## 2 bis. Agents IA externes (facultatif)
+
+La fonction **Agents externes** (Réglages → Agents externes) est désactivée par
+défaut. Si vous l'activez, un agent IA que vous utilisez déjà (Claude Code,
+Codex, Claude Desktop…) peut se connecter à l'application ouverte sur votre
+machine, par une connexion locale réservée à votre compte : aucun port réseau
+n'est ouvert et rien ne transite par un serveur See The Future.
+
+Un agent connecté peut **lire** : la liste et le contenu de vos projets (brief,
+hypothèses, événements, branches), les résultats des runs finaux, la
+provenance des chiffres, les référentiels et les modèles. Selon les
+permissions que vous réglez, il peut lancer des simulations et **proposer**
+des modifications ; aucune écriture n'a lieu sans votre validation dans
+l'application. Il ne reçoit jamais vos clés d'API, vos chemins locaux, la base
+de données ni un projet entier en un seul envoi.
+
+**Ce que l'agent lit, il l'envoie ensuite à son propre fournisseur d'IA**
+(Anthropic, OpenAI, Google…), selon la politique de confidentialité de ce
+fournisseur, hors du contrôle de See The Future. N'activez la fonction qu'avec
+un agent auquel vous confiez ces données.
+
+Vous pouvez à tout moment refuser un outil, **révoquer l'accès** (le jeton est
+renouvelé et les agents connectés sont coupés) ou désactiver la fonction. Le
+paquet d'installation pour Claude Desktop (`.mcpb`) est créé sur votre machine
+et ne contient aucun secret.
 
 ## 3. Télémétrie et rapports de crash
 

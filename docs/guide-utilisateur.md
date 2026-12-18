@@ -95,7 +95,9 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
 
 1. **Réglages** → **Agents externes** → **Activer les agents externes**
    (désactivé par défaut ; aucun port réseau n'est ouvert).
-2. Copiez la ligne affichée pour votre agent : commande Claude Code,
+2. **Claude Desktop** (macOS, Windows) : **Installer dans Claude Desktop**
+   crée un paquet `.mcpb` sur votre machine et l'ouvre ; confirmez dans
+   Claude Desktop. Pour les autres agents, copiez la ligne affichée : commande Claude Code,
    `config.toml` de Codex, ou configuration JSON (Claude Desktop, Gemini CLI,
    Cursor). Elle ne contient aucun secret.
 3. Demandez par exemple à l'agent : « liste mes projets », puis « donne-moi
