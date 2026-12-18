@@ -11,6 +11,8 @@ import {
   type GatewayPanelStatus,
 } from "../lib/ipc";
 import { gatewayToolLabel } from "./gateway/ApprovalCenter";
+import { GatewayJournal } from "./gateway/GatewayJournal";
+import { PermissionTable } from "./gateway/PermissionTable";
 import type { LogLevel } from "../lib/logs";
 
 interface Props {
@@ -26,6 +28,11 @@ export function claudeCodeCommand(command: string): string {
   return `claude mcp add see-the-future -- ${quoted(command)} mcp`;
 }
 
+export function codexTomlConfig(command: string): string {
+  const escaped = command.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  return `[mcp_servers.see-the-future]\ncommand = "${escaped}"\nargs = ["mcp"]`;
+}
+
 export function mcpJsonConfig(command: string): string {
   return JSON.stringify(
     { mcpServers: { "see-the-future": { command, args: ["mcp"] } } },
@@ -38,9 +45,10 @@ function stateLabel(status: GatewayPanelStatus): string {
   if (!status.enabled) return "Désactivé";
   if (!status.listening) return "Activé, en attente";
   if (status.connections === 0) return "Activé, aucun agent connecté";
+  const names = status.clients && status.clients.length > 0 ? ` (${status.clients.join(", ")})` : "";
   return status.connections === 1
-    ? "1 agent connecté"
-    : `${status.connections} agents connectés`;
+    ? `1 agent connecté${names}`
+    : `${status.connections} agents connectés${names}`;
 }
 
 export function ExternalAgentsPanel({ disabled, onLog }: Props) {
@@ -48,12 +56,15 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [permissions, setPermissions] = useState<GatewayPermissionEntry[]>([]);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
 
   const load = useCallback(async () => {
     if (!ipcAvailable) return;
     try {
       setStatus(await getGatewayStatus());
-      setPermissions((await listGatewayPermissions()).permissions);
+      setPermissions(
+        (await listGatewayPermissions()).permissions.filter((entry) => entry.client !== "*"),
+      );
       setError("");
     } catch (reason) {
       setError(String(reason));
@@ -84,7 +95,9 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
     setBusy(true);
     try {
       await revokeGatewayPermission({ client: entry.client, tool: entry.tool });
-      setPermissions((await listGatewayPermissions()).permissions);
+      setPermissions(
+        (await listGatewayPermissions()).permissions.filter((item) => item.client !== "*"),
+      );
       onLog("success", `Autorisation retirée : ${gatewayToolLabel(entry.tool)} (${entry.client}).`);
     } catch (reason) {
       setError(String(reason));
@@ -118,8 +131,9 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
 
       {status && !enabled ? (
         <InlineAlert title="Désactivée par défaut">
-          Une fois activée, un agent lancé par vous pourra lire vos projets. Il enverra ce
-          qu'il lit à son propre fournisseur d'IA. Aucun port réseau n'est ouvert.
+          Une fois activée, un agent lancé par vous pourra lire vos projets (brief, hypothèses,
+          résultats), lancer des simulations et proposer des changements que vous validez ici.
+          Il enverra ce qu'il lit à son propre fournisseur d'IA. Aucun port réseau n'est ouvert.
         </InlineAlert>
       ) : null}
 
@@ -135,14 +149,30 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
         >
           {enabled ? "Désactiver" : "Activer les agents externes"}
         </Button>
-        {enabled ? (
-          <Button
-            variant="ghost"
-            onClick={() => void run(revokeGatewayAccess, "Accès des agents révoqué.")}
-            disabled={disabled || busy}
-          >
+        {enabled && !confirmRevoke ? (
+          <Button variant="ghost" onClick={() => setConfirmRevoke(true)} disabled={disabled || busy}>
             Révoquer l'accès
           </Button>
+        ) : null}
+        {enabled && confirmRevoke ? (
+          <>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirmRevoke(false);
+                void run(
+                  revokeGatewayAccess,
+                  "Accès des agents révoqué : les agents connectés sont déconnectés.",
+                );
+              }}
+              disabled={disabled || busy}
+            >
+              Confirmer : déconnecter tous les agents
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>
+              Annuler
+            </Button>
+          </>
         ) : null}
       </div>
 
@@ -175,7 +205,11 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
           <pre className="sandbox-logs" aria-label="Commande Claude Code">
             {claudeCodeCommand(status.command)}
           </pre>
-          <p>Claude Desktop, Codex, Gemini CLI, Cursor (configuration JSON) :</p>
+          <p>Codex (fichier config.toml) :</p>
+          <pre className="sandbox-logs" aria-label="Configuration Codex">
+            {codexTomlConfig(status.command)}
+          </pre>
+          <p>Claude Desktop, Gemini CLI, Cursor (configuration JSON) :</p>
           <pre className="sandbox-logs" aria-label="Configuration MCP JSON">
             {mcpJsonConfig(status.command)}
           </pre>
@@ -186,6 +220,12 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
               : ` ${status.toolCount} outils disponibles.`}
           </p>
         </div>
+      ) : null}
+      {status ? (
+        <>
+          <PermissionTable disabled={disabled} onError={setError} />
+          <GatewayJournal disabled={disabled} onError={setError} />
+        </>
       ) : null}
     </Card>
   );

@@ -53,6 +53,7 @@ RUN_QUALITIES = ("draft", "final")
 AGENT_BRANCH_PREFIX = "agent/"
 GATEWAY_DECISIONS = ("allow", "ask", "deny")
 GATEWAY_JOURNAL_LIMIT = 1_000
+GATEWAY_ALL_CLIENTS = "*"
 RUN_STATUSES = ("complete", "failed", "cancelled")
 CODE_HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -1628,6 +1629,17 @@ class GatewayPermissionRepository:
             )
         return cursor.rowcount > 0
 
+    def resolve(self, client: str, tool: str) -> str | None:
+        """Règle du client, sinon règle commune (``*``), sinon ``None``."""
+
+        return self.get(client, tool) or self.get(GATEWAY_ALL_CLIENTS, tool)
+
+    def delete_client(self, client: str) -> int:
+        with _write(self.conn):
+            cursor = self.conn.execute("DELETE FROM gateway_permissions WHERE client = ?",
+                                       (client,))
+        return cursor.rowcount
+
     def list(self) -> list[dict[str, Any]]:
         rows = self.conn.execute(
             "SELECT * FROM gateway_permissions ORDER BY client, tool"
@@ -1665,13 +1677,30 @@ class GatewayJournalRepository:
                 (GATEWAY_JOURNAL_LIMIT,),
             )
 
-    def list(self, *, limit: int = 100) -> list[dict[str, Any]]:
-        rows = self.conn.execute(
-            "SELECT * FROM gateway_journal ORDER BY id DESC LIMIT ?", (max(1, limit),)
-        ).fetchall()
+    def list(self, *, limit: int = 100, client: str | None = None) -> list[dict[str, Any]]:
+        if client is None:
+            rows = self.conn.execute(
+                "SELECT * FROM gateway_journal ORDER BY id DESC LIMIT ?", (max(1, limit),)
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM gateway_journal WHERE client = ? ORDER BY id DESC LIMIT ?",
+                (client, max(1, limit)),
+            ).fetchall()
         return [
             {"at": row["at"], "client": row["client"], "tool": row["tool"],
              "decision": row["decision"], "outcome": row["outcome"],
              "durationMs": row["duration_ms"]}
             for row in rows
         ]
+
+    def clients(self) -> list[str]:
+        rows = self.conn.execute(
+            "SELECT DISTINCT client FROM gateway_journal ORDER BY client"
+        ).fetchall()
+        return [str(row["client"]) for row in rows]
+
+    def clear(self) -> int:
+        with _write(self.conn):
+            cursor = self.conn.execute("DELETE FROM gateway_journal")
+        return cursor.rowcount

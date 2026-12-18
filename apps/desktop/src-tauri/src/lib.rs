@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use sidecar::{IpcError, SidecarHandle, SidecarManager, SidecarStatus};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 
@@ -332,6 +332,31 @@ async fn gateway_permission_revoke(
 }
 
 #[tauri::command]
+async fn gateway_permission_set(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.set", params).await
+}
+
+#[tauri::command]
+async fn gateway_permission_reset(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.reset", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_tools(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.tools", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_journal_list(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.journal.list", params).await
+}
+
+#[tauri::command]
+async fn gateway_journal_clear(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.journal.clear", json!({})).await
+}
+
+#[tauri::command]
 async fn report_build_pdf(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
     sidecar_request(&state, "report.buildPdf", params).await
 }
@@ -618,9 +643,17 @@ pub fn run_mcp_bridge() -> i32 {
 }
 
 /// Relais des messages MCP authentifiés vers la passerelle du sidecar.
-struct SidecarRelay(Arc<SidecarHandle>);
+const CONNECTIONS_EVENT: &str = "gateway:connections";
+
+struct SidecarRelay(Arc<SidecarHandle>, Option<tauri::AppHandle>);
 
 impl gateway::Relay for SidecarRelay {
+    fn connections_changed(&self, clients: Vec<String>) {
+        if let Some(app) = &self.1 {
+            let _ = app.emit(CONNECTIONS_EVENT, json!({ "clients": clients }));
+        }
+    }
+
     fn disconnect(&self, connection_id: &str) {
         let _ = self.0.request(
             "gateway.disconnect",
@@ -672,9 +705,12 @@ fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
         gateway::data_dir().ok_or_else(|| gateway_error("dossier de données introuvable"))?;
     gateway::prepare_socket_dir(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
     let name = gateway::socket_name(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
-    let mut started =
-        gateway::GatewayServer::start(name, token, Arc::new(SidecarRelay(relay_handle)))
-            .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
+    let mut started = gateway::GatewayServer::start(
+        name,
+        token,
+        Arc::new(SidecarRelay(relay_handle, Some(app.clone()))),
+    )
+    .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
     if let Err(error) = gateway::secure_socket_file(&data_dir) {
         started.stop();
         return Err(gateway_error(format!("passerelle indisponible: {error}")));
@@ -695,21 +731,27 @@ fn stop_gateway(app: &tauri::AppHandle) {
         server.stop();
         applog::write("gateway", "INFO", "passerelle agents désactivée");
     }
+    let _ = app.emit(CONNECTIONS_EVENT, json!({ "clients": [] }));
 }
 
 fn gateway_status_value(app: &tauri::AppHandle) -> Result<Value, IpcError> {
     let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
     let mut status = handle.request("gateway.status", json!({}))?;
-    let (listening, connections) = app
+    let (listening, connections, clients) = app
         .state::<GatewayState>()
         .0
         .lock()
         .ok()
-        .and_then(|server| server.as_ref().map(|server| (true, server.connections())))
-        .unwrap_or((false, 0));
+        .and_then(|server| {
+            server
+                .as_ref()
+                .map(|server| (true, server.connections(), server.clients()))
+        })
+        .unwrap_or((false, 0, Vec::new()));
     if let Some(object) = status.as_object_mut() {
         object.insert("listening".into(), json!(listening));
         object.insert("connections".into(), json!(connections));
+        object.insert("clients".into(), json!(clients));
         let command = std::env::current_exe()
             .ok()
             .map(|path| path.to_string_lossy().into_owned());
@@ -860,7 +902,12 @@ pub fn run() {
             gateway_approval_respond,
             gateway_approval_pending,
             gateway_permission_list,
-            gateway_permission_revoke
+            gateway_permission_revoke,
+            gateway_permission_set,
+            gateway_permission_reset,
+            gateway_tools,
+            gateway_journal_list,
+            gateway_journal_clear
         ])
         .build(tauri::generate_context!())
         .expect("erreur au démarrage de l'application Tauri")
@@ -903,7 +950,7 @@ mod tests {
         let server = gateway::GatewayServer::start(
             name.clone(),
             "jeton".into(),
-            Arc::new(SidecarRelay(Arc::clone(&handle))),
+            Arc::new(SidecarRelay(Arc::clone(&handle), None)),
         )
         .unwrap();
         handle.set_gateway_sink(Some(server.sink()));

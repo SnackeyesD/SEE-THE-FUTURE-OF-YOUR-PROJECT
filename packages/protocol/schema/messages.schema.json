@@ -130,6 +130,11 @@
         "gateway.approval.pending",
         "gateway.permission.list",
         "gateway.permission.revoke",
+        "gateway.permission.set",
+        "gateway.permission.reset",
+        "gateway.tools",
+        "gateway.journal.list",
+        "gateway.journal.clear",
         "benchmark.lookup",
         "benchmark.pack.list",
         "benchmark.pack.import"
@@ -2610,6 +2615,83 @@
       "required": ["revoked"],
       "properties": {
         "revoked": { "type": "boolean" }
+      }
+    },
+    "GatewayPermissionSetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client", "tool", "decision"],
+      "properties": {
+        "client": { "type": "string", "minLength": 1, "maxLength": 80, "description": "* pour tous les agents." },
+        "tool": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "decision": { "enum": ["allow", "ask", "deny"] }
+      }
+    },
+    "GatewayPermissionResetResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reset"],
+      "properties": {
+        "reset": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "GatewayToolEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "title", "readOnly", "approval", "defaultPermission"],
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "readOnly": { "type": "boolean" },
+        "approval": { "type": "boolean", "description": "Peut être soumis à validation (ask)." },
+        "defaultPermission": { "enum": ["allow", "ask", "deny"] },
+        "rule": { "enum": ["allow", "ask", "deny", null], "description": "Règle commune enregistrée, sinon null." }
+      }
+    },
+    "GatewayToolsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tools"],
+      "properties": {
+        "tools": { "type": "array", "items": { "$ref": "#/definitions/GatewayToolEntry" } }
+      }
+    },
+    "GatewayJournalListParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "client": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "GatewayJournalEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "client", "tool", "decision", "outcome", "durationMs"],
+      "properties": {
+        "at": { "type": "string" },
+        "client": { "type": "string" },
+        "tool": { "type": "string" },
+        "decision": { "type": "string" },
+        "outcome": { "type": "string" },
+        "durationMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "GatewayJournalListResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "clients"],
+      "properties": {
+        "entries": { "type": "array", "items": { "$ref": "#/definitions/GatewayJournalEntry" } },
+        "clients": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "GatewayJournalClearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cleared"],
+      "properties": {
+        "cleared": { "type": "integer", "minimum": 0 }
       }
     },
     "GatewayToolListProjectsInput": {

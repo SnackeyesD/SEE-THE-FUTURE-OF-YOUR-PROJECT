@@ -24,48 +24,48 @@ journal, permissions par outil et par client, révocation, textes d'aide.
 
 ## 3. Livrables
 
-- [ ] Panneau `ExternalAgentsPanel` dans les réglages.
-- [ ] Indicateur « Un agent consulte vos projets » dans la barre d'état.
-- [ ] Vue du journal (100 dernières entrées, filtre par client).
-- [ ] Tests Vitest.
+- [x] Panneau `ExternalAgentsPanel` dans les réglages.
+- [x] Indicateur « Un agent consulte vos projets » dans la barre d'état.
+- [x] Vue du journal (100 dernières entrées, filtre par client).
+- [x] Tests Vitest.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Activation
 
-- [ ] Interrupteur désactivé par défaut ; à l'activation, texte court sur ce
+- [x] Interrupteur désactivé par défaut ; à l'activation, texte court sur ce
       qu'un agent peut lire et rappel que l'agent l'envoie à son fournisseur.
-- [ ] État : « Désactivé », « Activé, aucun agent », « 1 agent connecté
+- [x] État : « Désactivé », « Activé, aucun agent », « 1 agent connecté
       (Claude Code) ».
-- [ ] Lignes de configuration à copier pour Claude Code, Codex, Gemini CLI et
+- [x] Lignes de configuration à copier pour Claude Code, Codex, Gemini CLI et
       Claude Desktop, générées avec le chemin réel de l'exécutable ; le jeton
       n'y figure jamais.
 
 ### Lot B — Permissions
 
-- [ ] Tableau outil × décision (`Autoriser`, `Demander`, `Refuser`) ;
+- [x] Tableau outil × décision (`Autoriser`, `Demander`, `Refuser`) ;
       valeurs par défaut du catalogue ; bouton « Rétablir ».
-- [ ] Exceptions par client issues de « Toujours autoriser » (phase 05),
+- [x] Exceptions par client issues de « Toujours autoriser » (phase 05),
       révocables.
 
 ### Lot C — Journal et révocation
 
-- [ ] Journal : heure, client, outil, décision, durée, résultat (« OK »,
+- [x] Journal : heure, client, outil, décision, durée, résultat (« OK »,
       « refusé », code d'erreur). Ni arguments ni résultats.
-- [ ] « Révoquer l'accès » : régénère le jeton, coupe les connexions, confirme.
-- [ ] « Vider le journal ».
+- [x] « Révoquer l'accès » : régénère le jeton, coupe les connexions, confirme.
+- [x] « Vider le journal ».
 
 ### Lot D — Textes et accessibilité
 
 - [ ] Libellés relus avec le guide UI ; navigation clavier ; contraste.
-- [ ] Messages d'erreur de la passerelle traduits via `lib/errors.ts`.
+- [x] Messages d'erreur de la passerelle traduits via `lib/errors.ts`.
 
 ## 5. Critères d'acceptation
 
 - [ ] Un utilisateur qui découvre la fonction connecte Claude Code en moins de
       2 minutes (test avec 3 personnes, consigné).
-- [ ] Révocation : l'agent connecté reçoit une erreur à l'appel suivant.
-- [ ] Désactivation : la socket disparaît, l'indicateur aussi.
+- [x] Révocation : l'agent connecté reçoit une erreur à l'appel suivant.
+- [x] Désactivation : la socket disparaît, l'indicateur aussi.
 
 ## 6. Tests
 
@@ -86,5 +86,5 @@ journal, permissions par outil et par client, révocation, textes d'aide.
 
 ## 8. Definition of Done
 
-- [ ] Tests verts ; `ui:check` vert.
-- [ ] Guide utilisateur : section « Connecter un agent IA ».
+- [x] Tests verts ; `ui:check` vert.
+- [x] Guide utilisateur : section « Connecter un agent IA ».

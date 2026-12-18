@@ -39,6 +39,7 @@ function useTheme() {
   return [theme, setTheme] as const;
 }
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { AgentActivityBadge } from "./components/gateway/AgentActivityBadge";
 import { ApprovalCenter } from "./components/gateway/ApprovalCenter";
 import {
   SandboxReviewPanel,
@@ -885,6 +886,7 @@ export function App() {
           </Badge>
           {activeProject ? <Badge>{activeProject.currency} · local-first</Badge> : null}
           <Badge tone="accent">protocole {PROTOCOL_VERSION}</Badge>
+          <AgentActivityBadge />
         </div>
       </header>
 

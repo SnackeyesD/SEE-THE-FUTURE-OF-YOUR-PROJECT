@@ -3,6 +3,13 @@ import type {
   AgentCancelResult,
   AgentDelta,
   GatewayApprovalClosedParams,
+  GatewayJournalClearResult,
+  GatewayJournalListParams,
+  GatewayJournalListResult,
+  GatewayPermissionEntry,
+  GatewayPermissionResetResult,
+  GatewayPermissionSetParams,
+  GatewayToolsResult,
   GatewayApprovalPendingResult,
   GatewayApprovalRequestParams,
   GatewayApprovalRespondParams,
@@ -166,7 +173,42 @@ export function appLogTail(lines = 100): Promise<string[]> {
 export interface GatewayPanelStatus extends GatewayStatusResult {
   listening: boolean;
   connections: number;
+  /** Noms déclarés par les agents connectés. */
+  clients?: string[];
   command: string | null;
+}
+
+export function onGatewayConnections(
+  handler: (clients: string[]) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<{ clients: string[] }>("gateway:connections", (event) =>
+    handler(event.payload.clients),
+  );
+}
+
+export function listGatewayTools(): Promise<GatewayToolsResult> {
+  return invoke<GatewayToolsResult>("gateway_tools");
+}
+
+export function setGatewayPermission(
+  params: GatewayPermissionSetParams,
+): Promise<GatewayPermissionEntry> {
+  return invoke<GatewayPermissionEntry>("gateway_permission_set", { params });
+}
+
+export function resetGatewayPermissions(): Promise<GatewayPermissionResetResult> {
+  return invoke<GatewayPermissionResetResult>("gateway_permission_reset");
+}
+
+export function listGatewayJournal(
+  params: GatewayJournalListParams = {},
+): Promise<GatewayJournalListResult> {
+  return invoke<GatewayJournalListResult>("gateway_journal_list", { params });
+}
+
+export function clearGatewayJournal(): Promise<GatewayJournalClearResult> {
+  return invoke<GatewayJournalClearResult>("gateway_journal_clear");
 }
 
 export function getGatewayStatus(): Promise<GatewayPanelStatus> {

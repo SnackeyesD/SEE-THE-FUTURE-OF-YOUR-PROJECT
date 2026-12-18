@@ -27,6 +27,10 @@ et le versionnage sémantique.
   sans changer la branche active. « Toujours autoriser » par outil et par
   agent, révocable dans les réglages. Migration `0008` (journal des appels et
   règles), protocole `1.19.0`.
+- Réglages des agents externes : décision par outil pour tous les agents
+  (Autoriser, Demander, Refuser) avec « Rétablir », journal des 100 derniers
+  appels filtrable par agent et effaçable, configuration Codex, révocation
+  confirmée, et indicateur « Un agent consulte vos projets » dans l'en-tête.
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit

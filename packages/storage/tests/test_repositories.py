@@ -234,3 +234,28 @@ def test_agent_branch_never_becomes_the_default(tmp_path) -> None:
         assert store.scenarios.default(project_id).id == user.id
     finally:
         store.close()
+
+
+def test_gateway_rules_and_journal_filters(tmp_path) -> None:
+    from see_storage import GATEWAY_ALL_CLIENTS, ProjectStore
+
+    store = ProjectStore(tmp_path / "data")
+    try:
+        rules = store.gateway_permissions
+        rules.set(GATEWAY_ALL_CLIENTS, "run_simulation", "deny")
+        assert rules.resolve("codex", "run_simulation") == "deny"
+        rules.set("codex", "run_simulation", "allow")
+        assert rules.resolve("codex", "run_simulation") == "allow"
+        assert rules.resolve("claude", "run_simulation") == "deny"
+        assert rules.resolve("claude", "list_projects") is None
+        assert rules.delete_client(GATEWAY_ALL_CLIENTS) == 1
+        assert rules.resolve("claude", "run_simulation") is None
+
+        journal = store.gateway_journal
+        journal.add("codex", "list_projects", "allow", "ok", 1)
+        journal.add("claude", "get_results", "allow", "ok", 2)
+        assert [entry["tool"] for entry in journal.list(client="codex")] == ["list_projects"]
+        assert journal.clients() == ["claude", "codex"]
+        assert journal.clear() == 2 and journal.list() == []
+    finally:
+        store.close()

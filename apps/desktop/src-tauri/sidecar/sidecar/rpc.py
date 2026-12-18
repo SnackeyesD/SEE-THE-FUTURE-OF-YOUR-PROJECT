@@ -861,6 +861,43 @@ def gateway_permission_revoke(params: dict[str, Any], _context: RequestContext) 
     )
 
 
+@_storage_handler
+def gateway_permission_set(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    try:
+        return gateway_service.permission_set(
+            _require_text(params, "client"), _require_text(params, "tool"),
+            _require_text(params, "decision"),
+        )
+    except gateway_service.GatewayRuleError as error:
+        raise RpcError(INVALID_PARAMS, str(error)) from error
+
+
+@_storage_handler
+def gateway_permission_reset(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.permission_reset()
+
+
+@_storage_handler
+def gateway_tools(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.tools()
+
+
+@_storage_handler
+def gateway_journal_list(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    limit = params.get("limit", 100)
+    client = params.get("client")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+        raise RpcError(INVALID_PARAMS, "limit doit être un entier entre 1 et 1000")
+    if client is not None and (not isinstance(client, str) or not client):
+        raise RpcError(INVALID_PARAMS, "client doit être une chaîne non vide")
+    return gateway_service.journal_list(limit, client)
+
+
+@_storage_handler
+def gateway_journal_clear(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.journal_clear()
+
+
 def gateway_status(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
     return gateway_service.status()
 
@@ -1032,6 +1069,11 @@ def default_handlers() -> dict[str, Handler]:
         "gateway.approval.pending": gateway_approval_pending,
         "gateway.permission.list": gateway_permission_list,
         "gateway.permission.revoke": gateway_permission_revoke,
+        "gateway.permission.set": gateway_permission_set,
+        "gateway.permission.reset": gateway_permission_reset,
+        "gateway.tools": gateway_tools,
+        "gateway.journal.list": gateway_journal_list,
+        "gateway.journal.clear": gateway_journal_clear,
         "sandbox.analyze": sandbox_analyze,
         "sandbox.audit.record": sandbox_audit_record,
         "sandbox.audit.list": sandbox_audit_list,
