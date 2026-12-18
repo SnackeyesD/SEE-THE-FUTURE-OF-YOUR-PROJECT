@@ -37,6 +37,7 @@ from .project_store import (
     ProjectStore,
 )
 from .repositories import (
+    AGENT_BRANCH_PREFIX,
     AgentSessionRepository,
     AgentTraceRepository,
     BenchmarkPackEventRepository,
@@ -57,6 +58,7 @@ from .repositories import (
 )
 
 __all__ = [
+    "AGENT_BRANCH_PREFIX",
     "DEFAULT_KEEP_LAST_RUNS",
     "FORMAT",
     "FORMAT_VERSION",

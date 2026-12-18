@@ -285,6 +285,29 @@ CREATE INDEX IF NOT EXISTS idx_scenarios_archived
     ON scenarios(project_id, archived_at);
 """
 
+MIGRATION_0008 = """
+CREATE TABLE IF NOT EXISTS gateway_permissions (
+    client TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('allow', 'ask', 'deny')),
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (client, tool)
+);
+
+CREATE TABLE IF NOT EXISTS gateway_journal (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    client TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_gateway_journal_at
+    ON gateway_journal(id DESC);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, MIGRATION_0001),
     (2, MIGRATION_0002),
@@ -293,6 +316,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (5, MIGRATION_0005),
     (6, MIGRATION_0006),
     (7, MIGRATION_0007),
+    (8, MIGRATION_0008),
 )
 
 LATEST_SCHEMA_VERSION = max(version for version, _ in MIGRATIONS)
