@@ -2,7 +2,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { claudeCodeCommand, ExternalAgentsPanel, mcpJsonConfig } from "./ExternalAgentsPanel";
+import {
+  claudeCodeCommand,
+  codexTomlConfig,
+  ExternalAgentsPanel,
+  mcpJsonConfig,
+} from "./ExternalAgentsPanel";
 
 const ipc = vi.hoisted(() => ({
   ipcAvailable: true,
@@ -11,6 +16,11 @@ const ipc = vi.hoisted(() => ({
   revokeGatewayAccess: vi.fn(),
   listGatewayPermissions: vi.fn(),
   revokeGatewayPermission: vi.fn(),
+  listGatewayTools: vi.fn(),
+  setGatewayPermission: vi.fn(),
+  resetGatewayPermissions: vi.fn(),
+  listGatewayJournal: vi.fn(),
+  clearGatewayJournal: vi.fn(),
 }));
 vi.mock("../lib/ipc", () => ipc);
 
@@ -30,6 +40,8 @@ beforeEach(() => {
   ipc.listGatewayPermissions.mockReset();
   ipc.listGatewayPermissions.mockResolvedValue({ permissions: [] });
   ipc.revokeGatewayPermission.mockReset();
+  ipc.listGatewayTools.mockResolvedValue({ tools: [] });
+  ipc.listGatewayJournal.mockResolvedValue({ entries: [], clients: [] });
 });
 
 describe("ExternalAgentsPanel", () => {
@@ -57,13 +69,6 @@ describe("ExternalAgentsPanel", () => {
     expect(onLog).toHaveBeenCalledWith("success", "Agents externes activés.");
   });
 
-  it("révoque l'accès", async () => {
-    ipc.getGatewayStatus.mockResolvedValue({ ...base, enabled: true, listening: true });
-    ipc.revokeGatewayAccess.mockResolvedValue({ ...base, enabled: true, listening: true });
-    render(<ExternalAgentsPanel disabled={false} onLog={vi.fn()} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Révoquer l'accès" }));
-    await waitFor(() => expect(ipc.revokeGatewayAccess).toHaveBeenCalled());
-  });
 });
 
 describe("lignes de configuration", () => {
@@ -72,6 +77,9 @@ describe("lignes de configuration", () => {
     expect(JSON.parse(mcpJsonConfig("/x/see"))).toEqual({
       mcpServers: { "see-the-future": { command: "/x/see", args: ["mcp"] } },
     });
+    expect(codexTomlConfig('C:\\See "x"\\see.exe')).toBe(
+      '[mcp_servers.see-the-future]\ncommand = "C:\\\\See \\"x\\"\\\\see.exe"\nargs = ["mcp"]',
+    );
   });
 
   it("liste les outils toujours autorisés et permet de les retirer", async () => {
@@ -101,5 +109,34 @@ describe("lignes de configuration", () => {
     await waitFor(() =>
       expect(screen.queryByLabelText("Outils toujours autorisés")).not.toBeInTheDocument(),
     );
+  });
+
+  it("demande une confirmation avant de révoquer l'accès", async () => {
+    ipc.getGatewayStatus.mockResolvedValue({
+      ...base,
+      enabled: true,
+      listening: true,
+      connections: 1,
+      clients: ["Claude Code"],
+    });
+    ipc.revokeGatewayAccess.mockResolvedValue({ ...base, enabled: true, listening: true });
+    render(<ExternalAgentsPanel disabled={false} onLog={vi.fn()} />);
+
+    expect(await screen.findByText("1 agent connecté (Claude Code)")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Révoquer l'accès" }));
+    expect(ipc.revokeGatewayAccess).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmer : déconnecter tous les agents" }),
+    );
+    await waitFor(() => expect(ipc.revokeGatewayAccess).toHaveBeenCalledTimes(1));
+  });
+
+  it("fournit la configuration Codex sans secret", async () => {
+    ipc.getGatewayStatus.mockResolvedValue({ ...base, enabled: true, listening: true });
+    render(<ExternalAgentsPanel disabled={false} onLog={vi.fn()} />);
+    const codex = await screen.findByLabelText("Configuration Codex");
+    expect(codex.textContent).toBe(codexTomlConfig(base.command));
+    expect(codex.textContent).toContain('command = "/opt/See The Future/see-the-future"');
+    expect(codex.textContent).not.toMatch(/token|jeton/i);
   });
 });

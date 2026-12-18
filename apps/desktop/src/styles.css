@@ -2567,3 +2567,19 @@ textarea:focus {
   justify-content: space-between;
   gap: var(--sp-2);
 }
+
+.external-agents__section {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.external-agents__section h3 {
+  margin: 0;
+}
+
+.external-agents__filter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
