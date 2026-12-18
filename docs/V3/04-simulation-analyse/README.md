@@ -27,10 +27,10 @@ persisté.
 
 ## 3. Livrables
 
-- [ ] Quatre outils au catalogue.
-- [ ] Relais de progression et d'annulation MCP vers `simulation.*`.
-- [ ] Limites : une simulation `final` externe à la fois, 60 appels par minute.
-- [ ] Décision consignée sur l'extension Tasks.
+- [x] Quatre outils au catalogue.
+- [x] Relais de progression et d'annulation MCP vers `simulation.*`.
+- [x] Limites : une simulation `final` externe à la fois, 60 appels par minute.
+- [x] Décision consignée sur l'extension Tasks.
 
 ## 4. Tâches détaillées
 

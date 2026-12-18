@@ -62,3 +62,27 @@ Règles appliquées à toutes les réponses (`mcp_server.clean_output`) :
 - réponse de plus de 64 Ko refusée avec une invitation à paginer ;
 - `get_provenance` refuse si les hypothèses ont changé depuis le run, plutôt
   que d'attribuer le chiffre à de mauvaises entrées.
+
+### Phase 04 — simulation et analyse (`sidecar/gateway_compute.py`)
+
+| Outil | Entrée | Sortie |
+|---|---|---|
+| `run_simulation` | `projectId`, `scenarioId?`, `quality?` (`final` par défaut), `seed?` (draft seulement) | `run` (`persisted`), mêmes chiffres que `get_results`, `notice` |
+| `compare_runs` | `projectId`, `runIdA`, `runIdB` (runs finaux) | `sameSeed`, `sameEngineVersion`, `comparable`, `warnings`, écarts P10/P50/P90, trésorerie, probabilités |
+| `goal_seek` | `projectId`, `scenarioId?`, `metric`, `comparator`, `target`, `lever` {`key`, `minimum`, `maximum`}, `maxEvaluations?` (5–120, 40) | `status` « atteint »/« non atteint », `best`, `achieved`, `gap`, `evaluations` |
+| `sensitivity` | `projectId`, `scenarioId?`, `metric`, `axisX`, `axisY`, `grid?` (3–25, 15), `runs?` (50–1 000, 200) | axes, `p50[ligne][colonne]`, `current`, graine |
+
+Règles de calcul :
+
+- un seul calcul d'agent à la fois (tous agents confondus), hors de la file du
+  cockpit : le cockpit n'attend jamais un agent, et un agent n'annule jamais
+  un calcul de l'utilisateur ;
+- graine d'un run final : celle du dernier run final de la branche, sinon de
+  sa dernière version, sinon `42` (valeur par défaut du cockpit) ; une graine
+  fournie n'est acceptée que pour un draft ;
+- un run final est refusé pendant un tour de l'agent interne sur le même
+  projet ;
+- progression MCP (`notifications/progress`) au plus toutes les 250 ms si le
+  client fournit un `progressToken` ; `notifications/cancelled` ou fermeture du
+  pont annulent le calcul, sans réponse et sans rien enregistrer ;
+- 60 appels d'outils par minute et par client.
