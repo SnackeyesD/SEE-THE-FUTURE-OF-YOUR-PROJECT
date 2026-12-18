@@ -20,6 +20,13 @@ et le versionnage sémantique.
   ne passent jamais devant le cockpit. Réponses nettoyées (clés, chemins,
   courriels) et plafonnées à 64 Ko, 60 appels par minute (plan V4, ADR 0022
   et 0023).
+- Propositions d'agents externes : hypothèses, événements, projet depuis un
+  modèle, export du dossier. Rien n'est écrit sans un clic dans la fenêtre de
+  validation (diff calculé par l'application, refus automatique après
+  2 minutes) ; une proposition acceptée crée une branche « proposée par … »
+  sans changer la branche active. « Toujours autoriser » par outil et par
+  agent, révocable dans les réglages. Migration `0008` (journal des appels et
+  règles), protocole `1.19.0`.
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit

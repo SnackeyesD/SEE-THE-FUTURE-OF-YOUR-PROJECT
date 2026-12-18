@@ -28,31 +28,31 @@ protocole `1.19.0` ; migration `0008` (journal et permissions par client).
 
 ## 3. Livrables
 
-- [ ] Quatre outils au catalogue (`destructiveHint: false`, permission `ask`).
-- [ ] Notification `gateway.approval.request` et méthode
+- [x] Quatre outils au catalogue (`destructiveHint: false`, permission `ask`).
+- [x] Notification `gateway.approval.request` et méthode
       `gateway.approval.respond` (protocole `1.19.0`).
-- [ ] Fenêtre de validation dans l'interface.
-- [ ] Migration `0008` : table de journal, permissions par client.
-- [ ] Tests « refus = rien ».
+- [x] Fenêtre de validation dans l'interface.
+- [x] Migration `0008` : table de journal, permissions par client.
+- [x] Tests « refus = rien ».
 
 ## 4. Tâches détaillées
 
 ### Lot A — Propositions
 
-- [ ] Valider les entrées avec les mêmes validateurs que l'interface
+- [x] Valider les entrées avec les mêmes validateurs que l'interface
       (hypothèses, catalogue d'événements).
-- [ ] Préparer un **aperçu** : différences avec la branche source (diff V3) et
+- [x] Préparer un **aperçu** : différences avec la branche source (diff V3) et
       résumé lisible.
-- [ ] À l'acceptation : créer `agent/<client>/<AAAA-MM-JJ-hhmm>` depuis la
+- [x] À l'acceptation : créer `agent/<client>/<AAAA-MM-JJ-hhmm>` depuis la
       branche source, appliquer, ne pas changer la branche active.
-- [ ] `export_report` : l'utilisateur choisit l'emplacement dans l'app ; l'agent
+- [x] `export_report` : l'utilisateur choisit l'emplacement dans l'app ; l'agent
       ne reçoit ni chemin ni contenu de fichier, seulement « exporté ».
 
 ### Lot B — Validation
 
-- [ ] La passerelle émet `gateway.approval.request` (client, outil, résumé,
+- [x] La passerelle émet `gateway.approval.request` (client, outil, résumé,
       diff) ; l'appel MCP reste en attente.
-- [ ] L'interface affiche une fenêtre qui ne bloque pas le reste de l'app ;
+- [x] L'interface affiche une fenêtre qui ne bloque pas le reste de l'app ;
       « Accepter » / « Refuser » / « Toujours autoriser cet outil pour ce
       client ».
 - [ ] Délai de 2 minutes → refus. App en arrière-plan → notification système.
@@ -61,16 +61,16 @@ protocole `1.19.0` ; migration `0008` (journal et permissions par client).
 
 ### Lot C — Persistance
 
-- [ ] Migration `0008` testée sur une base réelle avec sauvegarde (règle
+- [x] Migration `0008` testée sur une base réelle avec sauvegarde (règle
       `CLAUDE.md`).
-- [ ] Branche badgée « proposée par <client> » ; visible dans la comparaison.
+- [x] Branche badgée « proposée par <client> » ; visible dans la comparaison.
 
 ## 5. Critères d'acceptation
 
-- [ ] Acceptation : une branche `agent/…` existe, la branche active est
+- [x] Acceptation : une branche `agent/…` existe, la branche active est
       inchangée, la comparaison fonctionne.
-- [ ] Refus ou délai : aucune ligne écrite en base (vérifié par comptage).
-- [ ] « Toujours autoriser » est révocable dans les réglages.
+- [x] Refus ou délai : aucune ligne écrite en base (vérifié par comptage).
+- [x] « Toujours autoriser » est révocable dans les réglages.
 
 ## 6. Tests
 
@@ -94,5 +94,5 @@ protocole `1.19.0` ; migration `0008` (journal et permissions par client).
 ## 8. Definition of Done
 
 - [ ] Tests verts ; revue senior des transactions.
-- [ ] `protocol:check` vert.
+- [x] `protocol:check` vert.
 - [ ] **Jalon C** validé (avec la phase 06).

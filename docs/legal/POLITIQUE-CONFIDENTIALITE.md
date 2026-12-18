@@ -13,6 +13,9 @@ restent sur votre machine, dans le répertoire de données de l'application :
 - runs de simulation persistés, versions nommées et branches ;
 - préférences d'affichage, de langue et de journal d'erreurs ;
 - journal technique de fonctionnement (voir section 3) ;
+- journal des appels des agents externes que vous avez connectés (heure, agent,
+  outil, décision, durée), sans arguments ni résultats, limité aux 1 000
+  derniers appels, et règles « Toujours autoriser » que vous avez accordées ;
 - exports `.simproj`, dossiers Markdown et PDF que vous créez.
 
 Aucun compte, aucune synchronisation et aucun serveur See The Future ne sont

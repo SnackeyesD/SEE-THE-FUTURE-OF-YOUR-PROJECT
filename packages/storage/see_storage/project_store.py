@@ -20,6 +20,8 @@ from .repositories import (
     BenchmarkPackEventRepository,
     BenchmarkPackRepository,
     BriefRepository,
+    GatewayJournalRepository,
+    GatewayPermissionRepository,
     MessageRepository,
     PermissionEventRepository,
     PermissionRepository,
@@ -88,6 +90,8 @@ class ProjectStore:
             self.benchmark_packs = BenchmarkPackRepository(database.conn)
             self.benchmark_pack_events = BenchmarkPackEventRepository(database.conn)
             self.sandbox_audit = SandboxAuditRepository(database.conn)
+            self.gateway_permissions = GatewayPermissionRepository(database.conn)
+            self.gateway_journal = GatewayJournalRepository(database.conn)
             self._state_path.write_text(utc_now(), encoding="utf-8")
         except Exception:
             if database is not None:

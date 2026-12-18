@@ -22,6 +22,13 @@ function displayName(branch: BranchRef): string {
   return branch.branchLabel?.trim() || branch.name;
 }
 
+const AGENT_BRANCH = /^agent\/([^/]+)\//;
+
+/** Client de l'agent externe qui a proposé la branche (ADR 0023), sinon null. */
+export function proposingAgent(branch: BranchRef): string | null {
+  return AGENT_BRANCH.exec(branch.branchLabel ?? "")?.[1] ?? null;
+}
+
 /**
  * Liste plate des branches (phase 13). Pas de hiérarchie complexe : un badge
  * « branche de … » suffit, et les actions sont explicites. Les formulaires
@@ -92,6 +99,9 @@ export function BranchList({
                     <Badge tone="ok">branche courante</Badge>
                   ) : null}
                   {archived ? <Badge tone="neutral">archivée</Badge> : null}
+                  {proposingAgent(branch) ? (
+                    <Badge tone="warn">proposée par {proposingAgent(branch)}</Badge>
+                  ) : null}
                   {branch.parentId ? (
                     <span className="ui-muted">
                       branche de {parentNames.get(branch.parentId) ?? "scénario source"}

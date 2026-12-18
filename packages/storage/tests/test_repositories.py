@@ -216,3 +216,21 @@ def test_sandbox_audit_records_and_export(store: ProjectStore) -> None:
         store.sandbox_audit.add(
             project.id, "code", "b" * 64, "approved", "running"
         )
+
+
+def test_agent_branch_never_becomes_the_default(tmp_path) -> None:
+    from see_storage import AGENT_BRANCH_PREFIX, ProjectStore
+
+    store = ProjectStore(tmp_path / "data")
+    try:
+        project_id = store.create_project("Défaut").id
+        assert store.scenarios.default(project_id) is None
+        base = store.scenarios.add(project_id, "Base", "retail_depot", {"name": "Base"})
+        store.scenarios.add(project_id, "Agent", "retail_depot", {"name": "Agent"},
+                            parent_id=base.id, branch_label=f"{AGENT_BRANCH_PREFIX}codex/1")
+        assert store.scenarios.default(project_id).id == base.id
+        user = store.scenarios.add(project_id, "Variante", "retail_depot", {"name": "V"},
+                                   parent_id=base.id, branch_label="Prix -10 %")
+        assert store.scenarios.default(project_id).id == user.id
+    finally:
+        store.close()

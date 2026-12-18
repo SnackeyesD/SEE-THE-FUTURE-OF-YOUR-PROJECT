@@ -158,8 +158,7 @@ def get_project(arguments: dict[str, Any], _context: OptionalContext = None) -> 
     def read(store: ProjectStore) -> dict[str, Any]:
         project = store.projects.require(params.projectId)
         brief = store.briefs.latest(project.id)
-        scenarios = store.scenarios.list(project.id, limit=1)
-        scenario = scenarios[0] if scenarios else None
+        scenario = store.scenarios.default(project.id)
         finals = _final_runs(store, project.id)
         item = _project_item(project)
         item["userText"]["brief"] = brief.content if brief is not None else None

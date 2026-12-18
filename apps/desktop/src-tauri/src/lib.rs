@@ -306,6 +306,32 @@ async fn report_build(state: ManagerState<'_>, params: Value) -> Result<Value, I
 }
 
 #[tauri::command]
+async fn gateway_approval_respond(
+    state: ManagerState<'_>,
+    params: Value,
+) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.approval.respond", params).await
+}
+
+#[tauri::command]
+async fn gateway_approval_pending(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.approval.pending", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_permission_list(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.list", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_permission_revoke(
+    state: ManagerState<'_>,
+    params: Value,
+) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.revoke", params).await
+}
+
+#[tauri::command]
 async fn report_build_pdf(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
     sidecar_request(&state, "report.buildPdf", params).await
 }
@@ -830,7 +856,11 @@ pub fn run() {
             app_log_tail,
             gateway_status,
             gateway_set_enabled,
-            gateway_revoke
+            gateway_revoke,
+            gateway_approval_respond,
+            gateway_approval_pending,
+            gateway_permission_list,
+            gateway_permission_revoke
         ])
         .build(tauri::generate_context!())
         .expect("erreur au démarrage de l'application Tauri")

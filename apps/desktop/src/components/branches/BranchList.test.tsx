@@ -41,6 +41,19 @@ function setup(branches: BranchRef[], overrides: Record<string, unknown> = {}) {
 }
 
 describe("BranchList", () => {
+  it("signale une branche proposée par un agent externe", () => {
+    setup([
+      branch({ scenarioId: "scenario-1", branchLabel: null, name: "Racine" }),
+      branch({
+        scenarioId: "agent",
+        parentId: "scenario-1",
+        branchLabel: "agent/claude-code/2026-12-18-1015",
+      }),
+    ]);
+    expect(screen.getByText("proposée par claude-code")).toBeTruthy();
+    expect(screen.getAllByText(/proposée par/)).toHaveLength(1);
+  });
+
   it("affiche le libellé, le parent et la graine du dernier run", () => {
     setup([
       branch({ scenarioId: "scenario-1", parentId: null, branchLabel: null, name: "Racine" }),

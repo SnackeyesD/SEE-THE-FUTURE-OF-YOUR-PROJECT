@@ -9,6 +9,8 @@ const ipc = vi.hoisted(() => ({
   getGatewayStatus: vi.fn(),
   setGatewayEnabled: vi.fn(),
   revokeGatewayAccess: vi.fn(),
+  listGatewayPermissions: vi.fn(),
+  revokeGatewayPermission: vi.fn(),
 }));
 vi.mock("../lib/ipc", () => ipc);
 
@@ -25,6 +27,9 @@ beforeEach(() => {
   ipc.getGatewayStatus.mockReset();
   ipc.setGatewayEnabled.mockReset();
   ipc.revokeGatewayAccess.mockReset();
+  ipc.listGatewayPermissions.mockReset();
+  ipc.listGatewayPermissions.mockResolvedValue({ permissions: [] });
+  ipc.revokeGatewayPermission.mockReset();
 });
 
 describe("ExternalAgentsPanel", () => {
@@ -67,5 +72,34 @@ describe("lignes de configuration", () => {
     expect(JSON.parse(mcpJsonConfig("/x/see"))).toEqual({
       mcpServers: { "see-the-future": { command: "/x/see", args: ["mcp"] } },
     });
+  });
+
+  it("liste les outils toujours autorisés et permet de les retirer", async () => {
+    ipc.getGatewayStatus.mockResolvedValue({ ...base, enabled: true });
+    const rule = {
+      client: "Claude Code",
+      tool: "propose_hypotheses",
+      decision: "allow",
+      updatedAt: "2026-12-18T10:00:00Z",
+    };
+    ipc.listGatewayPermissions
+      .mockResolvedValueOnce({ permissions: [rule] })
+      .mockResolvedValueOnce({ permissions: [] });
+    ipc.revokeGatewayPermission.mockResolvedValue({ revoked: true });
+    render(<ExternalAgentsPanel disabled={false} onLog={vi.fn()} />);
+
+    const rules = await screen.findByLabelText("Outils toujours autorisés");
+    expect(rules.textContent).toContain("Proposer des hypothèses · Claude Code");
+    await userEvent.click(screen.getByRole("button", { name: "Retirer" }));
+
+    await waitFor(() =>
+      expect(ipc.revokeGatewayPermission).toHaveBeenCalledWith({
+        client: "Claude Code",
+        tool: "propose_hypotheses",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Outils toujours autorisés")).not.toBeInTheDocument(),
+    );
   });
 });

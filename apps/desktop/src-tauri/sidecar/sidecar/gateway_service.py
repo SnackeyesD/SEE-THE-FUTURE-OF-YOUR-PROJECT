@@ -14,7 +14,15 @@ from typing import Any
 from see_storage import default_data_dir
 
 from . import __version__
-from .mcp_server import CATALOG_VERSION, SUPPORTED_MCP_VERSIONS, McpServer, Tool
+from .mcp_server import (
+    CATALOG_VERSION,
+    SUPPORTED_MCP_VERSIONS,
+    AppNotifier,
+    JournalEntry,
+    McpServer,
+    Permission,
+    Tool,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,16 +37,64 @@ def catalog() -> tuple[Tool, ...]:
     """Outils exposés aux agents externes (catalogue version ``CATALOG_VERSION``)."""
 
     from .gateway_compute import COMPUTE_TOOLS
+    from .gateway_proposals import PROPOSAL_TOOLS
     from .gateway_tools import READ_TOOLS
 
-    return READ_TOOLS + COMPUTE_TOOLS
+    return READ_TOOLS + COMPUTE_TOOLS + PROPOSAL_TOOLS
+
+
+def _stored_permission(tool: str, client: str) -> Permission | None:
+    from .storage_service import with_store
+
+    try:
+        decision = with_store(lambda store: store.gateway_permissions.get(client or "agent", tool))
+    except Exception:
+        logger.warning("règles de la passerelle illisibles ; valeurs par défaut appliquées")
+        return None
+    return decision if decision in ("allow", "ask", "deny") else None  # type: ignore[return-value]
+
+
+def _persist_journal(entry: JournalEntry) -> None:
+    from .storage_service import with_store
+
+    with_store(lambda store: store.gateway_journal.add(
+        entry.client or "agent", entry.tool, entry.decision, entry.outcome, entry.duration_ms))
 
 
 def server() -> McpServer:
     global _server
     if _server is None:
-        _server = McpServer(tools=catalog(), version=__version__)
+        _server = McpServer(
+            tools=catalog(),
+            version=__version__,
+            permission_for=_stored_permission,
+            journal_sink=_persist_journal,
+        )
     return _server
+
+
+def approval_respond(approval_id: str, decision: str, remember: bool) -> dict[str, Any]:
+    from .gateway_proposals import broker
+
+    return {"recorded": broker.respond(approval_id, decision, remember)}
+
+
+def approval_pending() -> dict[str, Any]:
+    from .gateway_proposals import broker
+
+    return {"requests": broker.pending()}
+
+
+def permission_list() -> dict[str, Any]:
+    from .storage_service import with_store
+
+    return {"permissions": with_store(lambda store: store.gateway_permissions.list())}
+
+
+def permission_revoke(client: str, tool: str) -> dict[str, Any]:
+    from .storage_service import with_store
+
+    return {"revoked": with_store(lambda store: store.gateway_permissions.delete(client, tool))}
 
 
 def _settings_path() -> Path:
@@ -91,6 +147,7 @@ def relay(
     client: str,
     message: dict[str, Any],
     outbound: Callable[[dict[str, Any]], None] | None = None,
+    notify_app: AppNotifier | None = None,
 ) -> dict[str, Any]:
     if not read_settings()["enabled"]:
         reply = None
@@ -110,5 +167,6 @@ def relay(
             client=client[:MAX_CLIENT_NAME],
             connection_id=connection_id,
             outbound=outbound,
+            notify_app=notify_app,
         )
     }

@@ -1,0 +1,285 @@
+"""Phase V4 05 : propositions d'agents externes validées dans l'application."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from see_storage import AGENT_BRANCH_PREFIX, ProjectStore
+from test_gateway_compute import _project
+from test_gateway_tools import _final_run
+
+from sidecar import agent_service, gateway_proposals, gateway_service, storage_service
+from sidecar.mcp_server import McpServer
+
+UNTOUCHED_TABLES = {"gateway_journal", "schema_migrations", "sqlite_sequence"}
+TEMPLATE_ID = "retail-depot-brazzaville"
+
+
+@pytest.fixture
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ProjectStore]:
+    monkeypatch.setenv("SEE_DATA_DIR", str(tmp_path / "data"))
+    storage_service.close_store()
+    storage_service.bind_owner_thread(None)
+    yield storage_service.get_store()
+    storage_service.close_store()
+
+
+def _server() -> McpServer:
+    return McpServer(
+        tools=gateway_proposals.PROPOSAL_TOOLS,
+        permission_for=gateway_service._stored_permission,
+        journal_sink=gateway_service._persist_journal,
+    )
+
+
+def _rows(store: ProjectStore) -> dict[str, int]:
+    tables = [row[0] for row in store.db.conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table'")]
+    return {table: store.db.conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+            for table in tables if table not in UNTOUCHED_TABLES}
+
+
+class App:
+    """Application simulée : répond à chaque demande de validation."""
+
+    def __init__(self, decision: str | None, *, remember: bool = False,
+                 during: Callable[[], None] | None = None) -> None:
+        self.decision = decision
+        self.remember = remember
+        self.during = during
+        self.events: list[tuple[str, dict[str, Any]]] = []
+
+    def __call__(self, method: str, params: dict[str, Any]) -> None:
+        self.events.append((method, params))
+        if method != "gateway.approval.request":
+            return
+        if self.during is not None:
+            self.during()
+        if self.decision is not None:
+            assert gateway_proposals.broker.respond(params["approvalId"], self.decision,
+                                                    self.remember)
+
+    def requests(self) -> list[dict[str, Any]]:
+        return [params for method, params in self.events if method == "gateway.approval.request"]
+
+    def closed(self) -> list[str]:
+        return [params["reason"] for method, params in self.events
+                if method == "gateway.approval.closed"]
+
+
+def _call(server: McpServer, name: str, arguments: dict[str, Any], app: App, *,
+          request_id: Any = 1) -> Any:
+    reply = server.handle(
+        {"jsonrpc": "2.0", "id": request_id, "method": "tools/call",
+         "params": {"name": name, "arguments": arguments}},
+        client="Claude Code", connection_id="c1", notify_app=app,
+    )
+    return None if reply is None else reply["result"]
+
+
+def _raise_price(project_id: str) -> dict[str, Any]:
+    return {"projectId": project_id,
+            "changes": {"unit_price": {"value": 22, "min": 15, "max": 25}}}
+
+
+def test_accepted_proposal_creates_an_agent_branch(store: ProjectStore) -> None:
+    project_id, source_id = _project(store)
+    app = App("accept")
+    result = _call(_server(), "propose_hypotheses", _raise_price(project_id), app)
+
+    assert result["isError"] is False
+    data = result["structuredContent"]
+    assert data["status"] == "accepté" and data["activeBranchUnchanged"] is True
+    request = app.requests()[0]
+    assert request["kind"] == "scenario" and request["client"] == "Claude Code"
+    assert request["before"]["assumptions"]["unit_price"]["value"] == 20
+    assert request["after"]["assumptions"]["unit_price"]["value"] == 22
+    assert app.closed() == ["accepted"]
+
+    branch = store.scenarios.get(data["branch"]["id"])
+    assert branch is not None and branch.parent_id == source_id
+    assert branch.branch_label.startswith(f"{AGENT_BRANCH_PREFIX}claude-code/")
+    assert branch.scenario["assumptions"]["unit_price"]["value"] == 22
+    assert store.scenarios.get(source_id).scenario["assumptions"]["unit_price"]["value"] == 20
+    assert store.scenarios.default(project_id).id == source_id
+    assert store.gateway_journal.list()[0]["outcome"] == "ok"
+
+
+def test_refusal_writes_nothing_to_the_project(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    before = _rows(store)
+    app = App("refuse")
+    result = _call(_server(), "propose_hypotheses", _raise_price(project_id), app)
+
+    assert result["isError"] is True
+    assert "refusée" in result["content"][0]["text"]
+    assert _rows(store) == before
+    assert app.closed() == ["refused"]
+    entry = store.gateway_journal.list()[0]
+    assert (entry["tool"], entry["decision"], entry["outcome"]) == (
+        "propose_hypotheses", "ask", "refusé")
+
+
+def test_timeout_is_a_refusal(store: ProjectStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    project_id, _ = _project(store)
+    monkeypatch.setattr(gateway_proposals.broker, "timeout", 0.3)
+    before = _rows(store)
+    app = App(None)
+    result = _call(_server(), "propose_hypotheses", _raise_price(project_id), app)
+
+    assert result["isError"] is True
+    assert _rows(store) == before
+    assert app.closed() == ["timeout"]
+    assert store.gateway_journal.list()[0]["outcome"] == "délai dépassé"
+    assert gateway_proposals.broker.pending() == []
+
+
+def test_invalid_hypothesis_fails_before_any_window(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    app = App("accept")
+    out_of_bounds = _call(_server(), "propose_hypotheses",
+                          {"projectId": project_id, "changes": {"loss_rate": {"value": 3}}}, app)
+    unknown = _call(_server(), "propose_hypotheses",
+                    {"projectId": project_id, "changes": {"made_up": {"value": 1}}}, app)
+    no_op = _call(_server(), "propose_hypotheses",
+                  {"projectId": project_id, "changes": {"unit_cost": {"value": 8}}}, app)
+
+    assert out_of_bounds["isError"] and "invalide" in out_of_bounds["content"][0]["text"]
+    assert unknown["isError"] and "made_up" in unknown["content"][0]["text"]
+    assert no_op["isError"] and "ne change rien" in no_op["content"][0]["text"]
+    assert app.events == []
+
+
+def test_proposal_is_refused_while_the_internal_agent_runs(
+    store: ProjectStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project_id, _ = _project(store)
+    monkeypatch.setattr(agent_service, "turn_running", lambda _project_id: True)
+    app = App("accept")
+    result = _call(_server(), "propose_hypotheses", _raise_price(project_id), app)
+    assert result["isError"] is True
+    assert "agent_busy" in result["content"][0]["text"]
+    assert app.events == []
+
+
+def test_always_allow_is_remembered_and_revocable(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    server = _server()
+    _call(server, "propose_hypotheses", _raise_price(project_id), App("accept", remember=True))
+    assert store.gateway_permissions.get("Claude Code", "propose_hypotheses") == "allow"
+
+    silent = App("refuse")
+    second = _call(server, "propose_hypotheses",
+                   {"projectId": project_id, "changes": {"unit_cost": {"value": 9}}}, silent,
+                   request_id=2)
+    assert second["isError"] is False
+    assert silent.events == []
+
+    assert gateway_service.permission_revoke("Claude Code", "propose_hypotheses") == {
+        "revoked": True}
+    asked = App("refuse")
+    third = _call(server, "propose_hypotheses",
+                  {"projectId": project_id, "changes": {"unit_cost": {"value": 10}}}, asked,
+                  request_id=3)
+    assert third["isError"] is True and len(asked.requests()) == 1
+
+
+def test_remember_on_refusal_stores_nothing(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    _call(_server(), "propose_hypotheses", _raise_price(project_id),
+          App("refuse", remember=True))
+    assert store.gateway_permissions.list() == []
+
+
+def test_events_are_validated_against_the_catalogue(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    event = {"id": "pic", "type": "demand_peak", "startMonth": 2, "durationMonths": 2,
+             "target": "demand_mean_monthly", "mode": "multiplicative",
+             "magnitude": {"kind": "triangular", "low": 1.1, "mode": 1.2, "high": 1.4}}
+    app = App("accept")
+    bad_target = _call(_server(), "propose_events",
+                       {"projectId": project_id, "add": [{**event, "target": "unit_cost"}]}, app)
+    beyond_horizon = _call(_server(), "propose_events",
+                           {"projectId": project_id, "add": [{**event, "startMonth": 6}]}, app)
+    assert bad_target["isError"] and beyond_horizon["isError"]
+    assert app.events == []
+
+    added = _call(_server(), "propose_events", {"projectId": project_id, "add": [event]}, app)
+    branch_id = added["structuredContent"]["branch"]["id"]
+    assert [item["id"] for item in store.scenarios.get(branch_id).scenario["events"]] == ["pic"]
+
+    removed = _call(_server(), "propose_events",
+                    {"projectId": project_id, "scenarioId": branch_id, "remove": ["pic"]}, app,
+                    request_id=2)
+    new_branch = store.scenarios.get(removed["structuredContent"]["branch"]["id"])
+    assert new_branch.scenario.get("events", []) == []
+    assert new_branch.parent_id == branch_id
+
+
+def test_create_project_from_template(store: ProjectStore) -> None:
+    before = len(store.projects.list())
+    refused = _call(_server(), "create_project_from_template",
+                    {"templateId": TEMPLATE_ID, "name": "Dépôt test"}, App("refuse"))
+    assert refused["isError"] is True and len(store.projects.list()) == before
+
+    unknown = App("accept")
+    missing = _call(_server(), "create_project_from_template", {"templateId": "nope"}, unknown)
+    assert missing["isError"] is True and unknown.events == []
+
+    app = App("accept")
+    created = _call(_server(), "create_project_from_template",
+                    {"templateId": TEMPLATE_ID, "name": "Dépôt test"}, app, request_id=2)
+    project = store.projects.require(created["structuredContent"]["projectId"])
+    assert project.name == "Dépôt test"
+    assert app.requests()[0]["kind"] == "project"
+
+
+def test_export_report_never_returns_a_path_or_content(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    app = App("accept")
+    no_run = _call(_server(), "export_report", {"projectId": project_id}, app)
+    assert no_run["isError"] is True and app.events == []
+
+    run_id = _final_run(store, project_id)
+    exported = _call(_server(), "export_report", {"projectId": project_id, "format": "pdf"}, app,
+                     request_id=2)
+    data = exported["structuredContent"]
+    assert data == {"status": "exporté", "format": "pdf", "runId": run_id,
+                    "notice": data["notice"]}
+    assert app.requests()[0]["runId"] == run_id
+
+    failed = _call(_server(), "export_report", {"projectId": project_id}, App("failed"),
+                   request_id=3)
+    assert failed["isError"] is True
+
+
+def test_agent_cancellation_closes_the_window(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    server = _server()
+    before = _rows(store)
+
+    def cancel() -> None:
+        assert len(gateway_proposals.broker.pending()) == 1
+        server.handle({"jsonrpc": "2.0", "method": "notifications/cancelled",
+                       "params": {"requestId": 5}}, connection_id="c1")
+
+    app = App(None, during=cancel)
+    assert _call(server, "propose_hypotheses", _raise_price(project_id), app,
+                 request_id=5) is None
+    assert app.closed() == ["cancelled"]
+    assert _rows(store) == before
+    assert gateway_proposals.broker.respond(app.requests()[0]["approvalId"], "accept") is False
+
+
+def test_proposal_tools_ask_and_are_not_destructive() -> None:
+    described = McpServer(tools=gateway_proposals.PROPOSAL_TOOLS).handle(
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
+    assert [tool["name"] for tool in described] == [
+        "propose_hypotheses", "propose_events", "create_project_from_template", "export_report"]
+    for tool in described:
+        assert tool["annotations"]["destructiveHint"] is False
+        assert tool["annotations"]["readOnlyHint"] is False
+    assert all(tool.default_permission == "ask" for tool in gateway_proposals.PROPOSAL_TOOLS)

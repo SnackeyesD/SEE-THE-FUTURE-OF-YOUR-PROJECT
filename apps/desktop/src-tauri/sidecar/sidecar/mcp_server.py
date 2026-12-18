@@ -8,6 +8,7 @@ le catalogue d'outils et les appels.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from collections import deque
@@ -60,6 +61,7 @@ INTERNAL_ERROR = -32603
 
 Permission = Literal["allow", "ask", "deny"]
 Outbound = Callable[[dict[str, Any]], None]
+AppNotifier = Callable[[str, dict[str, Any]], None]
 
 
 class CallCancelled(Exception):
@@ -76,6 +78,8 @@ class CallContext:
     progress_token: Any = None
     outbound: Outbound | None = None
     clock: Callable[[], float] = time.monotonic
+    approval_required: bool = False
+    notify_app: AppNotifier | None = None
     _last_progress: float = field(default=float("-inf"))
 
     def check_cancelled(self) -> None:
@@ -113,6 +117,7 @@ class Tool:
     idempotent: bool = True
     default_permission: Permission = "allow"
     output_schema: Mapping[str, Any] | None = None
+    approval: bool = False
 
     def describe(self) -> dict[str, Any]:
         description: dict[str, Any] = {
@@ -156,12 +161,17 @@ class JournalEntry:
 class ToolError(Exception):
     """Erreur métier d'un outil, renvoyée à l'agent comme résultat `isError`."""
 
+    def __init__(self, message: str, *, outcome: str = "erreur") -> None:
+        super().__init__(message)
+        self.outcome = outcome
+
 
 @dataclass
 class McpServer:
     tools: tuple[Tool, ...] = ()
     version: str = "0.0.0"
-    permission_for: Callable[[str, str], Permission] | None = None
+    permission_for: Callable[[str, str], Permission | None] | None = None
+    journal_sink: Callable[[JournalEntry], None] | None = None
     _journal: deque[JournalEntry] = field(default_factory=lambda: deque(maxlen=JOURNAL_SIZE))
     _journal_lock: Lock = field(default_factory=Lock)
     clock: Callable[[], float] = time.monotonic
@@ -176,7 +186,8 @@ class McpServer:
         self._by_name = {tool.name: tool for tool in self.tools}
 
     def handle(self, message: Any, *, client: str = "", connection_id: str = "",
-               outbound: Outbound | None = None) -> dict[str, Any] | None:
+               outbound: Outbound | None = None,
+               notify_app: AppNotifier | None = None) -> dict[str, Any] | None:
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
             return _error(None, INVALID_REQUEST, "message JSON-RPC 2.0 attendu")
         method = message.get("method")
@@ -210,7 +221,7 @@ class McpServer:
         if method == "tools/list":
             return _result(request_id, {"tools": [tool.describe() for tool in self.tools]})
         if method == "tools/call":
-            return self._call(request_id, params, client, connection_id, outbound)
+            return self._call(request_id, params, client, connection_id, outbound, notify_app)
         return _error(request_id, METHOD_NOT_FOUND, f"méthode MCP non prise en charge : {method}")
 
     def disconnect(self, connection_id: str) -> int:
@@ -280,8 +291,8 @@ class McpServer:
         return None
 
     def _call(self, request_id: Any, params: dict[str, Any], client: str,
-              connection_id: str = "", outbound: Outbound | None = None
-              ) -> dict[str, Any] | None:
+              connection_id: str = "", outbound: Outbound | None = None,
+              notify_app: AppNotifier | None = None) -> dict[str, Any] | None:
         name = params.get("name")
         arguments = params.get("arguments") or {}
         tool = self._by_name.get(name) if isinstance(name, str) else None
@@ -292,11 +303,10 @@ class McpServer:
 
         started = time.monotonic()
         decision = self._decide(tool, client)
-        if decision != "allow":
+        if decision == "deny" or (decision == "ask" and not tool.approval):
             self._record(client, tool.name, decision, "refusé", started)
             reason = (
-                "cet outil demande une validation dans l'application, qui n'est pas encore "
-                "disponible"
+                "cet outil ne peut pas être validé dans l'application"
                 if decision == "ask"
                 else "cet outil est désactivé dans Réglages → Agents externes"
             )
@@ -315,6 +325,8 @@ class McpServer:
             progress_token=meta.get("progressToken") if isinstance(meta, dict) else None,
             outbound=outbound,
             clock=self.clock,
+            approval_required=decision == "ask",
+            notify_app=notify_app,
         )
         key = (connection_id, json.dumps(request_id))
         with self._state_lock:
@@ -326,7 +338,7 @@ class McpServer:
             self._record(client, tool.name, decision, "annulé", started)
             return None
         except ToolError as error:
-            self._record(client, tool.name, decision, "erreur", started)
+            self._record(client, tool.name, decision, error.outcome, started)
             return _result(request_id, _tool_error(str(clean_output(str(error)))))
         except Exception:
             self._record(client, tool.name, decision, "erreur interne", started)
@@ -352,14 +364,19 @@ class McpServer:
         })
 
     def _decide(self, tool: Tool, client: str) -> Permission:
-        if self.permission_for is None:
-            return tool.default_permission
-        decision = self.permission_for(tool.name, client)
-        if decision == "deny" or tool.default_permission == "deny":
+        """Règle de l'utilisateur, sinon défaut de l'outil.
+
+        Seule une règle enregistrée depuis l'application (« Toujours autoriser »)
+        peut lever une validation ; rien ne réactive un outil désactivé par
+        défaut, et un agent n'a aucun moyen d'écrire une règle.
+        """
+
+        if tool.default_permission == "deny":
             return "deny"
-        if decision == "ask" or tool.default_permission == "ask":
-            return "ask"
-        return "allow"
+        stored = self.permission_for(tool.name, client) if self.permission_for else None
+        if stored in ("allow", "ask", "deny"):
+            return stored
+        return tool.default_permission
 
     def _record(self, client: str, tool: str, decision: str, outcome: str,
                 started: float) -> None:
@@ -373,6 +390,11 @@ class McpServer:
         )
         with self._journal_lock:
             self._journal.append(entry)
+        if self.journal_sink is not None:
+            try:
+                self.journal_sink(entry)
+            except Exception:
+                logging.getLogger(__name__).warning("journal de la passerelle non enregistré")
 
 
 def clean_output(value: Any) -> Any:

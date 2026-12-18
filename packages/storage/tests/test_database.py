@@ -318,3 +318,73 @@ def test_integrity_detects_missing_foreign_key(tmp_path: Path) -> None:
         assert "clés étrangères invalides" in message
     finally:
         store.close()
+
+
+def test_a_v7_database_migrates_to_v8_without_loss(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original_migrations = database_module.MIGRATIONS
+    original_latest = database_module.LATEST_SCHEMA_VERSION
+    store_dir = tmp_path / "data"
+    store_dir.mkdir()
+    path = store_dir / "workspace.db"
+
+    monkeypatch.setattr(database_module, "LATEST_SCHEMA_VERSION", 7)
+    monkeypatch.setattr(database_module, "MIGRATIONS", original_migrations[:7])
+    legacy = Database(path)
+    now = "2026-06-01T00:00:00+00:00"
+    legacy.conn.executescript(
+        f"""
+        INSERT INTO projects (id, name, description, currency, sector, status, created_at,
+            updated_at, schema_version, engine_version, metadata_json, deleted_at)
+        VALUES ('p1', 'Projet v7', '', 'XAF', 'retail', 'active', '{now}', '{now}', 1,
+            '0.4.0', '{{}}', NULL);
+        INSERT INTO scenarios (id, project_id, name, model, scenario_json, created_at,
+            updated_at, parent_id, branch_label, version, archived_at)
+        VALUES ('s1', 'p1', 'Base', 'retail_depot', '{{"name": "Base"}}', '{now}', '{now}',
+            NULL, NULL, 1, NULL),
+            ('s2', 'p1', 'Prix -10 %', 'retail_depot', '{{"name": "B"}}', '{now}', '{now}',
+            's1', 'Prix -10 %', 1, '{now}');
+        INSERT INTO simulation_runs (id, project_id, scenario_id, engine_version, seed, runs,
+            duration_ms, summary_json, result_json, result_path, created_at, quality, pinned,
+            status)
+        VALUES ('r1', 'p1', 's1', '0.4.0', 42, 5000, 12.0, '{{"p50": 1}}', '{{}}', NULL,
+            '{now}', 'final', 1, 'complete');
+        """
+    )
+    legacy.conn.commit()
+    legacy.close()
+
+    monkeypatch.setattr(database_module, "LATEST_SCHEMA_VERSION", original_latest)
+    monkeypatch.setattr(database_module, "MIGRATIONS", original_migrations)
+
+    store = ProjectStore(store_dir)
+    try:
+        assert store.db.conn.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert store.projects.require("p1").name == "Projet v7"
+        scenarios = store.scenarios.list("p1", include_archived=True)
+        assert {record.id for record in scenarios} == {"s1", "s2"}
+        assert store.scenarios.get("s2").archived_at == now
+        run = store.runs.get("r1")
+        assert run is not None and run.pinned is True and run.summary == {"p50": 1}
+        store.gateway_permissions.set("codex", "propose_events", "allow")
+        store.gateway_journal.add("codex", "list_projects", "allow", "ok", 2)
+        assert store.gateway_permissions.get("codex", "propose_events") == "allow"
+        assert len(store.gateway_journal.list()) == 1
+    finally:
+        store.close()
+    assert (store_dir / "backups" / "workspace.v7.bak").is_file()
+
+
+def test_gateway_journal_is_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from see_storage import repositories
+
+    monkeypatch.setattr(repositories, "GATEWAY_JOURNAL_LIMIT", 5)
+    store = ProjectStore(tmp_path / "data")
+    try:
+        for index in range(8):
+            store.gateway_journal.add("c", f"t{index}", "allow", "ok", 1)
+        tools = [entry["tool"] for entry in store.gateway_journal.list()]
+        assert tools == ["t7", "t6", "t5", "t4", "t3"]
+    finally:
+        store.close()

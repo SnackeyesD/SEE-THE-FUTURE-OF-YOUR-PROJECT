@@ -50,6 +50,9 @@ SANDBOX_STATUSES = ("succeeded", "failed", "timeout", "cancelled", "rejected")
 BENCHMARK_STATUSES = ("active", "invalid", "removed")
 BENCHMARK_EVENT_ACTIONS = ("installed", "replaced", "rejected", "removed")
 RUN_QUALITIES = ("draft", "final")
+AGENT_BRANCH_PREFIX = "agent/"
+GATEWAY_DECISIONS = ("allow", "ask", "deny")
+GATEWAY_JOURNAL_LIMIT = 1_000
 RUN_STATUSES = ("complete", "failed", "cancelled")
 CODE_HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -440,6 +443,24 @@ class ScenarioRepository:
     def get(self, scenario_id: str) -> ScenarioRecord | None:
         row = self.conn.execute(
             "SELECT * FROM scenarios WHERE id = ?", (scenario_id,)
+        ).fetchone()
+        return ScenarioRecord.from_row(row) if row is not None else None
+
+    def default(self, project_id: str) -> ScenarioRecord | None:
+        """Branche ouverte par défaut : la plus récente non proposée par un agent.
+
+        Une branche ``agent/…`` (ADR 0023) ne devient jamais la branche par
+        défaut ; elle ne l'est que si le projet n'en a pas d'autre.
+        """
+
+        row = self.conn.execute(
+            """
+            SELECT * FROM scenarios WHERE project_id = ? AND archived_at IS NULL
+            ORDER BY CASE WHEN substr(branch_label, 1, ?) = ? THEN 1 ELSE 0 END,
+                     created_at DESC, id DESC
+            LIMIT 1
+            """,
+            (project_id, len(AGENT_BRANCH_PREFIX), AGENT_BRANCH_PREFIX),
         ).fetchone()
         return ScenarioRecord.from_row(row) if row is not None else None
 
@@ -1567,3 +1588,90 @@ class SandboxAuditRepository:
                 "SELECT COUNT(*) FROM sandbox_audit WHERE project_id = ?", (project_id,)
             ).fetchone()[0]
         )
+
+
+class GatewayPermissionRepository:
+    """Règles « toujours autoriser » ou « refuser » par client et outil (ADR 0023)."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.conn = conn
+
+    def get(self, client: str, tool: str) -> str | None:
+        row = self.conn.execute(
+            "SELECT decision FROM gateway_permissions WHERE client = ? AND tool = ?",
+            (client, tool),
+        ).fetchone()
+        return str(row["decision"]) if row is not None else None
+
+    def set(self, client: str, tool: str, decision: str) -> dict[str, Any]:
+        if decision not in GATEWAY_DECISIONS:
+            raise StorageValidationError(f"décision invalide: {decision}")
+        client = ensure_text(client, "client")[:80]
+        tool = ensure_text(tool, "tool")[:80]
+        now = utc_now()
+        with _write(self.conn):
+            self.conn.execute(
+                """
+                INSERT INTO gateway_permissions (client, tool, decision, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(client, tool) DO UPDATE SET
+                    decision = excluded.decision, updated_at = excluded.updated_at
+                """,
+                (client, tool, decision, now),
+            )
+        return {"client": client, "tool": tool, "decision": decision, "updatedAt": now}
+
+    def delete(self, client: str, tool: str) -> bool:
+        with _write(self.conn):
+            cursor = self.conn.execute(
+                "DELETE FROM gateway_permissions WHERE client = ? AND tool = ?", (client, tool)
+            )
+        return cursor.rowcount > 0
+
+    def list(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM gateway_permissions ORDER BY client, tool"
+        ).fetchall()
+        return [
+            {"client": row["client"], "tool": row["tool"], "decision": row["decision"],
+             "updatedAt": row["updated_at"]}
+            for row in rows
+        ]
+
+
+class GatewayJournalRepository:
+    """Journal des appels d'agents : jamais d'arguments ni de résultats."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.conn = conn
+
+    def add(self, client: str, tool: str, decision: str, outcome: str,
+            duration_ms: int, *, at: str | None = None) -> None:
+        with _write(self.conn):
+            self.conn.execute(
+                """
+                INSERT INTO gateway_journal (at, client, tool, decision, outcome, duration_ms)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (at or utc_now(), client[:80], tool[:80], decision[:20], outcome[:40],
+                 max(0, int(duration_ms))),
+            )
+            self.conn.execute(
+                """
+                DELETE FROM gateway_journal WHERE id <= (
+                    SELECT id FROM gateway_journal ORDER BY id DESC LIMIT 1 OFFSET ?
+                )
+                """,
+                (GATEWAY_JOURNAL_LIMIT,),
+            )
+
+    def list(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM gateway_journal ORDER BY id DESC LIMIT ?", (max(1, limit),)
+        ).fetchall()
+        return [
+            {"at": row["at"], "client": row["client"], "tool": row["tool"],
+             "decision": row["decision"], "outcome": row["outcome"],
+             "durationMs": row["duration_ms"]}
+            for row in rows
+        ]
