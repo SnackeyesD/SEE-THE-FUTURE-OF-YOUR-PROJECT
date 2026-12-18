@@ -56,6 +56,22 @@ const ROLE_LABELS: Record<RoleName, string> = {
   coder: "Codeur",
 };
 
+// Une ligne d'attente par étape : le texte doit dire ce que l'agent fait
+// maintenant, pas la même phrase à chaque tour (#10).
+const THINKING_LABELS: Record<string, string> = {
+  idea: "L'agent lit votre idée et prépare la première question…",
+  interviewing: "L'intervieweur prépare la question suivante…",
+  brief_draft: "L'agent met à jour le brief avec vos réponses…",
+  brief_validated: "L'agent relit le brief validé avant de continuer…",
+  hypotheses_set: "L'agent prépare les hypothèses de simulation…",
+  simulating: "La simulation tourne, les résultats arrivent…",
+  results_ready: "L'agent prépare la lecture des résultats…",
+  narrating: "L'agent rédige la narration des résultats…",
+  done: "L'agent termine le parcours…",
+};
+
+const THINKING_FALLBACK = "Il réfléchit…";
+
 const TOOL_LABELS: Record<string, string> = {
   update_brief: "Mise à jour du brief",
   set_hypotheses: "Enregistrement des hypothèses",
@@ -291,7 +307,7 @@ export function InterviewScreen({
               <span className="chat-message__role">
                 {ROLE_LABELS[session?.role ?? "interviewer"]}
               </span>
-              <p>{stream.text || "Il réfléchit…"}</p>
+              <p>{stream.text || THINKING_LABELS[session?.state ?? ""] || THINKING_FALLBACK}</p>
               {stream.tool ? (
                 <span className="ui-muted">{toolLabel(stream.tool)}…</span>
               ) : null}
@@ -309,11 +325,14 @@ export function InterviewScreen({
 
         {pending.length > 0 ? (
           <div className="permission-stack">
-            {pending.map((permission) => (
+            {pending.map((permission, index) => (
               <div className="permission-card" key={permission.callId}>
                 <div>
                   <strong>Permission requise : {toolLabel(permission.tool)}</strong>
                   <p>{permission.reason}</p>
+                  <span className="ui-muted">
+                    Demande {index + 1} sur {pending.length}
+                  </span>
                 </div>
                 <div className="ui-actions">
                   <Button

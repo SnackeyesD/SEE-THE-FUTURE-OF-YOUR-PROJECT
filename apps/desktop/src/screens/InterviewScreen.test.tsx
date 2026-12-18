@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { AgentDelta } from "@see/protocol";
+import type { AgentDelta, AgentSession } from "@see/protocol";
 
 const ipc = vi.hoisted(() => {
   const handlers = new Map<string, (delta: AgentDelta) => void>();
@@ -187,6 +187,42 @@ describe("InterviewScreen", () => {
       />,
     );
     expect(screen.getByText("Permission requise : Simulation")).toBeInTheDocument();
+    expect(screen.getByText("Demande 1 sur 1")).toBeInTheDocument();
     expect(screen.queryByText(/call_8f2c91/)).not.toBeInTheDocument();
+  });
+
+  it("nomme l'étape en attente au lieu d'une phrase statique", () => {
+    const sessionFor = (state: AgentSession["state"]): AgentSession => ({
+      id: "session-1",
+      projectId: project.id,
+      state,
+      role: "interviewer",
+      thread: [],
+      createdAt: null,
+      updatedAt: null,
+    });
+    const screenFor = (state: AgentSession["state"]) => (
+      <InterviewScreen
+        project={project}
+        session={sessionFor(state)}
+        pending={[]}
+        roles={["interviewer"]}
+        busy
+        error=""
+        onSend={vi.fn().mockResolvedValue(true)}
+        onResume={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+    const { unmount } = render(screenFor("interviewing"));
+    const interviewing = document.querySelector(".chat-message--thinking p")?.textContent ?? "";
+    unmount();
+
+    render(screenFor("brief_draft"));
+    const brief = document.querySelector(".chat-message--thinking p")?.textContent ?? "";
+
+    expect(interviewing).toContain("question");
+    expect(brief).toContain("brief");
+    expect(interviewing).not.toBe(brief);
   });
 });
