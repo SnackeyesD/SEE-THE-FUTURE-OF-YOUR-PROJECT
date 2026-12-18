@@ -49,7 +49,8 @@ def _parse(model: type[M], arguments: dict[str, Any]) -> M:
     except ValidationError as error:
         fields = sorted({".".join(str(part) for part in item["loc"]) or "arguments"
                          for item in error.errors(include_url=False)})
-        raise ToolError(f"arguments invalides : {', '.join(fields)}") from error
+        raise ToolError(f"arguments invalides : {', '.join(fields)}",
+                        outcome="arguments invalides") from error
 
 
 def _page(cursor: str | None, limit: int | None) -> tuple[int, int]:
@@ -361,7 +362,8 @@ def lookup_benchmark(arguments: dict[str, Any], _context: OptionalContext = None
 
 def list_templates(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     if arguments:
-        raise ToolError(f"arguments invalides : {', '.join(sorted(arguments))}")
+        raise ToolError(f"arguments invalides : {', '.join(sorted(arguments))}",
+                        outcome="arguments invalides")
     listing = template_service.get_service().list()
     return {"templates": listing["templates"]}
 

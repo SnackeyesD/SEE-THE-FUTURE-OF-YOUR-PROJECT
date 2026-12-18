@@ -1,8 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("mcp") {
-        std::process::exit(app_lib::run_mcp_bridge());
+    let args: Vec<String> = std::env::args().collect();
+    let invoked_as_see = std::path::Path::new(&args[0])
+        .file_stem()
+        .is_some_and(|stem| stem == "see");
+    if invoked_as_see {
+        std::process::exit(app_lib::run_cli(&args[1..]));
     }
-    app_lib::run();
+    match args.get(1).map(String::as_str) {
+        Some("mcp") => std::process::exit(app_lib::run_mcp_bridge()),
+        Some("cli") => std::process::exit(app_lib::run_cli(&args[2..])),
+        _ => app_lib::run(),
+    }
 }

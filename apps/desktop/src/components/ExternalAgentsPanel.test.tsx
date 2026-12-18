@@ -21,6 +21,9 @@ const ipc = vi.hoisted(() => ({
   resetGatewayPermissions: vi.fn(),
   listGatewayJournal: vi.fn(),
   clearGatewayJournal: vi.fn(),
+  getCliStatus: vi.fn(() => Promise.reject(new Error("hors app"))),
+  installCli: vi.fn(),
+  uninstallCli: vi.fn(),
 }));
 vi.mock("../lib/ipc", () => ipc);
 

@@ -27,31 +27,31 @@ passerelle par le même pont.
 
 ## 3. Livrables
 
-- [ ] `see projects list`, `see project show`, `see runs list`, `see results`,
+- [x] `see projects list`, `see project show`, `see runs list`, `see results`,
       `see provenance`, `see simulate`, `see compare`, `see goal-seek`,
       `see propose hypotheses` (selon les phases livrées).
-- [ ] `--json` par défaut quand stdout n'est pas un terminal.
-- [ ] `skills/see-the-future/SKILL.md` livré avec l'app et copiable depuis les
+- [x] `--json` par défaut quand stdout n'est pas un terminal.
+- [x] `skills/see-the-future/SKILL.md` livré avec l'app et copiable depuis les
       réglages.
-- [ ] Tests Rust.
+- [x] Tests Rust.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Commandes
 
-- [ ] Une commande par outil du catalogue ; mêmes noms d'arguments.
-- [ ] Codes de sortie : `0` succès, `2` usage, `3` app fermée ou passerelle
+- [x] Une commande par outil du catalogue ; mêmes noms d'arguments.
+- [x] Codes de sortie : `0` succès, `2` usage, `3` app fermée ou passerelle
       désactivée, `4` refusé, `5` erreur du moteur.
-- [ ] Messages d'erreur sur stderr, en français, avec l'action à faire.
+- [x] Messages d'erreur sur stderr, en français, avec l'action à faire.
 
 ### Lot B — Installation
 
-- [ ] Lien `see` proposé dans les réglages (macOS/Linux : `~/.local/bin` ;
+- [x] Lien `see` proposé dans les réglages (macOS/Linux : `~/.local/bin` ;
       Windows : ajout au `PATH` utilisateur), jamais d'élévation de droits.
 
 ### Lot C — Skill
 
-- [ ] `SKILL.md` au format ouvert Agent Skills : description courte, quand
+- [x] `SKILL.md` au format ouvert Agent Skills : description courte, quand
       l'utiliser, commandes clés, règles (« ne jamais calculer soi-même un
       chiffre de simulation ; citer la graine et la fourchette »).
 - [ ] Vérifier la lecture par Claude Code, Codex et Gemini CLI.
@@ -60,8 +60,8 @@ passerelle par le même pont.
 
 - [ ] Codex, avec le Skill, répond à « compare mes deux derniers runs du projet
       X » en utilisant `see compare`.
-- [ ] Sortie JSON identique au `structuredContent` de l'outil MCP.
-- [ ] App fermée : code `3` et message d'aide.
+- [x] Sortie JSON identique au `structuredContent` de l'outil MCP.
+- [x] App fermée : code `3` et message d'aide.
 
 ## 6. Tests
 
@@ -81,5 +81,5 @@ passerelle par le même pont.
 
 ## 8. Definition of Done
 
-- [ ] Tests verts ; test de parité CLI/MCP.
+- [x] Tests verts ; test de parité CLI/MCP.
 - [ ] `SKILL.md` relu et testé avec trois agents.

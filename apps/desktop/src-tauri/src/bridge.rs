@@ -19,7 +19,7 @@ désactivés. Ouvrez l'application et activez Réglages → Agents externes, pui
 pub const REFUSED: &str = "See The Future a refusé la connexion : l'accès a été révoqué. \
 Relancez le serveur MCP depuis votre agent.";
 
-enum ConnectError {
+pub(crate) enum ConnectError {
     Unavailable,
     Refused,
 }
@@ -56,7 +56,7 @@ fn write_stdout(value: &Value) -> io::Result<()> {
     stdout.flush()
 }
 
-fn connect(client: &str) -> Result<BufReader<Stream>, ConnectError> {
+pub(crate) fn connect(client: &str) -> Result<BufReader<Stream>, ConnectError> {
     let token = keychain::get_secret(gateway::TOKEN_REFERENCE)
         .ok()
         .flatten()
@@ -64,6 +64,15 @@ fn connect(client: &str) -> Result<BufReader<Stream>, ConnectError> {
         .ok_or(ConnectError::Unavailable)?;
     let data_dir = gateway::data_dir().ok_or(ConnectError::Unavailable)?;
     let name = gateway::socket_name(&data_dir).map_err(|_| ConnectError::Unavailable)?;
+    connect_with(name, &token, client)
+}
+
+/// Se connecte à une passerelle précise : sert aussi aux tests.
+pub(crate) fn connect_with(
+    name: interprocess::local_socket::Name<'_>,
+    token: &str,
+    client: &str,
+) -> Result<BufReader<Stream>, ConnectError> {
     let mut stream = Stream::connect(name).map_err(|_| ConnectError::Unavailable)?;
 
     let mut handshake = serde_json::to_vec(&json!({ "token": token, "client": client }))

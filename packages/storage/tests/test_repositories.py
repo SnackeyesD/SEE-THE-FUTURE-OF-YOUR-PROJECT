@@ -232,6 +232,10 @@ def test_agent_branch_never_becomes_the_default(tmp_path) -> None:
         user = store.scenarios.add(project_id, "Variante", "retail_depot", {"name": "V"},
                                    parent_id=base.id, branch_label="Prix -10 %")
         assert store.scenarios.default(project_id).id == user.id
+        store.db.conn.execute("UPDATE scenarios SET created_at = ? WHERE project_id = ?",
+                              ("2026-01-01T00:00:00+00:00", project_id))
+        assert store.scenarios.default(project_id).id == user.id, "même horodatage"
+        assert store.scenarios.list(project_id)[0].id == user.id
     finally:
         store.close()
 

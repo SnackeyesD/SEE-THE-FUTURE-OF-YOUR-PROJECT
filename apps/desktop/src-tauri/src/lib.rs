@@ -1,5 +1,6 @@
 mod applog;
 mod bridge;
+mod cli;
 mod gateway;
 mod keychain;
 mod sidecar;
@@ -642,6 +643,10 @@ pub fn run_mcp_bridge() -> i32 {
     bridge::run_mcp()
 }
 
+pub fn run_cli(args: &[String]) -> i32 {
+    cli::run(args)
+}
+
 /// Relais des messages MCP authentifiés vers la passerelle du sidecar.
 const CONNECTIONS_EVENT: &str = "gateway:connections";
 
@@ -758,6 +763,42 @@ fn gateway_status_value(app: &tauri::AppHandle) -> Result<Value, IpcError> {
         object.insert("command".into(), json!(command));
     }
     Ok(status)
+}
+
+fn cli_result(result: Result<Value, String>) -> Result<Value, IpcError> {
+    result.map_err(|message| IpcError::shell("cli_install", message))
+}
+
+#[tauri::command]
+async fn cli_status() -> Result<Value, IpcError> {
+    off_main_thread(|| {
+        cli_result(cli::install::paths().map(|(link, exe)| {
+            let mut status = cli::install::status_at(&link, &exe);
+            status["skill"] = json!(cli::SKILL);
+            status
+        }))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cli_install() -> Result<Value, IpcError> {
+    off_main_thread(|| {
+        cli_result(
+            cli::install::paths().and_then(|(link, exe)| cli::install::install_at(&link, &exe)),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cli_uninstall() -> Result<Value, IpcError> {
+    off_main_thread(|| {
+        cli_result(
+            cli::install::paths().and_then(|(link, exe)| cli::install::uninstall_at(&link, &exe)),
+        )
+    })
+    .await
 }
 
 #[tauri::command]
@@ -897,6 +938,9 @@ pub fn run() {
             ui_log,
             app_log_tail,
             gateway_status,
+            cli_status,
+            cli_install,
+            cli_uninstall,
             gateway_set_enabled,
             gateway_revoke,
             gateway_approval_respond,
@@ -1042,6 +1086,56 @@ mod tests {
             result["result"]["structuredContent"]["run"]["persisted"],
             json!(false)
         );
+
+        let mut line = serde_json::to_vec(&json!({
+            "jsonrpc": "2.0", "id": 4, "method": "tools/call",
+            "params": { "name": "list_projects", "arguments": {} }
+        }))
+        .unwrap();
+        line.push(b'\n');
+        writer.write_all(&line).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        let mcp_projects: Value = serde_json::from_str(&reply).unwrap();
+        let run_cli = |line: &str| -> (i32, String, String) {
+            let connection = bridge::connect_with(name.borrow(), "jeton", "see-cli")
+                .unwrap_or_else(|_| panic!("connexion de la CLI"));
+            let mut session = cli::Session::new(cli::Duplex(connection));
+            let args: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+            let invocation = cli::parse(&args, false).expect("ligne de commande");
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = cli::execute(&mut session, &invocation, &mut out, &mut err, false);
+            (
+                code,
+                String::from_utf8(out).unwrap(),
+                String::from_utf8(err).unwrap(),
+            )
+        };
+        let (code, out, _) = run_cli("projects list");
+        assert_eq!(code, cli::EXIT_OK);
+        assert_eq!(
+            serde_json::from_str::<Value>(&out).unwrap(),
+            mcp_projects["result"]["structuredContent"],
+            "parité CLI / MCP"
+        );
+        let (code, out, _) = run_cli(&format!("project show {project_id} --json"));
+        assert_eq!(code, cli::EXIT_OK);
+        assert_eq!(
+            serde_json::from_str::<Value>(&out).unwrap()["project"]["projectId"],
+            json!(project_id)
+        );
+        let (code, _, err) = run_cli(&format!("runs list {project_id} --bogus 1"));
+        assert_eq!(code, cli::EXIT_USAGE);
+        assert!(err.contains("option inconnue"));
+        handle
+            .request(
+                "gateway.permission.set",
+                json!({ "client": "*", "tool": "list_templates", "decision": "deny" }),
+            )
+            .expect("règle");
+        let (code, _, err) = run_cli("templates list");
+        assert_eq!(code, cli::EXIT_REFUSED);
+        assert!(!err.is_empty());
         manager.shutdown();
     }
 

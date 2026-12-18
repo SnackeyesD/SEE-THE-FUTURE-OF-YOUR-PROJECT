@@ -234,3 +234,19 @@ def test_rpc_gateway_disconnect_and_notifications(process: SidecarProcess) -> No
     )
     assert reply["result"] == {"reply": None}
     assert process.call("gateway.disconnect", {}, request_id=4)["error"]["code"] == INVALID_PARAMS
+
+
+def test_tool_errors_carry_a_stable_code() -> None:
+    def fail(_arguments: dict[str, Any], _context: CallContext) -> dict[str, Any]:
+        raise ToolError("arguments invalides : x", outcome="arguments invalides")
+
+    server = McpServer(tools=(
+        Tool(name="bad", title="B", description="B", input_schema={"type": "object"},
+             handler=fail),
+        _echo_tool(),
+    ), permission_for=lambda tool, _client: "deny" if tool == "echo" else None)
+    invalid = server.handle(_request("tools/call", {"name": "bad", "arguments": {}}))["result"]
+    denied = server.handle(_request("tools/call", {"name": "echo", "arguments": {}}))["result"]
+    assert invalid["structuredContent"]["error"]["code"] == "invalid_arguments"
+    assert denied["structuredContent"]["error"]["code"] == "denied"
+    assert invalid["isError"] and denied["isError"]
