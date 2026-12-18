@@ -31,6 +31,10 @@ et le versionnage sémantique.
   (Autoriser, Demander, Refuser) avec « Rétablir », journal des 100 derniers
   appels filtrable par agent et effaçable, configuration Codex, révocation
   confirmée, et indicateur « Un agent consulte vos projets » dans l'en-tête.
+- Commande `see` (alias de `see-the-future cli`) : une commande par outil de
+  la passerelle, sortie JSON identique à MCP hors terminal, codes de sortie
+  (2 usage, 3 application fermée, 4 refusé, 5 moteur), installation sans
+  droits administrateur depuis les réglages et Skill `see-the-future`.
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit

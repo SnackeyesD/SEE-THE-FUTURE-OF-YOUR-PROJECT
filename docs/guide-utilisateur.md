@@ -112,6 +112,15 @@ leur contenu) et coupe tous les agents d'un clic avec **Révoquer l'accès**.
 Un agent envoie ce qu'il lit à **son** fournisseur d'IA, hors du contrôle de
 l'application.
 
+**Commande `see` (agents avec terminal).** Une fois les agents activés,
+**Installer la commande see** crée un lien dans `~/.local/bin` (macOS, Linux)
+ou `%LOCALAPPDATA%\SeeTheFuture\bin` (Windows), sans droits administrateur ;
+ajoutez ce dossier au `PATH` si l'écran le demande. `see help` liste les
+commandes (`see projects list`, `see results <projet>`, `see compare …`). Le
+Skill affiché en dessous se copie dans le dossier de Skills de votre agent pour
+qu'il sache quand et comment s'en servir. Mêmes outils, mêmes permissions et
+même journal que le serveur MCP.
+
 ## 7. Données, diagnostic et support
 
 - Les projets, runs et versions restent sur votre machine.
