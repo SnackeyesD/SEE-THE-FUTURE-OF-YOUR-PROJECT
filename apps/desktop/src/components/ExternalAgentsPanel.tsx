@@ -1,12 +1,16 @@
 import { Badge, Button, Card, CardHeader, InlineAlert } from "@see/ui";
 import { useCallback, useEffect, useState } from "react";
+import type { GatewayPermissionEntry } from "@see/protocol";
 import {
   getGatewayStatus,
   ipcAvailable,
+  listGatewayPermissions,
   revokeGatewayAccess,
+  revokeGatewayPermission,
   setGatewayEnabled,
   type GatewayPanelStatus,
 } from "../lib/ipc";
+import { gatewayToolLabel } from "./gateway/ApprovalCenter";
 import type { LogLevel } from "../lib/logs";
 
 interface Props {
@@ -43,11 +47,13 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
   const [status, setStatus] = useState<GatewayPanelStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [permissions, setPermissions] = useState<GatewayPermissionEntry[]>([]);
 
   const load = useCallback(async () => {
     if (!ipcAvailable) return;
     try {
       setStatus(await getGatewayStatus());
+      setPermissions((await listGatewayPermissions()).permissions);
       setError("");
     } catch (reason) {
       setError(String(reason));
@@ -73,6 +79,19 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
   };
 
   const enabled = status?.enabled ?? false;
+
+  const revokeRule = async (entry: GatewayPermissionEntry) => {
+    setBusy(true);
+    try {
+      await revokeGatewayPermission({ client: entry.client, tool: entry.tool });
+      setPermissions((await listGatewayPermissions()).permissions);
+      onLog("success", `Autorisation retirée : ${gatewayToolLabel(entry.tool)} (${entry.client}).`);
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Card>
@@ -126,6 +145,29 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
           </Button>
         ) : null}
       </div>
+
+      {permissions.length > 0 ? (
+        <div>
+          <p>Toujours autorisé sans validation :</p>
+          <ul className="external-agents__rules" aria-label="Outils toujours autorisés">
+            {permissions.map((entry) => (
+              <li key={`${entry.client}:${entry.tool}`}>
+                <span>
+                  {gatewayToolLabel(entry.tool)} · {entry.client}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() => void revokeRule(entry)}
+                  disabled={disabled || busy}
+                >
+                  Retirer
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {enabled && status?.command ? (
         <div>

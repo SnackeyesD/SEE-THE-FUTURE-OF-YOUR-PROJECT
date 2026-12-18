@@ -39,6 +39,7 @@ function useTheme() {
   return [theme, setTheme] as const;
 }
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ApprovalCenter } from "./components/gateway/ApprovalCenter";
 import {
   SandboxReviewPanel,
   type SandboxProposal,
@@ -297,6 +298,17 @@ export function App() {
     setTemplates(result.templates);
     return result.templates;
   }, []);
+
+  const handleProposalApplied = useCallback(
+    (projectId: string | null) => {
+      void loadProjects().catch(() => undefined);
+      if (projectId && projectId === activeProject?.id) {
+        void refreshWorkspace(projectId).catch(() => undefined);
+      }
+      pushLog("success", "Proposition d'un agent acceptée.");
+    },
+    [activeProject?.id, loadProjects, pushLog, refreshWorkspace],
+  );
 
   const bootstrap = useCallback(async () => {
     if (!ipcAvailable) {
@@ -888,6 +900,8 @@ export function App() {
           </button>
         ))}
       </nav>
+
+      {ipcAvailable ? <ApprovalCenter onApplied={handleProposalApplied} /> : null}
 
       {activeProject?.metadata?.templateId === DEMO_TEMPLATE_ID ? (
         <GuidedTour

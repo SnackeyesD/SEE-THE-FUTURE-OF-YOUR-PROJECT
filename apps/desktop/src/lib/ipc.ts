@@ -2,6 +2,14 @@ import type {
   AgentCancelParams,
   AgentCancelResult,
   AgentDelta,
+  GatewayApprovalClosedParams,
+  GatewayApprovalPendingResult,
+  GatewayApprovalRequestParams,
+  GatewayApprovalRespondParams,
+  GatewayApprovalRespondResult,
+  GatewayPermissionListResult,
+  GatewayPermissionRevokeParams,
+  GatewayPermissionRevokeResult,
   GatewayStatusResult,
   AgentPermissionDeleteParams,
   AgentPermissionDeleteResult,
@@ -171,6 +179,51 @@ export function setGatewayEnabled(enabled: boolean): Promise<GatewayPanelStatus>
 
 export function revokeGatewayAccess(): Promise<GatewayPanelStatus> {
   return invoke<GatewayPanelStatus>("gateway_revoke");
+}
+
+/** Notification de validation d'une proposition d'agent externe (ADR 0023). */
+export type GatewayApprovalEvent =
+  | { method: "gateway.approval.request"; params: GatewayApprovalRequestParams }
+  | { method: "gateway.approval.closed"; params: GatewayApprovalClosedParams };
+
+export function onGatewayApproval(
+  handler: (event: GatewayApprovalEvent) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<GatewayApprovalEvent>("gateway:approval", (event) => handler(event.payload));
+}
+
+export function respondToApproval(
+  params: GatewayApprovalRespondParams,
+): Promise<GatewayApprovalRespondResult> {
+  return invoke<GatewayApprovalRespondResult>("gateway_approval_respond", { params });
+}
+
+export function listPendingApprovals(): Promise<GatewayApprovalPendingResult> {
+  if (!ipcAvailable) return Promise.resolve({ requests: [] });
+  return invoke<GatewayApprovalPendingResult>("gateway_approval_pending");
+}
+
+export function listGatewayPermissions(): Promise<GatewayPermissionListResult> {
+  if (!ipcAvailable) return Promise.resolve({ permissions: [] });
+  return invoke<GatewayPermissionListResult>("gateway_permission_list");
+}
+
+export function revokeGatewayPermission(
+  params: GatewayPermissionRevokeParams,
+): Promise<GatewayPermissionRevokeResult> {
+  return invoke<GatewayPermissionRevokeResult>("gateway_permission_revoke", { params });
+}
+
+/** Attire l'attention quand l'application est en arrière-plan (barre des tâches, Dock). */
+export async function requestAttention(): Promise<void> {
+  if (!ipcAvailable || (typeof document !== "undefined" && document.hasFocus())) return;
+  try {
+    const { getCurrentWindow, UserAttentionType } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().requestUserAttention(UserAttentionType.Informational);
+  } catch {
+    // Facultatif : la fenêtre de validation reste affichée dans l'application.
+  }
 }
 
 export function getSidecarStatus(): Promise<SidecarStatus> {
