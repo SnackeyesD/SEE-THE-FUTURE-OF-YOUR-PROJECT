@@ -263,7 +263,8 @@ def propose_hypotheses(arguments: dict[str, Any], context: CallContext) -> dict[
 def propose_events(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
     params = _parse(GatewayToolProposeEventsInput, arguments)
     if not params.add and not params.remove:
-        raise ToolError("arguments invalides : add ou remove requis")
+        raise ToolError("arguments invalides : add ou remove requis",
+                        outcome="arguments invalides")
 
     def change(scenario: dict[str, Any]) -> dict[str, Any]:
         events = {event["id"]: event for event in scenario.get("events") or []}

@@ -310,12 +310,13 @@ class McpServer:
                 if decision == "ask"
                 else "cet outil est désactivé dans Réglages → Agents externes"
             )
-            return _result(request_id, _tool_error(reason))
+            return _result(request_id, _tool_error(reason, "denied"))
 
         if not self._allow_rate(client):
             self._record(client, tool.name, decision, "limite d'appels", started)
             return _result(request_id, _tool_error(
-                f"limite de {RATE_LIMIT_CALLS} appels par minute atteinte ; réessayez plus tard"
+                f"limite de {RATE_LIMIT_CALLS} appels par minute atteinte ; réessayez plus tard",
+                "rate_limited",
             ))
 
         meta = params.get("_meta")
@@ -339,10 +340,12 @@ class McpServer:
             return None
         except ToolError as error:
             self._record(client, tool.name, decision, error.outcome, started)
-            return _result(request_id, _tool_error(str(clean_output(str(error)))))
+            return _result(request_id, _tool_error(str(clean_output(str(error))),
+                                                   _ERROR_CODES.get(error.outcome, "tool_error")))
         except Exception:
             self._record(client, tool.name, decision, "erreur interne", started)
-            return _result(request_id, _tool_error("erreur interne de See The Future"))
+            return _result(request_id, _tool_error("erreur interne de See The Future",
+                                                   "internal"))
         finally:
             with self._state_lock:
                 self._inflight.pop(key, None)
@@ -351,7 +354,7 @@ class McpServer:
         if len(text.encode("utf-8")) > MAX_RESPONSE_BYTES:
             self._record(client, tool.name, decision, "trop volumineux", started)
             return _result(request_id, _tool_error(
-                "réponse trop volumineuse : réduisez limit ou utilisez cursor"
+                "réponse trop volumineuse : réduisez limit ou utilisez cursor", "too_large"
             ))
         notice = cleaned.get("notice")
         if isinstance(notice, str):
@@ -420,8 +423,22 @@ def _summary(structured: dict[str, Any]) -> str:
     return json.dumps(structured, ensure_ascii=False, separators=(",", ":"))
 
 
-def _tool_error(message: str) -> dict[str, Any]:
-    return {"content": [{"type": "text", "text": message}], "isError": True}
+_ERROR_CODES = {
+    "refusé": "refused",
+    "délai dépassé": "refused",
+    "arguments invalides": "invalid_arguments",
+    "échec": "failed",
+}
+
+
+def _tool_error(message: str, code: str = "tool_error") -> dict[str, Any]:
+    """Résultat d'erreur : texte pour l'agent, code stable pour la CLI."""
+
+    return {
+        "content": [{"type": "text", "text": message}],
+        "structuredContent": {"error": {"code": code, "message": message}},
+        "isError": True,
+    }
 
 
 def _result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
