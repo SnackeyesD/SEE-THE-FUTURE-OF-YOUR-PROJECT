@@ -458,7 +458,7 @@ class ScenarioRepository:
             """
             SELECT * FROM scenarios WHERE project_id = ? AND archived_at IS NULL
             ORDER BY CASE WHEN substr(branch_label, 1, ?) = ? THEN 1 ELSE 0 END,
-                     created_at DESC, id DESC
+                     created_at DESC, rowid DESC
             LIMIT 1
             """,
             (project_id, len(AGENT_BRANCH_PREFIX), AGENT_BRANCH_PREFIX),
@@ -477,7 +477,7 @@ class ScenarioRepository:
         rows = self.conn.execute(
             f"""
             SELECT * FROM scenarios WHERE project_id = ? {archive_filter}
-            ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?
+            ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?
             """,
             (project_id, max(1, limit), max(0, offset)),
         ).fetchall()

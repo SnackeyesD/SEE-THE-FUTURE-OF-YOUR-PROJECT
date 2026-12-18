@@ -1102,7 +1102,8 @@ mod tests {
 
     #[test]
     fn skill_is_bundled() {
-        assert!(SKILL.starts_with("---\nname: see-the-future"));
+        let skill = SKILL.replace("\r\n", "\n");
+        assert!(skill.starts_with("---\nname: see-the-future"));
         assert!(SKILL.contains("see compare"));
     }
 
