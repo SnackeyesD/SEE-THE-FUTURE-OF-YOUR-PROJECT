@@ -51,6 +51,26 @@
 - [ ] Si l'updater automatique n'est pas prêt, la procédure manuelle est
       affichée dans l'application et documentée.
 
+## 4 bis. Agents externes (V4)
+
+- [x] Tests de sécurité verts en CI sur Linux, Windows et macOS : socket
+      réservée à l'utilisateur, jeton jamais journalisé, aucun port TCP (Linux),
+      projet piégé, refus et délai sans écriture, messages malformés.
+      *[`securite.md`](../V3/09-durcissement-distribution/securite.md).*
+- [ ] Scan des ports (`ss -ltnp`, `netstat -ano`, `lsof -iTCP -sTCP:LISTEN`)
+      application ouverte et passerelle activée, sur les trois OS.
+- [ ] Parcours consignés dans
+      [`compatibilite.md`](../V3/09-durcissement-distribution/compatibilite.md)
+      pour Claude Code, Claude Desktop, Codex CLI et Gemini CLI (connexion,
+      lecture, simulation, proposition, annulation), Cursor et Copilot
+      (connexion, lecture).
+- [ ] Inspector MCP : conformité de la révision visée.
+- [ ] Paquet `.mcpb` installé et projets lus dans Claude Desktop (macOS et
+      Windows), sans aide.
+- [ ] Commande `see` et Skill essayés avec trois agents.
+- [ ] Vue MCP Apps affichée dans deux clients, chiffres identiques au cockpit.
+- [x] Politique de confidentialité : section « Agents IA externes ».
+
 ## 5. Parcours utilisateur
 
 - [ ] Un inconnu installe, importe le projet d'exemple, lance un run final,

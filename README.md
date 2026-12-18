@@ -110,7 +110,9 @@ et `cargo test` dans `apps/desktop/src-tauri`.
    L'écran donne aussi la configuration Codex (`config.toml`) et la
    configuration JSON (Claude Desktop, Gemini CLI, Cursor). Ces lignes ne
    contiennent aucun secret.
-3. Pour les agents qui ont un terminal, **Installer la commande see** crée un
+3. Sur macOS et Windows, **Installer dans Claude Desktop** crée un paquet
+   `.mcpb` local (sans secret) et l'ouvre dans Claude Desktop.
+4. Pour les agents qui ont un terminal, **Installer la commande see** crée un
    lien sans droits administrateur. Exemples :
    `see projects list`, `see results <projet>`, `see compare <projet> <runA> <runB>`.
    Le Skill [`skills/see-the-future/SKILL.md`](skills/see-the-future/SKILL.md)

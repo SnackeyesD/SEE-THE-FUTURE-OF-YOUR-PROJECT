@@ -36,7 +36,7 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 | 06 — Réglages, journal & UX | **terminée** (2026-12-18), test d'utilisabilité à faire | [`IMPLEMENTATION.md`](06-reglages-journal/IMPLEMENTATION.md), permissions par outil, journal, indicateur d'activité, guide |
 | 07 — CLI & Skill | **terminée** (2026-12-18), essais avec trois agents à faire | [`IMPLEMENTATION.md`](07-cli-et-skill/IMPLEMENTATION.md), commande `see`, Skill, installation depuis les réglages |
 | 08 — MCP Apps | **terminée** (2026-12-18), captures dans deux clients à faire | [`IMPLEMENTATION.md`](08-mcp-apps/IMPLEMENTATION.md), vue « résultats d'un run » (éventail et KPI) |
-| 09 — Durcissement & distribution | à faire | [`09-durcissement-distribution/README.md`](09-durcissement-distribution/README.md) |
+| 09 — Durcissement & distribution | **livrée** (2026-12-18), jalon D à valider (parcours clients, `.mcpb` réel) | [`IMPLEMENTATION.md`](09-durcissement-distribution/IMPLEMENTATION.md), [`securite.md`](09-durcissement-distribution/securite.md), [`compatibilite.md`](09-durcissement-distribution/compatibilite.md) |
 
 ## Règle d'or
 

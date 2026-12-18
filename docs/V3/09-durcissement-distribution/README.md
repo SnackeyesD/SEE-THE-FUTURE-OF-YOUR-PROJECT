@@ -28,25 +28,25 @@ release.
 
 ## 3. Livrables
 
-- [ ] `securite.md` : modèle de menace rejoué, résultats des tests.
-- [ ] `compatibilite.md` : parcours par client et version.
-- [ ] Paquet `.mcpb` construit en CI et bouton « Installer dans Claude
+- [x] `securite.md` : modèle de menace rejoué, résultats des tests.
+- [x] `compatibilite.md` : parcours par client et version.
+- [x] Paquet `.mcpb` construit en CI et bouton « Installer dans Claude
       Desktop ».
-- [ ] Guide utilisateur, politique de confidentialité, `CHANGELOG.md`,
+- [x] Guide utilisateur, politique de confidentialité, `CHANGELOG.md`,
       `CLAUDE.md` (règles V4) à jour.
-- [ ] Section « Agents externes » ajoutée à `docs/release/checklist.md`.
+- [x] Section « Agents externes » ajoutée à `docs/release/checklist.md`.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Sécurité
 
 - [ ] Aucun port TCP ouvert (vérification `ss`/`netstat` sur les trois OS).
-- [ ] Socket inaccessible à un autre utilisateur ; jeton absent des logs, du
+- [x] Socket inaccessible à un autre utilisateur ; jeton absent des logs, du
       journal, des diagnostics et des lignes de configuration.
-- [ ] Injection : projet piégé (brief, noms, événements) ; l'agent ne reçoit
+- [x] Injection : projet piégé (brief, noms, événements) ; l'agent ne reçoit
       aucune instruction dans les métadonnées d'outil.
-- [ ] Refus : chaque outil `ask` refusé ou expiré ne laisse aucune écriture.
-- [ ] Fuzzing léger des messages MCP reçus par la passerelle.
+- [x] Refus : chaque outil `ask` refusé ou expiré ne laisse aucune écriture.
+- [x] Fuzzing léger des messages MCP reçus par la passerelle.
 
 ### Lot B — Compatibilité
 
@@ -57,16 +57,16 @@ release.
 
 ### Lot C — Distribution
 
-- [ ] `manifest.json` MCPB pointant vers l'exécutable installé (mode `mcp`).
-- [ ] Bouton d'installation : génère le paquet localement et l'ouvre avec
+- [x] `manifest.json` MCPB pointant vers l'exécutable installé (mode `mcp`).
+- [x] Bouton d'installation : génère le paquet localement et l'ouvre avec
       Claude Desktop ; affiche la commande exacte avant exécution.
 
 ### Lot D — Documentation
 
-- [ ] Guide utilisateur : « Connecter un agent IA » (≤ 1 page).
-- [ ] Politique de confidentialité : ce qu'un agent externe peut lire, ce qui
+- [x] Guide utilisateur : « Connecter un agent IA » (≤ 1 page).
+- [x] Politique de confidentialité : ce qu'un agent externe peut lire, ce qui
       part ensuite vers le fournisseur de l'agent, comment révoquer.
-- [ ] Règles V4 dans `CLAUDE.md` (spec §10).
+- [x] Règles V4 dans `CLAUDE.md` (spec §10).
 
 ## 5. Critères d'acceptation
 
