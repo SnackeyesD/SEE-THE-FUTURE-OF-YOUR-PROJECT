@@ -154,6 +154,31 @@ def list_projects(arguments: dict[str, Any], _context: OptionalContext = None) -
     return _read(read)
 
 
+def _split_user_text(definition: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Sépare d'une définition de scénario les textes saisis par l'utilisateur.
+
+    Le nom du scénario et les libellés d'événements vont dans ``userText`` :
+    l'agent les reçoit comme des données, jamais mêlés aux champs du modèle.
+    """
+
+    clean = dict(definition)
+    written: dict[str, Any] = {}
+    if isinstance(clean.get("name"), str):
+        written["scenarioName"] = clean.pop("name")
+    labels: dict[str, Any] = {}
+    events = []
+    for event in clean.get("events") or []:
+        if isinstance(event, dict) and "label" in event:
+            event = dict(event)
+            labels[str(event.get("id"))] = event.pop("label")
+        events.append(event)
+    if "events" in clean:
+        clean["events"] = events
+    if labels:
+        written["eventLabels"] = labels
+    return clean, written
+
+
 def get_project(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
     params = _parse(GatewayToolGetProjectInput, arguments)
 
@@ -165,13 +190,17 @@ def get_project(arguments: dict[str, Any], _context: OptionalContext = None) -> 
         item = _project_item(project)
         item["userText"]["brief"] = brief.content if brief is not None else None
         item["briefStatus"] = brief.status if brief is not None else UNAVAILABLE
+        definition, written = (
+            _split_user_text(scenario.scenario) if scenario is not None else ({}, {})
+        )
         item["activeScenario"] = (
             {
                 "scenarioId": scenario.id,
                 "model": scenario.model,
                 "updatedAt": scenario.updated_at,
-                "definition": scenario.scenario,
-                "userText": {"name": scenario.name, "branchLabel": scenario.branch_label},
+                "definition": definition,
+                "userText": {"name": scenario.name, "branchLabel": scenario.branch_label,
+                             **written},
             }
             if scenario is not None
             else None
