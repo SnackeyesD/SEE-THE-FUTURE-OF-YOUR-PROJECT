@@ -40,6 +40,8 @@ npm run dev
 npm run dev:web
 npm run typecheck
 npm run protocol:check
+npm run mcp-app:build
+npm run mcp-app:check
 npm run secrets:check
 npm test
 npm run test -w @see/desktop
@@ -98,5 +100,6 @@ npm run bench:ui
 - Ne pas ajouter de commentaires évidents. Documenter les décisions en ADR.
 - Toute nouvelle commande IPC commence par son schéma dans `packages/protocol`.
 - **Fichiers générés** : tout changement de `packages/protocol/schema/messages.schema.json` exige `npm run protocol:generate`, puis le commit des fichiers générés (`packages/protocol/src/generated.ts` et `apps/desktop/src-tauri/sidecar/sidecar/protocol_models.py`). Ne jamais les éditer à la main. La CI exécute `npm run protocol:check` dans les jobs web et Python : un schéma modifié sans régénération bloque le merge.
+- **Vue MCP Apps** : `apps/desktop/src-tauri/sidecar/sidecar/ui/run-results.html` est générée depuis `apps/desktop/src/mcp-app` par `npm run mcp-app:build` ; ne pas l'éditer à la main. La CI exécute `npm run mcp-app:check` (à jour, aucune URL externe, ≤ 150 kB gzip).
 - **Tests UI** : les parcours critiques (simulation, résultats, ouverture de projet) sont couverts par Vitest + Testing Library + jsdom dans `apps/desktop/src/**/*.test.tsx`. `npm test` exécute ces tests avec les tests du protocole.
 - Ne pas committer de secrets, de bases locales, de `.simproj` ni de builds.

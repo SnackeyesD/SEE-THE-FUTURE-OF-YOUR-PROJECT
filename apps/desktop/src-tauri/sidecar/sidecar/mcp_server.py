@@ -58,6 +58,7 @@ INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
+RESOURCE_NOT_FOUND = -32002
 
 Permission = Literal["allow", "ask", "deny"]
 Outbound = Callable[[dict[str, Any]], None]
@@ -118,8 +119,9 @@ class Tool:
     default_permission: Permission = "allow"
     output_schema: Mapping[str, Any] | None = None
     approval: bool = False
+    ui_resource: str | None = None
 
-    def describe(self) -> dict[str, Any]:
+    def describe(self, *, with_ui: bool = False) -> dict[str, Any]:
         description: dict[str, Any] = {
             "name": self.name,
             "title": self.title,
@@ -135,7 +137,45 @@ class Tool:
         }
         if self.output_schema is not None:
             description["outputSchema"] = dict(self.output_schema)
+        if with_ui and self.ui_resource is not None:
+            description["_meta"] = {"ui": {"resourceUri": self.ui_resource}}
         return description
+
+
+UI_EXTENSION = "io.modelcontextprotocol/ui"
+UI_MIME_TYPE = "text/html;profile=mcp-app"
+
+
+@dataclass(frozen=True)
+class UiResource:
+    """Vue MCP Apps : document HTML autonome affiché par l'hôte dans une iframe."""
+
+    uri: str
+    name: str
+    description: str
+    load: Callable[[], str]
+
+    def describe(self) -> dict[str, Any]:
+        return {"uri": self.uri, "name": self.name, "description": self.description,
+                "mimeType": UI_MIME_TYPE}
+
+    def read(self) -> dict[str, Any]:
+        return {"contents": [{
+            "uri": self.uri,
+            "mimeType": UI_MIME_TYPE,
+            "text": self.load(),
+            "_meta": {"ui": {"prefersBorder": True}},
+        }]}
+
+
+def declares_ui(params: dict[str, Any]) -> bool:
+    """Vrai si le client déclare l'extension MCP Apps avec le type HTML attendu."""
+
+    capabilities = params.get("capabilities")
+    extensions = capabilities.get("extensions") if isinstance(capabilities, dict) else None
+    ui = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
+    mime_types = ui.get("mimeTypes") if isinstance(ui, dict) else None
+    return isinstance(mime_types, list) and UI_MIME_TYPE in mime_types
 
 
 @dataclass(frozen=True)
@@ -178,6 +218,8 @@ class McpServer:
     _inflight: dict[tuple[str, str], CancelToken] = field(default_factory=dict)
     _calls: dict[str, deque[float]] = field(default_factory=dict)
     _state_lock: Lock = field(default_factory=Lock)
+    ui_resources: tuple[UiResource, ...] = ()
+    _ui_connections: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         names = [tool.name for tool in self.tools]
@@ -213,21 +255,44 @@ class McpServer:
                           {"supported": list(SUPPORTED_MCP_VERSIONS)})
 
         if method == "initialize":
+            with self._state_lock:
+                if declares_ui(params) and self.ui_resources:
+                    self._ui_connections.add(connection_id)
+                else:
+                    self._ui_connections.discard(connection_id)
             return _result(request_id, self._initialize(params))
         if method == "server/discover":
             return _result(request_id, self._discover())
         if method == "ping":
             return _result(request_id, {})
         if method == "tools/list":
-            return _result(request_id, {"tools": [tool.describe() for tool in self.tools]})
+            with_ui = self._ui_enabled(connection_id)
+            return _result(request_id, {"tools": [
+                tool.describe(with_ui=with_ui) for tool in self.tools
+            ]})
+        if method == "resources/list" and self.ui_resources:
+            resources = self.ui_resources if self._ui_enabled(connection_id) else ()
+            return _result(request_id, {"resources": [item.describe() for item in resources]})
+        if method == "resources/read" and self.ui_resources:
+            uri = params.get("uri")
+            resource = next((item for item in self.ui_resources if item.uri == uri), None)
+            if resource is None:
+                return _error(request_id, RESOURCE_NOT_FOUND, "ressource inconnue",
+                              {"uri": uri if isinstance(uri, str) else None})
+            return _result(request_id, resource.read())
         if method == "tools/call":
             return self._call(request_id, params, client, connection_id, outbound, notify_app)
         return _error(request_id, METHOD_NOT_FOUND, f"méthode MCP non prise en charge : {method}")
+
+    def _ui_enabled(self, connection_id: str) -> bool:
+        with self._state_lock:
+            return connection_id in self._ui_connections
 
     def disconnect(self, connection_id: str) -> int:
         """Annule les appels en cours d'une connexion fermée."""
 
         with self._state_lock:
+            self._ui_connections.discard(connection_id)
             tokens = [token for (cid, _), token in self._inflight.items() if cid == connection_id]
         for token in tokens:
             token.cancel()
@@ -259,7 +324,11 @@ class McpServer:
         return {"name": SERVER_NAME, "title": SERVER_TITLE, "version": self.version}
 
     def _capabilities(self) -> dict[str, Any]:
-        return {"tools": {"listChanged": False}}
+        capabilities: dict[str, Any] = {"tools": {"listChanged": False}}
+        if self.ui_resources:
+            capabilities["resources"] = {"listChanged": False}
+            capabilities["extensions"] = {UI_EXTENSION: {}}
+        return capabilities
 
     def _initialize(self, params: dict[str, Any]) -> dict[str, Any]:
         requested = params.get("protocolVersion")

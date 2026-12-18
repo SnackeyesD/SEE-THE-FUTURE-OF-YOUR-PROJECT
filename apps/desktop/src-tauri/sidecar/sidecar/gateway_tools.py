@@ -19,6 +19,7 @@ from see_storage import ProjectStore, StorageError
 from see_storage.models import Project, SimulationRun
 
 from . import benchmark_service, template_service
+from .gateway_ui import RUN_RESULTS_URI
 from .mcp_server import CallContext, Tool, ToolError
 from .protocol_models import (
     GATEWAY_TOOL_SCHEMAS,
@@ -294,7 +295,21 @@ def figures(
             {"hypothesis": entry.hypothesis, "contribution": entry.contribution}
             for entry in drivers
         ],
+        "cashFan": _cash_fan(result),
     }
+
+
+def _cash_fan(result: SimulationResult | None) -> list[dict[str, Any]]:
+    """Bandes mensuelles P10/P50/P90 de trésorerie du moteur (mêmes que le cockpit)."""
+
+    if result is None:
+        return []
+    return [
+        {"month": entry.index, "p10": entry.cash_p10, "p50": entry.cash_p50,
+         "p90": entry.cash_p90}
+        for entry in result.monthly.values
+        if None not in (entry.cash_p10, entry.cash_p50, entry.cash_p90)
+    ]
 
 
 def get_results(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
@@ -414,6 +429,7 @@ READ_TOOLS: tuple[Tool, ...] = (
         "leviers d'un run final, avec sa graine.",
         input_schema=_schema("GatewayToolGetResultsInput"),
         handler=get_results,
+        ui_resource=RUN_RESULTS_URI,
     ),
     Tool(
         name="get_provenance",

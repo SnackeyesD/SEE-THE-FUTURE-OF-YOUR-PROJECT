@@ -14,6 +14,7 @@ from typing import Any
 from see_storage import default_data_dir
 
 from . import __version__
+from .gateway_ui import ui_resources
 from .mcp_server import (
     CATALOG_VERSION,
     SUPPORTED_MCP_VERSIONS,
@@ -70,6 +71,7 @@ def server() -> McpServer:
             version=__version__,
             permission_for=_stored_permission,
             journal_sink=_persist_journal,
+            ui_resources=ui_resources(),
         )
     return _server
 
