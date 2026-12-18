@@ -36,6 +36,12 @@
   mémorisée par connexion depuis `initialize` ; un client qui ne l'envoie pas
   reçoit le repli texte.
 
+- **Reproductibilité du document** : Linux et macOS produisent le même
+  fichier octet pour octet ; le build Windows diffère. `mcp-app:check` compare
+  donc le document sous Linux et macOS, et sous Windows vérifie seulement le
+  fichier versionné (autonome, sous budget). En cas d'écart, le script affiche
+  l'endroit où les deux documents divergent.
+
 ## Points ouverts
 
 - Captures dans deux clients (Claude Desktop et un second hôte MCP Apps), et

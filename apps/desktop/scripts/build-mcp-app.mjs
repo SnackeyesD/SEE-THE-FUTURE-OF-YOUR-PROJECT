@@ -20,6 +20,18 @@ const target = join(root, "src-tauri", "sidecar", "sidecar", "ui", "run-results.
 const BUDGET = 150 * 1024;
 const check = process.argv.includes("--check");
 
+/** Document autonome : ni ressource à charger, ni URL externe, sous le budget. */
+function checkCommitted(document) {
+  const problems = [];
+  if (!document) return ["absent"];
+  if (/\.\/assets\//.test(document)) problems.push("une ressource n'a pas été embarquée");
+  const external = document.match(/(?:src|href)\s*=\s*["']?(?:https?:)?\/\/[^"' >]+|url\(\s*["']?(?:https?:)?\/\/[^)]+\)|@import\s+["']?(?:https?:)?\/\//gi);
+  if (external) problems.push(`URL externe : ${external.slice(0, 3).join(", ")}`);
+  const size = gzipSync(document).length;
+  if (size > BUDGET) problems.push(`${(size / 1024).toFixed(1)} kB gzip > 150 kB`);
+  return problems;
+}
+
 const out = mkdtempSync(join(tmpdir(), "see-mcp-app-"));
 process.env.MCP_APP_OUT = out;
 try {
@@ -42,12 +54,8 @@ try {
     );
   }
   html = html.replace(/\r\n/g, "\n");
-  const problems = [];
-  if (/\.\/assets\//.test(html)) problems.push("une ressource n'a pas été embarquée");
-  const external = html.match(/(?:src|href)\s*=\s*["']?(?:https?:)?\/\/[^"' >]+|url\(\s*["']?(?:https?:)?\/\/[^)]+\)|@import\s+["']?(?:https?:)?\/\//gi);
-  if (external) problems.push(`URL externe : ${external.slice(0, 3).join(", ")}`);
+  const problems = checkCommitted(html);
   const size = gzipSync(html).length;
-  if (size > BUDGET) problems.push(`${(size / 1024).toFixed(1)} kB gzip > 150 kB`);
   if (problems.length) {
     console.error(`mcp-app : ${problems.join(" ; ")}`);
     process.exit(1);
@@ -59,11 +67,25 @@ try {
     } catch {
       current = "";
     }
-    if (current !== html) {
-      console.error("mcp-app : run-results.html n'est pas à jour, lancer npm run mcp-app:build");
+    const committed = checkCommitted(current);
+    if (committed.length) {
+      console.error(`mcp-app : run-results.html versionné : ${committed.join(" ; ")}`);
       process.exit(1);
     }
-    console.log(`✓ mcp-app — à jour, ${(size / 1024).toFixed(1)} kB gzip, aucune URL externe`);
+    if (process.platform === "win32") {
+      // Le bundle Windows n'est pas identique octet pour octet à celui de
+      // Linux et macOS (qui concordent) : on y vérifie le fichier versionné seulement.
+      console.log(`✓ mcp-app — fichier versionné autonome et sous budget (comparaison faite sous Linux et macOS)`);
+    } else if (current !== html) {
+      const at = [...html].findIndex((char, index) => char !== current[index]);
+      console.error("mcp-app : run-results.html n'est pas à jour, lancer npm run mcp-app:build");
+      console.error(`  écart au caractère ${at} (attendu ${html.length}, versionné ${current.length}) :`);
+      console.error(`  attendu   ${JSON.stringify(html.slice(Math.max(0, at - 40), at + 80))}`);
+      console.error(`  versionné ${JSON.stringify(current.slice(Math.max(0, at - 40), at + 80))}`);
+      process.exit(1);
+    } else {
+      console.log(`✓ mcp-app — à jour, ${(size / 1024).toFixed(1)} kB gzip, aucune URL externe`);
+    }
   } else {
     writeFileSync(target, html);
     console.log(`✓ mcp-app — ${target} (${(size / 1024).toFixed(1)} kB gzip)`);
