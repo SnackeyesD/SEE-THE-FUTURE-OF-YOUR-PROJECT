@@ -3,6 +3,7 @@ mod bridge;
 mod cli;
 mod gateway;
 mod keychain;
+mod mcpb;
 mod sidecar;
 
 use std::collections::VecDeque;
@@ -761,12 +762,64 @@ fn gateway_status_value(app: &tauri::AppHandle) -> Result<Value, IpcError> {
             .ok()
             .map(|path| path.to_string_lossy().into_owned());
         object.insert("command".into(), json!(command));
+        object.insert("mcpbSupported".into(), json!(mcpb::platform().is_some()));
     }
     Ok(status)
 }
 
 fn cli_result(result: Result<Value, String>) -> Result<Value, IpcError> {
     result.map_err(|message| IpcError::shell("cli_install", message))
+}
+
+fn mcpb_path(app: &tauri::AppHandle) -> Result<(std::path::PathBuf, &'static str), IpcError> {
+    let platform = mcpb::platform().ok_or_else(|| {
+        IpcError::shell("mcpb", "Claude Desktop n'existe que sur macOS et Windows")
+    })?;
+    let exe =
+        std::env::current_exe().map_err(|error| IpcError::shell("mcpb", error.to_string()))?;
+    let dir = gateway::data_dir()
+        .ok_or_else(|| IpcError::shell("mcpb", "dossier de données introuvable"))?
+        .join("mcpb");
+    let version = app.package_info().version.to_string();
+    let path = mcpb::build(&dir, &exe, &version, platform)
+        .map_err(|message| IpcError::shell("mcpb", message))?;
+    Ok((path, platform))
+}
+
+/// Construit le paquet `.mcpb` et renvoie la commande exacte qui l'ouvrirait.
+#[tauri::command]
+async fn mcpb_prepare(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        if mcpb::platform().is_none() {
+            return Ok(json!({ "supported": false }));
+        }
+        let (path, platform) = mcpb_path(&app)?;
+        let command = mcpb::open_command(&path)
+            .ok_or_else(|| IpcError::shell("mcpb", "ouverture non prise en charge"))?;
+        Ok(json!({
+            "supported": true,
+            "platform": platform,
+            "path": path.to_string_lossy(),
+            "command": mcpb::display(&command),
+        }))
+    })
+    .await
+}
+
+/// Reconstruit le paquet puis l'ouvre avec Claude Desktop (jamais un chemin venu de l'UI).
+#[tauri::command]
+async fn mcpb_open(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        let (path, _) = mcpb_path(&app)?;
+        let (program, args) = mcpb::open_command(&path)
+            .ok_or_else(|| IpcError::shell("mcpb", "ouverture non prise en charge"))?;
+        std::process::Command::new(program)
+            .args(args)
+            .spawn()
+            .map_err(|error| IpcError::shell("mcpb", error.to_string()))?;
+        Ok(json!({ "opened": true }))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -939,6 +992,8 @@ pub fn run() {
             app_log_tail,
             gateway_status,
             cli_status,
+            mcpb_prepare,
+            mcpb_open,
             cli_install,
             cli_uninstall,
             gateway_set_enabled,
