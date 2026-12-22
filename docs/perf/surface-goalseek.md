@@ -31,3 +31,10 @@ La recherche s'est terminée sans épuiser son budget de 80 évaluations : `feas
 - Le temps de goal seek inclut les 18 évaluations uniques et la confirmation finale du meilleur point.
 - Ces mesures ne couvrent ni le coût IPC ni le rendu de la heatmap ; elles valident les budgets moteur uniquement.
 - Les valeurs absolues restent dépendantes de la charge système. La comparaison de release devra être rejouée sur la même machine, dans des conditions équivalentes.
+
+## Passerelle agents externes (V4 phase 04)
+
+Mesures provisoires sur poste de développement, consignées dans
+[`docs/V3/04-simulation-analyse/IMPLEMENTATION.md`](../V3/04-simulation-analyse/IMPLEMENTATION.md) :
+surcoût de la passerelle sur un run final 2,7 ms (budget 20 ms), annulation
+avant le bloc suivant. À rejouer sur la machine de référence en phase 09.

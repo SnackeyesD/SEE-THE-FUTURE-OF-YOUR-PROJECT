@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.17.0
+// Protocol version: 1.19.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.17.0";
+export const PROTOCOL_VERSION = "1.19.0";
 
 export type RequestId = number | string;
 
@@ -27,9 +27,9 @@ export interface JSONRPCResponse {
   error?: JSONRPCErrorObject;
 }
 
-export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
+export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "gateway.approval.respond" | "gateway.approval.pending" | "gateway.permission.list" | "gateway.permission.revoke" | "gateway.permission.set" | "gateway.permission.reset" | "gateway.tools" | "gateway.journal.list" | "gateway.journal.clear" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
 
-export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta";
+export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta" | "gateway.event" | "gateway.approval.request" | "gateway.approval.closed";
 
 export interface PingParams {
   echo?: string;
@@ -1109,6 +1109,250 @@ export interface AgentDelta {
   tool?: string;
   ok?: boolean;
 }
+
+export interface GatewayMessageParams {
+  connectionId: string;
+  client?: string;
+  message: Record<string, unknown>;
+}
+
+export interface GatewayMessageResult {
+  reply: Record<string, unknown> | null;
+}
+
+export interface GatewaySettings {
+  enabled: boolean;
+}
+
+export type GatewaySettingsGetParams = Record<string, unknown>;
+
+export type GatewayStatusParams = Record<string, unknown>;
+
+export interface GatewayStatusResult {
+  enabled: boolean;
+  catalogVersion: string;
+  toolCount: number;
+  mcpVersions: string[];
+}
+
+export interface GatewayDisconnectParams {
+  connectionId: string;
+}
+
+export interface GatewayDisconnectResult {
+  cancelled: number;
+}
+
+export interface GatewayEventParams {
+  connectionId: string;
+  message: Record<string, unknown>;
+}
+
+export interface GatewayToolRunSimulationInput {
+  projectId: string;
+  scenarioId?: string;
+  quality?: "draft" | "final";
+  seed?: number;
+}
+
+export interface GatewayToolCompareRunsInput {
+  projectId: string;
+  runIdA: string;
+  runIdB: string;
+}
+
+export interface GatewayToolGoalSeekInput {
+  projectId: string;
+  scenarioId?: string;
+  metric: "profit_p50" | "profit_p10" | "profit_p90" | "break_even_months_p50" | "financing_need_p90" | "loss_probability";
+  comparator: ">=" | "<=";
+  target: number;
+  lever: { key: string; minimum: number; maximum: number };
+  maxEvaluations?: number;
+}
+
+export interface GatewayToolSensitivityInput {
+  projectId: string;
+  scenarioId?: string;
+  metric: "profit_p50" | "profit_p10" | "profit_p90" | "break_even_months_p50" | "financing_need_p90" | "loss_probability";
+  axisX: { key: string; minimum: number; maximum: number };
+  axisY: { key: string; minimum: number; maximum: number };
+  grid?: number;
+  runs?: number;
+}
+
+export interface GatewayToolProposeHypothesesInput {
+  projectId: string;
+  scenarioId?: string;
+  changes: Record<string, { value: number; min?: number; max?: number; distribution?: Record<string, unknown>; confidence?: number; source?: string; description?: string }>;
+}
+
+export interface GatewayToolProposeEventsInput {
+  projectId: string;
+  scenarioId?: string;
+  add?: { id: string; type: "supplier_price_rise" | "supply_disruption" | "competitor_entry" | "power_outage" | "fx_shock" | "demand_peak" | "key_customer_loss"; startMonth: number; durationMonths: number; target: string; mode?: "multiplicative" | "additive"; magnitude: Record<string, unknown>; probability?: number; enabled?: boolean }[];
+  remove?: string[];
+}
+
+export interface GatewayToolCreateProjectFromTemplateInput {
+  templateId: string;
+  name?: string;
+}
+
+export interface GatewayToolExportReportInput {
+  projectId: string;
+  format?: "markdown" | "pdf";
+  runId?: string;
+}
+
+export interface GatewayApprovalRequestParams {
+  approvalId: string;
+  client: string;
+  tool: string;
+  kind: "scenario" | "project" | "export";
+  title: string;
+  expiresInMs: number;
+  projectId?: string;
+  projectName?: string;
+  sourceBranch?: string;
+  branchLabel?: string;
+  before?: Scenario;
+  after?: Scenario;
+  templateId?: string;
+  templateName?: string;
+  format?: "markdown" | "pdf";
+  runId?: string;
+}
+
+export interface GatewayApprovalClosedParams {
+  approvalId: string;
+  reason: "accepted" | "refused" | "timeout" | "cancelled" | "failed";
+}
+
+export interface GatewayApprovalRespondParams {
+  approvalId: string;
+  decision: "accept" | "refuse" | "failed";
+  remember?: boolean;
+}
+
+export interface GatewayApprovalRespondResult {
+  recorded: boolean;
+}
+
+export interface GatewayApprovalPendingResult {
+  requests: GatewayApprovalRequestParams[];
+}
+
+export interface GatewayPermissionEntry {
+  client: string;
+  tool: string;
+  decision: "allow" | "ask" | "deny";
+  updatedAt: string;
+}
+
+export interface GatewayPermissionListResult {
+  permissions: GatewayPermissionEntry[];
+}
+
+export interface GatewayPermissionRevokeParams {
+  client: string;
+  tool: string;
+}
+
+export interface GatewayPermissionRevokeResult {
+  revoked: boolean;
+}
+
+export interface GatewayPermissionSetParams {
+  client: string;
+  tool: string;
+  decision: "allow" | "ask" | "deny";
+}
+
+export interface GatewayPermissionResetResult {
+  reset: number;
+}
+
+export interface GatewayToolEntry {
+  name: string;
+  title: string;
+  readOnly: boolean;
+  approval: boolean;
+  defaultPermission: "allow" | "ask" | "deny";
+  rule?: "allow" | "ask" | "deny" | null;
+}
+
+export interface GatewayToolsResult {
+  tools: GatewayToolEntry[];
+}
+
+export interface GatewayJournalListParams {
+  limit?: number;
+  client?: string;
+}
+
+export interface GatewayJournalEntry {
+  at: string;
+  client: string;
+  tool: string;
+  decision: string;
+  outcome: string;
+  durationMs: number;
+}
+
+export interface GatewayJournalListResult {
+  entries: GatewayJournalEntry[];
+  clients: string[];
+}
+
+export interface GatewayJournalClearResult {
+  cleared: number;
+}
+
+export interface GatewayToolListProjectsInput {
+  cursor?: string;
+  limit?: number;
+  includeArchived?: boolean;
+}
+
+export interface GatewayToolGetProjectInput {
+  projectId: string;
+}
+
+export interface GatewayToolListScenariosInput {
+  projectId: string;
+  includeArchived?: boolean;
+}
+
+export interface GatewayToolListRunsInput {
+  projectId: string;
+  scenarioId?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface GatewayToolGetResultsInput {
+  projectId: string;
+  runId?: string;
+}
+
+export interface GatewayToolGetProvenanceInput {
+  projectId: string;
+  runId: string;
+  metric: string;
+  month?: number;
+}
+
+export interface GatewayToolLookupBenchmarkInput {
+  indicator: string;
+  country?: string;
+  region?: string;
+  sector?: string;
+  subsector?: string;
+  asOf?: string;
+}
+
+export type GatewayToolListTemplatesInput = Record<string, unknown>;
 
 export interface AgentCancelParams {
   projectId: string;

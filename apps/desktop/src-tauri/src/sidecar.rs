@@ -26,12 +26,15 @@ const SIMULATION_CANCEL_TIMEOUT: Duration = Duration::from_secs(2);
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(120);
 const AGENT_TIMEOUT: Duration = Duration::from_secs(300);
 const AGENT_CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
+// Une proposition attend jusqu'à 120 s la validation de l'utilisateur (ADR 0023).
+const GATEWAY_TIMEOUT: Duration = Duration::from_secs(180);
 const SIMULATION_TIMEOUT: Duration = Duration::from_secs(600);
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 
 const STATUS_EVENT: &str = "sidecar:status";
 const SIMULATION_EVENT: &str = "simulation:event";
 const AGENT_EVENT: &str = "agent:event";
+const APPROVAL_EVENT: &str = "gateway:approval";
 const LEGACY_PROGRESS_EVENT: &str = "simulation:progress";
 
 #[derive(Debug, Clone, Serialize)]
@@ -121,9 +124,13 @@ impl ProcessState {
 /// Le lecteur ne capture que ce dispatcher (pas le handle complet), ce qui
 /// évite tout cycle de vie ou pointeur brut : quand le manager disparaît, le
 /// process est arrêté et le thread se termine sur EOF.
+/// Destinataire des messages MCP que le sidecar adresse à une connexion d'agent.
+pub type GatewaySink = Arc<dyn Fn(&str, Value) + Send + Sync>;
+
 struct Dispatcher {
     app: Mutex<Option<AppHandle>>,
     pending: Mutex<HashMap<u64, PendingRequest>>,
+    gateway_sink: Mutex<Option<GatewaySink>>,
 }
 
 impl Dispatcher {
@@ -131,6 +138,7 @@ impl Dispatcher {
         Self {
             app: Mutex::new(None),
             pending: Mutex::new(HashMap::new()),
+            gateway_sink: Mutex::new(None),
         }
     }
 
@@ -165,10 +173,24 @@ impl Dispatcher {
     }
 
     fn emit_notification(&self, message: &Value, method: &str) {
+        if method == "gateway.event" {
+            self.forward_gateway_event(message);
+            return;
+        }
         let app = self.app.lock().ok().and_then(|app| app.clone());
         let Some(app) = app else {
             return;
         };
+        if method.starts_with("gateway.approval.") {
+            let _ = app.emit(
+                APPROVAL_EVENT,
+                json!({
+                    "method": method,
+                    "params": message.get("params").cloned().unwrap_or(Value::Null),
+                }),
+            );
+            return;
+        }
         if method.starts_with("agent.") {
             let _ = app.emit(
                 AGENT_EVENT,
@@ -180,6 +202,18 @@ impl Dispatcher {
         if method == "simulate.progress" {
             let payload = message.get("params").cloned().unwrap_or_else(|| json!({}));
             let _ = app.emit(LEGACY_PROGRESS_EVENT, payload);
+        }
+    }
+
+    fn forward_gateway_event(&self, message: &Value) {
+        let sink = self.gateway_sink.lock().ok().and_then(|sink| sink.clone());
+        let params = message.get("params");
+        let connection = params
+            .and_then(|params| params.get("connectionId"))
+            .and_then(Value::as_str);
+        let payload = params.and_then(|params| params.get("message"));
+        if let (Some(sink), Some(connection), Some(payload)) = (sink, connection, payload) {
+            sink(connection, payload.clone());
         }
     }
 
@@ -234,6 +268,12 @@ pub struct SidecarHandle {
 }
 
 impl SidecarHandle {
+    pub fn set_gateway_sink(&self, sink: Option<GatewaySink>) {
+        if let Ok(mut slot) = self.dispatcher.gateway_sink.lock() {
+            *slot = sink;
+        }
+    }
+
     pub fn new() -> Self {
         Self {
             dispatcher: Arc::new(Dispatcher::new()),
@@ -587,6 +627,8 @@ fn timeout_for(method: &str) -> Duration {
         SIMULATION_CANCEL_TIMEOUT
     } else if method == "agent.cancel" {
         AGENT_CANCEL_TIMEOUT
+    } else if method == "gateway.message" {
+        GATEWAY_TIMEOUT
     } else if method.starts_with("provider.") {
         PROVIDER_TIMEOUT
     } else if method.starts_with("agent.") {
@@ -735,7 +777,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.17.0"));
+        assert_eq!(result["protocolVersion"], json!("1.19.0"));
         manager.shutdown();
     }
 

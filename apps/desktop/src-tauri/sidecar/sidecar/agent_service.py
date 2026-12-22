@@ -601,8 +601,7 @@ async def _run_turn(
 
     brief_record = store.briefs.latest(project_id)
     brief = brief_record.content if brief_record is not None else None
-    scenarios = store.scenarios.list(project_id, limit=1)
-    scenario_record = scenarios[0] if scenarios else None
+    scenario_record = store.scenarios.default(project_id)
     scenario = scenario_record.scenario if scenario_record is not None else None
     latest_result, _ = _latest_result(store, project_id)
 
@@ -835,6 +834,13 @@ def turn(
         loop.close()
 
 
+def turn_running(project_id: str) -> bool:
+    """Vrai si l'agent interne travaille sur ce projet (ADR 0020)."""
+
+    with _running_lock:
+        return project_id in _running
+
+
 def cancel(params: dict[str, Any]) -> dict[str, Any]:
     """Annule le tour en cours d'un projet ; appelé depuis la boucle RPC."""
 
@@ -856,6 +862,7 @@ def cancel(params: dict[str, Any]) -> dict[str, Any]:
 __all__ = [
     "AgentError",
     "cancel",
+    "turn_running",
     "delete_permission",
     "export_trace",
     "list_permissions",

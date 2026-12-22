@@ -72,3 +72,10 @@ test("agent.delta est une notification et agent.cancel une méthode", () => {
   assert.ok(!schema.$defs.MethodName.enum.includes("agent.delta"));
   assert.ok(schema.$defs.MethodName.enum.includes("agent.cancel"));
 });
+
+test("les méthodes gateway.* sont requêtables", () => {
+  for (const method of ["gateway.message", "gateway.status", "gateway.settings.get", "gateway.settings.set"]) {
+    assert.ok(schema.$defs.MethodName.enum.includes(method), method);
+  }
+  assert.equal(schema.version, "1.19.0");
+});

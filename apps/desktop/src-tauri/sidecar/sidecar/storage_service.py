@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from typing import TypeVar
 
 from see_storage import ProjectStore, default_data_dir
 
 from .main_thread import MainThreadCalls, OwnerThreadProxy
 
 logger = logging.getLogger(__name__)
+
+T = TypeVar("T")
 
 _store: ProjectStore | None = None
 _owner_calls: MainThreadCalls | None = None
@@ -43,6 +47,15 @@ def get_store() -> ProjectStore:
         store = calls.call(_owned_store)
         return OwnerThreadProxy(store, calls)  # type: ignore[return-value]
     return _owned_store()
+
+
+def with_store(function: Callable[[ProjectStore], T]) -> T:
+    """Exécute ``function`` sur le thread propriétaire, en un seul passage."""
+
+    calls = _owner_calls
+    if calls is not None and not calls.on_owner_thread():
+        return calls.call(lambda: function(_owned_store()))
+    return function(_owned_store())
 
 
 def close_store() -> None:

@@ -88,6 +88,47 @@ au-delà, l'offre Workers Paid est nécessaire. Cloudflare retire régulièremen
 des modèles : si un modèle disparaît, l'application le signale et vous en
 choisissez un autre dans les réglages.
 
+### Connecter un agent IA (Claude, Codex…)
+
+Un agent que vous utilisez déjà peut lire vos projets, lancer des simulations
+et proposer des changements. Les chiffres viennent toujours du moteur local.
+
+1. **Réglages** → **Agents externes** → **Activer les agents externes**
+   (désactivé par défaut ; aucun port réseau n'est ouvert).
+2. **Claude Desktop** (macOS, Windows) : **Installer dans Claude Desktop**
+   crée un paquet `.mcpb` sur votre machine et l'ouvre ; confirmez dans
+   Claude Desktop. Pour les autres agents, copiez la ligne affichée : commande Claude Code,
+   `config.toml` de Codex, ou configuration JSON (Claude Desktop, Gemini CLI,
+   Cursor). Elle ne contient aucun secret.
+3. Demandez par exemple à l'agent : « liste mes projets », puis « donne-moi
+   les P10/P50/P90 du dernier run ». Tant qu'un agent est connecté, l'en-tête
+   affiche « Un agent consulte vos projets ».
+4. Quand l'agent propose une modification, une fenêtre s'ouvre dans un coin de
+   l'application avec le détail des changements. **Accepter** crée une branche
+   « proposée par … » sans toucher à votre branche courante ; **Refuser** ou
+   l'absence de réponse en 2 minutes n'écrit rien.
+
+Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
+autorisations permanentes, affiche le journal des 100 derniers appels (sans
+leur contenu) et coupe tous les agents d'un clic avec **Révoquer l'accès**.
+Un agent envoie ce qu'il lit à **son** fournisseur d'IA, hors du contrôle de
+l'application.
+
+**Commande `see` (agents avec terminal).** Une fois les agents activés,
+**Installer la commande see** crée un lien dans `~/.local/bin` (macOS, Linux)
+ou `%LOCALAPPDATA%\SeeTheFuture\bin` (Windows), sans droits administrateur ;
+ajoutez ce dossier au `PATH` si l'écran le demande. `see help` liste les
+commandes (`see projects list`, `see results <projet>`, `see compare …`). Le
+Skill affiché en dessous se copie dans le dossier de Skills de votre agent pour
+qu'il sache quand et comment s'en servir. Mêmes outils, mêmes permissions et
+même journal que le serveur MCP.
+
+**Graphiques dans la conversation.** Les agents compatibles MCP Apps
+(Claude Desktop, par exemple) affichent sous les résultats d'un run
+l'éventail P10–P90 de trésorerie et les indicateurs clés, avec la graine. La
+vue est fournie par l'application, n'accède à aucun réseau et ne calcule rien :
+ce sont les chiffres du moteur, identiques au cockpit.
+
 ## 7. Données, diagnostic et support
 
 - Les projets, runs et versions restent sur votre machine.
@@ -111,5 +152,6 @@ choisissez un autre dans les réglages.
 | Chiffres différents | Vérifier graine et version moteur avant de comparer |
 | Fournisseur en échec | Tester la connexion, vérifier la clé dans le trousseau |
 | Quota gratuit épuisé (Cloudflare) | Attendre 00:00 UTC, passer à Workers Paid ou changer de fournisseur |
+| L'agent ne se connecte pas | Ouvrir l'application et activer Réglages → Agents externes ; recopier la ligne de configuration après une mise à jour |
 
 Les limites connues et les nouveautés sont listées dans `CHANGELOG.md`.

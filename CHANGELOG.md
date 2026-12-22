@@ -8,6 +8,43 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Agents externes (aperçu)** : Réglages → Agents externes active une
+  passerelle locale, désactivée par défaut. Un agent IA (Claude Code, Codex,
+  Claude Desktop…) lance `see-the-future mcp` et rejoint l'application ouverte
+  par une socket réservée à l'utilisateur, authentifiée par un jeton du
+  trousseau ; aucun port réseau. Révocation en un clic. Huit outils de
+  lecture : projets, scénarios, runs finaux, résultats P10/P50/P90 avec
+  graine, provenance d'un chiffre, référentiels et modèles. Quatre outils de
+  calcul : simulation draft ou finale (enregistrée), comparaison de runs,
+  recherche d'objectif et sensibilité, avec progression et annulation ; ils
+  ne passent jamais devant le cockpit. Réponses nettoyées (clés, chemins,
+  courriels) et plafonnées à 64 Ko, 60 appels par minute (plan V4, ADR 0022
+  et 0023).
+- Propositions d'agents externes : hypothèses, événements, projet depuis un
+  modèle, export du dossier. Rien n'est écrit sans un clic dans la fenêtre de
+  validation (diff calculé par l'application, refus automatique après
+  2 minutes) ; une proposition acceptée crée une branche « proposée par … »
+  sans changer la branche active. « Toujours autoriser » par outil et par
+  agent, révocable dans les réglages. Migration `0008` (journal des appels et
+  règles), protocole `1.19.0`.
+- Réglages des agents externes : décision par outil pour tous les agents
+  (Autoriser, Demander, Refuser) avec « Rétablir », journal des 100 derniers
+  appels filtrable par agent et effaçable, configuration Codex, révocation
+  confirmée, et indicateur « Un agent consulte vos projets » dans l'en-tête.
+- Commande `see` (alias de `see-the-future cli`) : une commande par outil de
+  la passerelle, sortie JSON identique à MCP hors terminal, codes de sortie
+  (2 usage, 3 application fermée, 4 refusé, 5 moteur), installation sans
+  droits administrateur depuis les réglages et Skill `see-the-future`.
+- Vue MCP Apps « résultats d'un run » : les clients qui la prennent en charge
+  (Claude Desktop…) affichent l'éventail P10–P90 de trésorerie et les KPI avec
+  la graine sous `get_results` et `run_simulation`, rendus par See The Future
+  sans réseau ; repli texte inchangé pour les autres clients.
+- Installation dans Claude Desktop (macOS, Windows) : le bouton crée un
+  paquet `.mcpb` local, sans secret, montre la commande exacte puis l'ouvre.
+- Durcissement de la passerelle : tests de sécurité (aucun port TCP, jeton
+  jamais journalisé, projet piégé, refus et délai sans écriture, messages
+  malformés) ; section « Agents IA externes » dans la politique de
+  confidentialité ; règles V4 dans `CLAUDE.md` ; checklist de release.
 - Fournisseur **Cloudflare Workers AI** : Account ID dans le profil, token dans
   le trousseau, modèles lus dans le catalogue Cloudflare (appel d'outils
   requis, modèles retirés exclus), `llama-4-scout` par défaut. Quota gratuit
@@ -48,6 +85,10 @@ et le versionnage sémantique.
 - Protocole IPC `1.17.0` généré depuis une source unique.
 
 ### Corrigé
+
+- Passerelle des agents : le libellé des événements et le nom interne du
+  scénario renvoyés par `get_project` sont désormais balisés comme texte de
+  l'utilisateur (`userText`), comme le reste des saisies.
 
 - Pendant un tour d'agent, seuls l'entretien, le brief, les hypothèses et la
   liste des projets sont verrouillés : le cockpit de simulation reste

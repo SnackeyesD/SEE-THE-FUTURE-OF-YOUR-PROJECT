@@ -139,6 +139,12 @@ function describe(
           "Le moteur local s'est arrêté. Il redémarre automatiquement : réessayez dans un instant.",
         action: "retry",
       };
+    case "gateway":
+      return {
+        message:
+          "La passerelle des agents externes n'a pas pu démarrer. Désactivez-la puis réactivez-la ; le détail est dans le journal.",
+        action: "retry",
+      };
     case "keychain":
       return {
         message: "Le trousseau du système est inaccessible. Déverrouillez-le puis réessayez.",

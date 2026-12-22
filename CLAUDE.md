@@ -24,11 +24,20 @@
 - **3D** : Three.js + `@react-three/fiber`, chargement paresseux, détection WebGL, repli heatmap 2D obligatoire. Aucune information exclusive à la 3D (ADR 0013).
 - **État UI** : Zustand + commandes inversibles pour les entrées. Les **résultats ne sont pas annulables** : undo restaure les entrées et invalide le run courant (ADR 0014).
 - **Pas de nouvelle dépendance de calcul dans le moteur** : numpy et pydantic uniquement. Les lois sont inversées explicitement, sans scipy.
-- **Protocole** : `1.8.0` (métriques), `1.9.0` (événements), `1.10.0` (IPC de flux), `1.11.0` (surface/goal seek), `1.12.0` (provenance), `1.15.0` (exemple/dossier), `1.16.0` (export PDF), `1.17.0` (flux et annulation d'agent, ADR 0020). Un seul propriétaire du schéma à la fois ; `protocol:generate` puis `protocol:check` obligatoires. `MethodName` ne contient que les méthodes requêtables ; les notifications serveur (ex. `simulate.progress`) vivent dans `NotificationName`.
-- **Persistance** : migration `0006` pour branches/versions/qualité ; toute migration destructive exige un test sur base réelle et une sauvegarde.
+- **Protocole** : `1.8.0` (métriques), `1.9.0` (événements), `1.10.0` (IPC de flux), `1.11.0` (surface/goal seek), `1.12.0` (provenance), `1.15.0` (exemple/dossier), `1.16.0` (export PDF), `1.17.0` (flux et annulation d'agent, ADR 0020), `1.18.0` (passerelle agents externes, ADR 0022), `1.19.0` (propositions validées dans l'app, ADR 0023). Un seul propriétaire du schéma à la fois ; `protocol:generate` puis `protocol:check` obligatoires. `MethodName` ne contient que les méthodes requêtables ; les notifications serveur (ex. `simulate.progress`) vivent dans `NotificationName`.
+- **Persistance** : migration `0006` pour branches/versions/qualité ; `0008` pour le journal et les règles des agents externes ; une branche `agent/…` n'est jamais la branche par défaut ; toute migration destructive exige un test sur base réelle et une sauvegarde.
 - **Explication LLM** : payload de provenance minimal, validateur numérique côté sidecar, réparation limitée, repli déterministe hors ligne. Aucune clé, aucun chemin, aucun projet entier dans le payload, les logs ou le cache (ADR 0016).
 - **Performance** : toute régression > 20 % sur un budget de `docs/perf/baseline.md` bloque le merge. Mesurer sur la machine de référence modeste, pas sur un poste de développement rapide.
 - **Hors ligne** : l'application reste utilisable sans fournisseur IA ; l'explication est alors déterministe.
+
+## Règles V4 — agents externes
+
+- **Passerelle désactivée par défaut**, aucun port TCP : socket locale `0600` (Unix) ou named pipe réservé à l'utilisateur (Windows), jeton de 256 bits dans le trousseau, comparé en temps constant, jamais journalisé (ADR 0022, 0023).
+- **Un agent externe n'écrit que dans une branche `agent/…`**, après validation dans l'app ; un refus ou un délai n'écrit rien ; aucun outil de suppression.
+- **Catalogue unique** : tout outil externe est déclaré dans le catalogue de la passerelle (`gateway_service.catalog`), avec un schéma d'entrée issu de `packages/protocol` ; la CLI `see` et le serveur MCP exposent le même catalogue.
+- **Réponses d'outils** : aucune clé, aucun chemin, aucun projet entier ; textes saisis par l'utilisateur uniquement sous `userText` ; descriptions d'outils figées dans le code.
+- **Chiffres** : les outils et la vue MCP Apps ne renvoient que des chiffres du moteur, avec graine et version ; « non disponible » plutôt que 0.
+- **Tests de sécurité** (`tests/test_gateway_security.py`, tests Rust de `gateway.rs`) obligatoires pour toute modification de la passerelle.
 
 ## Commandes
 
@@ -40,6 +49,8 @@ npm run dev
 npm run dev:web
 npm run typecheck
 npm run protocol:check
+npm run mcp-app:build
+npm run mcp-app:check
 npm run secrets:check
 npm test
 npm run test -w @see/desktop
@@ -90,6 +101,7 @@ npm run bench:ui
 - `docs/release` : checklist de publication et procédure de rollback.
 - `scripts/perf` : bancs moteur/sidecar/UI et orchestrateur.
 - `docs/V2` : plan d'implémentation V3 et une phase par dossier.
+- `docs/V3` : plan d'implémentation V4 (agents externes, MCP et CLI) et une phase par dossier.
 
 ## Conventions
 
@@ -97,5 +109,6 @@ npm run bench:ui
 - Ne pas ajouter de commentaires évidents. Documenter les décisions en ADR.
 - Toute nouvelle commande IPC commence par son schéma dans `packages/protocol`.
 - **Fichiers générés** : tout changement de `packages/protocol/schema/messages.schema.json` exige `npm run protocol:generate`, puis le commit des fichiers générés (`packages/protocol/src/generated.ts` et `apps/desktop/src-tauri/sidecar/sidecar/protocol_models.py`). Ne jamais les éditer à la main. La CI exécute `npm run protocol:check` dans les jobs web et Python : un schéma modifié sans régénération bloque le merge.
+- **Vue MCP Apps** : `apps/desktop/src-tauri/sidecar/sidecar/ui/run-results.html` est générée depuis `apps/desktop/src/mcp-app` par `npm run mcp-app:build` ; ne pas l'éditer à la main. La CI exécute `npm run mcp-app:check` (à jour, aucune URL externe, ≤ 150 kB gzip).
 - **Tests UI** : les parcours critiques (simulation, résultats, ouverture de projet) sont couverts par Vitest + Testing Library + jsdom dans `apps/desktop/src/**/*.test.tsx`. `npm test` exécute ces tests avec les tests du protocole.
 - Ne pas committer de secrets, de bases locales, de `.simproj` ni de builds.

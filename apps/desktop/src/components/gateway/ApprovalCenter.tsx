@@ -1,0 +1,244 @@
+import type { GatewayApprovalRequestParams } from "@see/protocol";
+import { Badge, Button } from "@see/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { toIpcError } from "../../lib/errors";
+import {
+  buildReport,
+  buildReportPdf,
+  listPendingApprovals,
+  onGatewayApproval,
+  requestAttention,
+  respondToApproval,
+} from "../../lib/ipc";
+import { downloadBase64, downloadText } from "../../lib/download";
+import { diffScenarios } from "../../lib/scenarioDiff";
+import { BranchDiff } from "../branches/BranchDiff";
+
+export const GATEWAY_TOOL_LABELS: Record<string, string> = {
+  propose_hypotheses: "Proposer des hypothèses",
+  propose_events: "Proposer des événements",
+  create_project_from_template: "Créer un projet depuis un modèle",
+  export_report: "Exporter le dossier",
+};
+
+export function gatewayToolLabel(tool: string): string {
+  return GATEWAY_TOOL_LABELS[tool] ?? tool;
+}
+
+interface Pending {
+  request: GatewayApprovalRequestParams;
+  deadline: number;
+}
+
+interface Props {
+  /** Appelé après une proposition acceptée qui a modifié un projet. */
+  onApplied?: (projectId: string | null) => void;
+  now?: () => number;
+}
+
+function secondsLeft(deadline: number, now: number): number {
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
+/**
+ * Validation des propositions d'agents externes (ADR 0023). La fenêtre ne
+ * bloque pas le reste de l'application ; le résumé et le diff sont calculés
+ * ici à partir des scénarios avant/après, jamais rédigés par l'agent.
+ */
+export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [remember, setRemember] = useState<Record<string, boolean>>({});
+  const [working, setWorking] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [clock, setClock] = useState(now());
+
+  const add = useCallback(
+    (request: GatewayApprovalRequestParams) => {
+      setPending((current) =>
+        current.some((item) => item.request.approvalId === request.approvalId)
+          ? current
+          : [...current, { request, deadline: now() + request.expiresInMs }],
+      );
+    },
+    [now],
+  );
+
+  const remove = useCallback((approvalId: string) => {
+    setPending((current) => current.filter((item) => item.request.approvalId !== approvalId));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void onGatewayApproval((event) => {
+      if (event.method === "gateway.approval.request") {
+        add(event.params);
+        void requestAttention();
+      } else {
+        remove(event.params.approvalId);
+      }
+    }).then((stop) => {
+      if (active) unlisten = stop;
+      else stop();
+    });
+    void listPendingApprovals()
+      .then((result) => result.requests.forEach(add))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [add, remove]);
+
+  useEffect(() => {
+    if (pending.length === 0) return;
+    const timer = window.setInterval(() => setClock(now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [pending.length, now]);
+
+  const exportReport = async (request: GatewayApprovalRequestParams): Promise<boolean> => {
+    if (!request.projectId) return false;
+    const params = { projectId: request.projectId, runId: request.runId };
+    if (request.format === "pdf") {
+      const report = await buildReportPdf(params);
+      return downloadBase64(report.filename, report.contentBase64, "application/pdf");
+    }
+    const report = await buildReport(params);
+    return downloadText(report.filename, report.content);
+  };
+
+  const decide = async (request: GatewayApprovalRequestParams, accept: boolean) => {
+    setWorking(request.approvalId);
+    setError("");
+    let decision: "accept" | "refuse" | "failed" = accept ? "accept" : "refuse";
+    try {
+      if (accept && request.kind === "export" && !(await exportReport(request))) {
+        decision = "failed";
+        setError("Le téléchargement du dossier n'est pas disponible dans cet environnement.");
+      }
+    } catch (reason) {
+      decision = "failed";
+      setError(toIpcError(reason).message);
+    }
+    try {
+      const result = await respondToApproval({
+        approvalId: request.approvalId,
+        decision,
+        remember: decision === "accept" && remember[request.approvalId] === true,
+      });
+      if (!result.recorded) setError("Cette proposition a expiré : l'agent devra la renvoyer.");
+      else if (decision === "accept" && request.kind !== "export") {
+        onApplied?.(request.projectId ?? null);
+      }
+    } catch (reason) {
+      setError(toIpcError(reason).message);
+    } finally {
+      remove(request.approvalId);
+      setWorking(null);
+    }
+  };
+
+  if (pending.length === 0 && !error) return null;
+
+  return (
+    <section className="approval-center" aria-label="Propositions d'agents externes">
+      {error ? (
+        <p className="approval-center__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {pending.map(({ request, deadline }) => (
+        <ApprovalCard
+          key={request.approvalId}
+          request={request}
+          seconds={secondsLeft(deadline, clock)}
+          busy={working === request.approvalId}
+          remember={remember[request.approvalId] === true}
+          onRemember={(value) =>
+            setRemember((current) => ({ ...current, [request.approvalId]: value }))
+          }
+          onAccept={() => void decide(request, true)}
+          onRefuse={() => void decide(request, false)}
+        />
+      ))}
+    </section>
+  );
+}
+
+function ApprovalCard({
+  request,
+  seconds,
+  busy,
+  remember,
+  onRemember,
+  onAccept,
+  onRefuse,
+}: {
+  request: GatewayApprovalRequestParams;
+  seconds: number;
+  busy: boolean;
+  remember: boolean;
+  onRemember: (value: boolean) => void;
+  onAccept: () => void;
+  onRefuse: () => void;
+}) {
+  const entries = useMemo(
+    () =>
+      request.kind === "scenario" && request.before && request.after
+        ? diffScenarios(request.before, request.after)
+        : [],
+    [request],
+  );
+  const titleId = `approval-${request.approvalId}`;
+
+  return (
+    <article className="approval-card" aria-labelledby={titleId}>
+      <header className="approval-card__head">
+        <Badge tone="warn">Proposée par {request.client}</Badge>
+        <span className="ui-muted" aria-label="Temps restant">
+          {seconds} s
+        </span>
+      </header>
+      <h3 id={titleId}>{request.title}</h3>
+      <p className="ui-muted">
+        {gatewayToolLabel(request.tool)}
+        {request.projectName ? ` · ${request.projectName}` : ""}
+      </p>
+      {request.kind === "scenario" ? (
+        <>
+          <p>
+            Acceptée, elle crée une nouvelle branche ; votre branche active ne change pas.
+          </p>
+          <BranchDiff entries={entries} leftLabel="Branche source" rightLabel="Proposition" />
+        </>
+      ) : null}
+      {request.kind === "project" ? (
+        <p>Un nouveau projet sera créé ; vos projets existants ne changent pas.</p>
+      ) : null}
+      {request.kind === "export" ? (
+        <p>
+          Vous choisissez l'emplacement du fichier. L'agent saura seulement que le dossier a
+          été exporté.
+        </p>
+      ) : null}
+      <label className="approval-card__remember">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(event) => onRemember(event.target.checked)}
+          disabled={busy}
+        />
+        Toujours autoriser cet outil pour {request.client}
+      </label>
+      <div className="ui-actions">
+        <Button onClick={onAccept} disabled={busy}>
+          Accepter
+        </Button>
+        <Button variant="ghost" onClick={onRefuse} disabled={busy}>
+          Refuser
+        </Button>
+      </div>
+    </article>
+  );
+}

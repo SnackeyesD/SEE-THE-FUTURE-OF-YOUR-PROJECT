@@ -107,12 +107,12 @@ def _advance(store: ProjectStore, project_id: str, target: str) -> None:
 def data(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
     project_id = _required_text(params, "projectId")
     store.projects.require(project_id)
-    scenarios = store.scenarios.list(project_id, limit=1)
+    scenario = store.scenarios.default(project_id)
     runs = store.runs.list(project_id, limit=1)
     return {
         "projectId": project_id,
         "brief": _brief_payload(store.briefs.latest(project_id)),
-        "scenario": _scenario_payload(scenarios[0] if scenarios else None),
+        "scenario": _scenario_payload(scenario),
         "run": _run_payload(store, runs[0] if runs else None),
     }
 
@@ -468,7 +468,8 @@ def create_version(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any
             raise StorageValidationError("scenarioId doit être une chaîne non vide")
         record = _require_scenario(store, project_id, scenario_id.strip())
     else:
-        records = store.scenarios.list(project_id, limit=1)
+        default = store.scenarios.default(project_id)
+        records = [default] if default is not None else []
         if not records:
             raise StorageValidationError(
                 "aucun scénario enregistré: impossible de créer une version"
@@ -544,7 +545,8 @@ def simulate(
         if scenario_id is not None:
             scenario_payload = _require_scenario(store, project_id, scenario_id).scenario
         else:
-            existing = store.scenarios.list(project_id, limit=1)
+            default = store.scenarios.default(project_id)
+            existing = [default] if default is not None else []
             if not existing:
                 raise StorageValidationError(
                     "aucun scénario enregistré: définissez les hypothèses avant de simuler"
@@ -636,8 +638,7 @@ def _persist_result(
                 scenario=scenario_payload,
             )
     else:
-        scenarios = store.scenarios.list(project_id, limit=1)
-        record = scenarios[0] if scenarios else None
+        record = store.scenarios.default(project_id)
         if (
             record is None
             or create_scenario is True

@@ -34,6 +34,10 @@ const ipc = vi.hoisted(() => ({
   pingSidecar: vi.fn(),
   restartSidecar: vi.fn(),
   onSidecarStatus: vi.fn(),
+  onGatewayApproval: vi.fn(),
+  onGatewayConnections: vi.fn(),
+  getGatewayStatus: vi.fn(),
+  listPendingApprovals: vi.fn(),
   onAgentDelta: vi.fn(),
   cancelAgentTurn: vi.fn(),
   uiLog: vi.fn(),
@@ -77,6 +81,10 @@ beforeEach(() => {
   ipc.listRoles.mockResolvedValue({ assignments: [] });
   ipc.onSimulationProgress.mockResolvedValue(() => undefined);
   ipc.onSidecarStatus.mockResolvedValue(() => undefined);
+  ipc.onGatewayApproval.mockResolvedValue(() => undefined);
+  ipc.onGatewayConnections.mockResolvedValue(() => undefined);
+  ipc.getGatewayStatus.mockRejectedValue(new Error("indisponible"));
+  ipc.listPendingApprovals.mockResolvedValue({ requests: [] });
   ipc.uiLog.mockResolvedValue(undefined);
   ipc.onSimulationEvent.mockResolvedValue(() => undefined);
   ipc.onAnalysisEvent.mockResolvedValue(() => undefined);

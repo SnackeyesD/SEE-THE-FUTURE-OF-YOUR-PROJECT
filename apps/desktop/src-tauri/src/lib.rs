@@ -1,5 +1,9 @@
 mod applog;
+mod bridge;
+mod cli;
+mod gateway;
 mod keychain;
+mod mcpb;
 mod sidecar;
 
 use std::collections::VecDeque;
@@ -9,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use sidecar::{IpcError, SidecarHandle, SidecarManager, SidecarStatus};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 
@@ -304,6 +308,57 @@ async fn report_build(state: ManagerState<'_>, params: Value) -> Result<Value, I
 }
 
 #[tauri::command]
+async fn gateway_approval_respond(
+    state: ManagerState<'_>,
+    params: Value,
+) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.approval.respond", params).await
+}
+
+#[tauri::command]
+async fn gateway_approval_pending(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.approval.pending", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_permission_list(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.list", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_permission_revoke(
+    state: ManagerState<'_>,
+    params: Value,
+) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.revoke", params).await
+}
+
+#[tauri::command]
+async fn gateway_permission_set(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.set", params).await
+}
+
+#[tauri::command]
+async fn gateway_permission_reset(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.permission.reset", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_tools(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.tools", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_journal_list(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.journal.list", params).await
+}
+
+#[tauri::command]
+async fn gateway_journal_clear(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.journal.clear", json!({})).await
+}
+
+#[tauri::command]
 async fn report_build_pdf(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
     sidecar_request(&state, "report.buildPdf", params).await
 }
@@ -584,9 +639,275 @@ async fn app_log_tail(lines: Option<usize>) -> Result<Vec<String>, IpcError> {
     off_main_thread(move || Ok(applog::tail(lines))).await
 }
 
+/// Point d'entrée du pont `see-the-future mcp` (sans fenêtre ni sidecar).
+pub fn run_mcp_bridge() -> i32 {
+    bridge::run_mcp()
+}
+
+pub fn run_cli(args: &[String]) -> i32 {
+    cli::run(args)
+}
+
+/// Relais des messages MCP authentifiés vers la passerelle du sidecar.
+const CONNECTIONS_EVENT: &str = "gateway:connections";
+
+struct SidecarRelay(Arc<SidecarHandle>, Option<tauri::AppHandle>);
+
+impl gateway::Relay for SidecarRelay {
+    fn connections_changed(&self, clients: Vec<String>) {
+        if let Some(app) = &self.1 {
+            let _ = app.emit(CONNECTIONS_EVENT, json!({ "clients": clients }));
+        }
+    }
+
+    fn disconnect(&self, connection_id: &str) {
+        let _ = self.0.request(
+            "gateway.disconnect",
+            json!({ "connectionId": connection_id }),
+        );
+    }
+
+    fn relay(
+        &self,
+        connection_id: &str,
+        client: &str,
+        message: Value,
+    ) -> Result<Option<Value>, String> {
+        self.0
+            .request(
+                "gateway.message",
+                json!({ "connectionId": connection_id, "client": client, "message": message }),
+            )
+            .map(|result| {
+                result
+                    .get("reply")
+                    .cloned()
+                    .filter(|reply| !reply.is_null())
+            })
+            .map_err(|error| error.message)
+    }
+}
+
+#[derive(Default)]
+struct GatewayState(Mutex<Option<gateway::GatewayServer>>);
+
+fn gateway_error(message: impl Into<String>) -> IpcError {
+    IpcError::shell("gateway", message)
+}
+
+fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
+    let state = app.state::<GatewayState>();
+    let mut server = state
+        .0
+        .lock()
+        .map_err(|error| gateway_error(error.to_string()))?;
+    if server.is_some() {
+        return Ok(());
+    }
+    let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+    let relay_handle = Arc::clone(&handle);
+    let token = gateway::ensure_token().map_err(keychain_error)?;
+    let data_dir =
+        gateway::data_dir().ok_or_else(|| gateway_error("dossier de données introuvable"))?;
+    gateway::prepare_socket_dir(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
+    let name = gateway::socket_name(&data_dir).map_err(|error| gateway_error(error.to_string()))?;
+    let mut started = gateway::GatewayServer::start(
+        name,
+        token,
+        Arc::new(SidecarRelay(relay_handle, Some(app.clone()))),
+    )
+    .map_err(|error| gateway_error(format!("passerelle indisponible: {error}")))?;
+    if let Err(error) = gateway::secure_socket_file(&data_dir) {
+        started.stop();
+        return Err(gateway_error(format!("passerelle indisponible: {error}")));
+    }
+    handle.set_gateway_sink(Some(started.sink()));
+    *server = Some(started);
+    applog::write("gateway", "INFO", "passerelle agents activée");
+    Ok(())
+}
+
+fn stop_gateway(app: &tauri::AppHandle) {
+    let state = app.state::<GatewayState>();
+    let taken = state.0.lock().ok().and_then(|mut server| server.take());
+    if let Ok(handle) = sidecar_handle(&app.state::<Mutex<SidecarManager>>()) {
+        handle.set_gateway_sink(None);
+    }
+    if let Some(mut server) = taken {
+        server.stop();
+        applog::write("gateway", "INFO", "passerelle agents désactivée");
+    }
+    let _ = app.emit(CONNECTIONS_EVENT, json!({ "clients": [] }));
+}
+
+fn gateway_status_value(app: &tauri::AppHandle) -> Result<Value, IpcError> {
+    let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+    let mut status = handle.request("gateway.status", json!({}))?;
+    let (listening, connections, clients) = app
+        .state::<GatewayState>()
+        .0
+        .lock()
+        .ok()
+        .and_then(|server| {
+            server
+                .as_ref()
+                .map(|server| (true, server.connections(), server.clients()))
+        })
+        .unwrap_or((false, 0, Vec::new()));
+    if let Some(object) = status.as_object_mut() {
+        object.insert("listening".into(), json!(listening));
+        object.insert("connections".into(), json!(connections));
+        object.insert("clients".into(), json!(clients));
+        let command = std::env::current_exe()
+            .ok()
+            .map(|path| path.to_string_lossy().into_owned());
+        object.insert("command".into(), json!(command));
+        object.insert("mcpbSupported".into(), json!(mcpb::platform().is_some()));
+    }
+    Ok(status)
+}
+
+fn cli_result(result: Result<Value, String>) -> Result<Value, IpcError> {
+    result.map_err(|message| IpcError::shell("cli_install", message))
+}
+
+fn mcpb_path(app: &tauri::AppHandle) -> Result<(std::path::PathBuf, &'static str), IpcError> {
+    let platform = mcpb::platform().ok_or_else(|| {
+        IpcError::shell("mcpb", "Claude Desktop n'existe que sur macOS et Windows")
+    })?;
+    let exe =
+        std::env::current_exe().map_err(|error| IpcError::shell("mcpb", error.to_string()))?;
+    let dir = gateway::data_dir()
+        .ok_or_else(|| IpcError::shell("mcpb", "dossier de données introuvable"))?
+        .join("mcpb");
+    let version = app.package_info().version.to_string();
+    let path = mcpb::build(&dir, &exe, &version, platform)
+        .map_err(|message| IpcError::shell("mcpb", message))?;
+    Ok((path, platform))
+}
+
+/// Construit le paquet `.mcpb` et renvoie la commande exacte qui l'ouvrirait.
+#[tauri::command]
+async fn mcpb_prepare(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        if mcpb::platform().is_none() {
+            return Ok(json!({ "supported": false }));
+        }
+        let (path, platform) = mcpb_path(&app)?;
+        let command = mcpb::open_command(&path)
+            .ok_or_else(|| IpcError::shell("mcpb", "ouverture non prise en charge"))?;
+        Ok(json!({
+            "supported": true,
+            "platform": platform,
+            "path": path.to_string_lossy(),
+            "command": mcpb::display(&command),
+        }))
+    })
+    .await
+}
+
+/// Reconstruit le paquet puis l'ouvre avec Claude Desktop (jamais un chemin venu de l'UI).
+#[tauri::command]
+async fn mcpb_open(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        let (path, _) = mcpb_path(&app)?;
+        let (program, args) = mcpb::open_command(&path)
+            .ok_or_else(|| IpcError::shell("mcpb", "ouverture non prise en charge"))?;
+        std::process::Command::new(program)
+            .args(args)
+            .spawn()
+            .map_err(|error| IpcError::shell("mcpb", error.to_string()))?;
+        Ok(json!({ "opened": true }))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cli_status() -> Result<Value, IpcError> {
+    off_main_thread(|| {
+        cli_result(cli::install::paths().map(|(link, exe)| {
+            let mut status = cli::install::status_at(&link, &exe);
+            status["skill"] = json!(cli::SKILL);
+            status
+        }))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cli_install() -> Result<Value, IpcError> {
+    off_main_thread(|| {
+        cli_result(
+            cli::install::paths().and_then(|(link, exe)| cli::install::install_at(&link, &exe)),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cli_uninstall() -> Result<Value, IpcError> {
+    off_main_thread(|| {
+        cli_result(
+            cli::install::paths().and_then(|(link, exe)| cli::install::uninstall_at(&link, &exe)),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn gateway_status(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || gateway_status_value(&app)).await
+}
+
+#[tauri::command]
+async fn gateway_set_enabled(app: tauri::AppHandle, enabled: bool) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        let handle = sidecar_handle(&app.state::<Mutex<SidecarManager>>())?;
+        handle.request("gateway.settings.set", json!({ "enabled": enabled }))?;
+        if enabled {
+            start_gateway(&app)?;
+        } else {
+            stop_gateway(&app);
+        }
+        gateway_status_value(&app)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn gateway_revoke(app: tauri::AppHandle) -> Result<Value, IpcError> {
+    off_main_thread(move || {
+        let token = gateway::regenerate_token().map_err(keychain_error)?;
+        if let Ok(server) = app.state::<GatewayState>().0.lock() {
+            if let Some(server) = server.as_ref() {
+                server.rotate_token(token);
+            }
+        }
+        applog::write("gateway", "INFO", "accès des agents révoqué");
+        gateway_status_value(&app)
+    })
+    .await
+}
+
+/// Rouvre la passerelle au démarrage si l'utilisateur l'avait activée.
+fn restore_gateway(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        let enabled = sidecar_handle(&app.state::<Mutex<SidecarManager>>())
+            .and_then(|handle| handle.request("gateway.settings.get", json!({})))
+            .map(|settings| settings.get("enabled") == Some(&json!(true)))
+            .unwrap_or(false);
+        if enabled {
+            if let Err(error) = start_gateway(&app) {
+                applog::write("gateway", "ERROR", &error.message);
+            }
+        }
+    });
+}
+
 pub fn run() {
     tauri::Builder::default()
         .manage(Mutex::new(SidecarManager::new()))
+        .manage(GatewayState::default())
         .setup(|app| {
             if let Ok(log_dir) = app.path().app_log_dir() {
                 if let Err(error) = applog::init(log_dir) {
@@ -625,6 +946,7 @@ pub fn run() {
                 manager.enable_supervision();
             }
             start_supervisor(app.handle().clone());
+            restore_gateway(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -667,7 +989,24 @@ pub fn run() {
             provider_models,
             provider_chat,
             ui_log,
-            app_log_tail
+            app_log_tail,
+            gateway_status,
+            cli_status,
+            mcpb_prepare,
+            mcpb_open,
+            cli_install,
+            cli_uninstall,
+            gateway_set_enabled,
+            gateway_revoke,
+            gateway_approval_respond,
+            gateway_approval_pending,
+            gateway_permission_list,
+            gateway_permission_revoke,
+            gateway_permission_set,
+            gateway_permission_reset,
+            gateway_tools,
+            gateway_journal_list,
+            gateway_journal_clear
         ])
         .build(tauri::generate_context!())
         .expect("erreur au démarrage de l'application Tauri")
@@ -677,6 +1016,7 @@ pub fn run() {
                 tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }
             ) {
                 SHUTTING_DOWN.store(true, Ordering::SeqCst);
+                stop_gateway(app_handle);
                 let state = app_handle.state::<Mutex<SidecarManager>>();
                 let locked = state.lock();
                 if let Ok(manager) = locked {
@@ -689,6 +1029,170 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gateway_relays_mcp_messages_to_the_sidecar() {
+        use std::io::{BufRead, BufReader, Write};
+
+        use interprocess::local_socket::{prelude::*, Stream};
+
+        let data_dir = std::env::temp_dir().join(format!("see-gateway-e2e-{}", std::process::id()));
+        std::fs::create_dir_all(&data_dir).unwrap();
+        let manager = SidecarManager::new();
+        manager.set_data_dir(data_dir);
+        let handle = manager.handle();
+        handle
+            .request("gateway.settings.set", json!({ "enabled": true }))
+            .expect("réglage de la passerelle");
+
+        let name = gateway::tests::test_name("e2e");
+        let server = gateway::GatewayServer::start(
+            name.clone(),
+            "jeton".into(),
+            Arc::new(SidecarRelay(Arc::clone(&handle), None)),
+        )
+        .unwrap();
+        handle.set_gateway_sink(Some(server.sink()));
+        let project = handle
+            .request("project.create", json!({ "name": "Essai agent" }))
+            .expect("projet");
+        let project_id = project["project"]["id"].as_str().unwrap().to_string();
+        handle
+            .request(
+                "project.scenario.save",
+                json!({ "projectId": project_id, "scenario": {
+                    "name": "Base", "horizonMonths": 3,
+                    "assumptions": {
+                        "initial_cash": { "value": 1000 }, "unit_price": { "value": 20 },
+                        "unit_cost": { "value": 8 }, "fixed_costs_monthly": { "value": 100 },
+                        "demand_mean_monthly": { "value": 50 }, "demand_cv": { "value": 0.2 },
+                        "loss_rate": { "value": 0 }, "target_stock_months": { "value": 1 },
+                        "reorder_lead_time_months": { "value": 1 },
+                        "initial_stock": { "value": 100 }, "tax_rate": { "value": 0 }
+                    }
+                } }),
+            )
+            .expect("scénario");
+
+        let stream = Stream::connect(name.borrow()).unwrap();
+        let mut writer = &stream;
+        let mut reader = BufReader::new(&stream);
+        let mut exchange = |message: Value| -> Value {
+            let mut line = serde_json::to_vec(&message).unwrap();
+            line.push(b'\n');
+            writer.write_all(&line).unwrap();
+            let mut reply = String::new();
+            reader.read_line(&mut reply).unwrap();
+            serde_json::from_str(&reply).unwrap()
+        };
+
+        assert_eq!(
+            exchange(json!({ "token": "jeton", "client": "essai" })),
+            json!({ "ok": true })
+        );
+        let initialized = exchange(json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": { "protocolVersion": "2025-11-25" }
+        }));
+        assert_eq!(
+            initialized["result"]["serverInfo"]["name"],
+            json!("see-the-future")
+        );
+        assert_eq!(
+            initialized["result"]["protocolVersion"],
+            json!("2025-11-25")
+        );
+        let tools = exchange(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }));
+        let names: Vec<&str> = tools["result"]["tools"]
+            .as_array()
+            .expect("liste d'outils")
+            .iter()
+            .filter_map(|tool| tool["name"].as_str())
+            .collect();
+        assert!(names.contains(&"list_projects"));
+        assert!(names.contains(&"run_simulation"));
+
+        let mut line = serde_json::to_vec(&json!({
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {
+                "name": "run_simulation",
+                "arguments": { "projectId": project_id, "quality": "draft" },
+                "_meta": { "progressToken": "p" }
+            }
+        }))
+        .unwrap();
+        line.push(b'\n');
+        writer.write_all(&line).unwrap();
+        let mut progress = 0;
+        let result = loop {
+            let mut reply = String::new();
+            reader.read_line(&mut reply).unwrap();
+            let reply: Value = serde_json::from_str(&reply).unwrap();
+            if reply["method"] == json!("notifications/progress") {
+                assert_eq!(reply["params"]["progressToken"], json!("p"));
+                progress += 1;
+                continue;
+            }
+            break reply;
+        };
+        assert!(progress >= 1, "progression attendue avant la réponse");
+        assert_eq!(result["id"], json!(3));
+        assert_eq!(
+            result["result"]["structuredContent"]["run"]["persisted"],
+            json!(false)
+        );
+
+        let mut line = serde_json::to_vec(&json!({
+            "jsonrpc": "2.0", "id": 4, "method": "tools/call",
+            "params": { "name": "list_projects", "arguments": {} }
+        }))
+        .unwrap();
+        line.push(b'\n');
+        writer.write_all(&line).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        let mcp_projects: Value = serde_json::from_str(&reply).unwrap();
+        let run_cli = |line: &str| -> (i32, String, String) {
+            let connection = bridge::connect_with(name.borrow(), "jeton", "see-cli")
+                .unwrap_or_else(|_| panic!("connexion de la CLI"));
+            let mut session = cli::Session::new(cli::Duplex(connection));
+            let args: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+            let invocation = cli::parse(&args, false).expect("ligne de commande");
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = cli::execute(&mut session, &invocation, &mut out, &mut err, false);
+            (
+                code,
+                String::from_utf8(out).unwrap(),
+                String::from_utf8(err).unwrap(),
+            )
+        };
+        let (code, out, _) = run_cli("projects list");
+        assert_eq!(code, cli::EXIT_OK);
+        assert_eq!(
+            serde_json::from_str::<Value>(&out).unwrap(),
+            mcp_projects["result"]["structuredContent"],
+            "parité CLI / MCP"
+        );
+        let (code, out, _) = run_cli(&format!("project show {project_id} --json"));
+        assert_eq!(code, cli::EXIT_OK);
+        assert_eq!(
+            serde_json::from_str::<Value>(&out).unwrap()["project"]["projectId"],
+            json!(project_id)
+        );
+        let (code, _, err) = run_cli(&format!("runs list {project_id} --bogus 1"));
+        assert_eq!(code, cli::EXIT_USAGE);
+        assert!(err.contains("option inconnue"));
+        handle
+            .request(
+                "gateway.permission.set",
+                json!({ "client": "*", "tool": "list_templates", "decision": "deny" }),
+            )
+            .expect("règle");
+        let (code, _, err) = run_cli("templates list");
+        assert_eq!(code, cli::EXIT_REFUSED);
+        assert!(!err.is_empty());
+        manager.shutdown();
+    }
 
     #[test]
     fn restart_budget_stops_a_crash_loop() {
