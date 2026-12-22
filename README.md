@@ -8,9 +8,12 @@ cadrer le projet et à expliquer les résultats. L'IA comprend et explique, mais
 c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
 
 > **État** : pré-release [`v3.0.0-beta.1`](https://github.com/SnackeyesD/SEE-THE-FUTURE-OF-YOUR-PROJECT/releases/tag/v3.0.0-beta.1)
-> (cockpit interactif V3). En cours : **V4, agents externes** (MCP, commande
-> `see`, vues MCP Apps), voir [`docs/V3`](docs/V3/README.md). Les nouveautés et
-> les limites connues sont dans [`CHANGELOG.md`](CHANGELOG.md).
+> (cockpit interactif V3). **V4 — agents externes** : fonctionnalités livrées
+> (passerelle MCP locale, 16 outils, commande `see`, Skill, vue MCP Apps,
+> paquet `.mcpb`) ; validation des parcours clients et publication en cours
+> (jalon D). Voir [`docs/V3`](docs/V3/README.md), la
+> [compatibilité des clients MCP](docs/V3/09-durcissement-distribution/compatibilite.md)
+> et [`CHANGELOG.md`](CHANGELOG.md) pour les nouveautés et limites connues.
 
 ## Ce que fait l'application
 
@@ -33,10 +36,13 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
   le relais.
 - **Dossier de pitch** Markdown et PDF, généré hors ligne depuis un run final,
   sans recalcul.
-- **Agents externes (V4, aperçu)** : Claude Code, Codex, Claude Desktop,
-  Gemini CLI ou Cursor peuvent consulter les projets, lancer des simulations
-  et *proposer* des changements, que l'utilisateur valide dans l'application.
-  Voir [Connecter un agent IA](#connecter-un-agent-ia).
+- **Agents externes (V4)** : Claude Code, Claude Desktop, Codex CLI, Gemini
+  CLI, Cursor ou tout client MCP stdio consultent les projets, lancent des
+  simulations et *proposent* des changements, que l'utilisateur valide dans
+  l'application. Passerelle locale désactivée par défaut (socket `0600`, jeton
+  du trousseau, aucun port réseau), 16 outils de lecture, de calcul et de
+  proposition, commande `see` pour les agents avec terminal, Skill et vue MCP
+  Apps. Voir [Connecter un agent IA](#connecter-un-agent-ia).
 - **Hors ligne d'abord** : sans fournisseur IA, tout fonctionne (brief,
   simulation, résultats, exports, explication déterministe).
 
@@ -53,13 +59,17 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
 **Windows** : Visual Studio Build Tools (C++ et Windows SDK) et WebView2
 (déjà présent sur Windows 10/11).
 
-**Linux (Ubuntu, Pop!_OS)** : dépendances de Tauri 2 (WebKitGTK) et en-têtes
-D-Bus pour le trousseau (Secret Service, GNOME Keyring), qui doit être
-déverrouillé :
+**Linux (Ubuntu, Pop!_OS)** : dépendances de Tauri 2 (WebKitGTK, GTK) et
+en-têtes D-Bus pour le trousseau (Secret Service, GNOME Keyring) :
 
 ```bash
-sudo apt install libwebkit2gtk-4.1-dev libdbus-1-dev pkg-config
+sudo apt install build-essential pkg-config libdbus-1-dev libgtk-3-dev \
+  libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev \
+  libssl-dev libxdo-dev patchelf
 ```
+
+Le trousseau doit être déverrouillé : il stocke les clés API et le jeton de la
+passerelle des agents externes.
 
 **macOS** : Xcode Command Line Tools (`xcode-select --install`).
 
@@ -90,6 +100,7 @@ npm run dev
 | `npm run typecheck` | TypeScript strict |
 | `npm run ui:check` | Garde-fous du design system (tokens, polices, styles morts) |
 | `npm run protocol:generate` / `protocol:check` | Types TS et Python générés depuis le schéma / vérification |
+| `npm run catalog:generate` / `catalog:check` | Catalogue d'événements exporté depuis le moteur / vérification |
 | `npm run mcp-app:build` / `mcp-app:check` | Vue MCP Apps autonome / vérification (à jour, sans URL externe, ≤ 150 kB gzip) |
 | `npm run secrets:check` | Aucun secret dans les fichiers suivis |
 | `npm run <paquet>:sync` / `:test` / `:lint` | Pour `sidecar`, `engine`, `providers`, `storage`, `agent`, `sandbox`, `benchmarks`, `reporting` |
@@ -102,36 +113,56 @@ et `cargo test` dans `apps/desktop/src-tauri`.
 ## Connecter un agent IA
 
 1. Dans l'application : **Réglages → Agents externes → Activer**. La
-   passerelle est désactivée par défaut et n'ouvre aucun port réseau.
+   passerelle est désactivée par défaut, n'ouvre aucun port réseau et n'écoute
+   que sur une socket locale réservée à l'utilisateur (jeton de 256 bits dans
+   le trousseau). **L'application doit rester ouverte** : sinon le pont renvoie
+   une erreur lisible et le code de sortie `3`.
 2. Copier la ligne affichée pour votre agent, par exemple pour Claude Code :
    ```bash
    claude mcp add see-the-future -- "<chemin de l'exécutable>" mcp
    ```
    L'écran donne aussi la configuration Codex (`config.toml`) et la
-   configuration JSON (Claude Desktop, Gemini CLI, Cursor). Ces lignes ne
-   contiennent aucun secret.
+   configuration JSON générique (Claude Desktop, Gemini CLI, Cursor, ou tout
+   autre client MCP stdio). Ces lignes ne contiennent aucun secret.
 3. Sur macOS et Windows, **Installer dans Claude Desktop** crée un paquet
-   `.mcpb` local (sans secret) et l'ouvre dans Claude Desktop.
+   `.mcpb` local (sans secret) et l'ouvre dans Claude Desktop. Sous Linux,
+   utiliser la ligne `claude mcp add` ou la configuration JSON.
 4. Pour les agents qui ont un terminal, **Installer la commande see** crée un
-   lien sans droits administrateur. Exemples :
-   `see projects list`, `see results <projet>`, `see compare <projet> <runA> <runB>`.
-   Le Skill [`skills/see-the-future/SKILL.md`](skills/see-the-future/SKILL.md)
-   explique à l'agent quand et comment s'en servir.
+   lien sans droits administrateur (`~/.local/bin/see` sur macOS et Linux,
+   `%LOCALAPPDATA%\SeeTheFuture\bin` sur Windows). Exemples :
+   `see help`, `see projects list`, `see results <projet>`,
+   `see compare <projet> <runA> <runB>`. Hors terminal, la sortie JSON est
+   identique au `structuredContent` de l'outil MCP. Le Skill
+   [`skills/see-the-future/SKILL.md`](skills/see-the-future/SKILL.md) explique
+   à l'agent quand et comment s'en servir ; le copier dans le dossier de
+   Skills de l'agent.
+
+Les 16 outils exposés couvrent la lecture (projets, scénarios, runs finaux,
+résultats P10/P50/P90, provenance, benchmarks, modèles), le calcul
+(simulations draft ou finales, comparaison, recherche d'objectif, sensibilité,
+avec progression et annulation) et les propositions (hypothèses, événements,
+projet depuis un modèle, export du dossier). La CLI et le serveur MCP partagent
+le même catalogue, les mêmes permissions et le même journal.
 
 Ce qui encadre les agents :
 - **Validation** : toute écriture passe par une fenêtre de validation dans
-  l'app. Si l'utilisateur accepte, une branche « proposée par … » est créée ;
-  s'il refuse, rien n'est écrit.
+  l'app (diff calculé par l'application, refus automatique après 2 minutes).
+  Si l'utilisateur accepte, une branche « proposée par … » est créée sans
+  changer la branche active ; s'il refuse, rien n'est écrit.
 - **Permissions** : elles se règlent outil par outil (Autoriser, Demander,
-  Refuser).
+  Refuser), avec « Rétablir ».
 - **Journal** : il est local et ne garde jamais le contenu des appels.
-- **Révocation** : un clic coupe tous les agents.
-- **Graphiques** : les clients compatibles MCP Apps affichent l'éventail et
-  les indicateurs dans la conversation.
+- **Révocation** : un clic coupe tous les agents et fait tourner le jeton.
+- **Graphiques** : les clients compatibles MCP Apps (Claude Desktop, par
+  exemple) affichent l'éventail P10–P90 et les indicateurs dans la
+  conversation, sans réseau ni recalcul.
+- **Réponses filtrées** : clés, chemins et courriels sont retirés ; les textes
+  saisis par l'utilisateur sont balisés comme données (`userText`).
 
 Détails : [guide utilisateur §6](docs/guide-utilisateur.md), ADR
 [0022](docs/adr/0022-passerelle-agents-externes.md) et
-[0023](docs/adr/0023-securite-agents-externes.md).
+[0023](docs/adr/0023-securite-agents-externes.md), [modèle de menace et tests
+de sécurité](docs/V3/09-durcissement-distribution/securite.md).
 
 ## Architecture
 
@@ -143,13 +174,17 @@ UI React ──invoke/events──▶ shell Rust (Tauri 2) ──JSON-RPC 2.0 (N
 ```
 
 - **Protocole** : il est défini une seule fois dans
-  `packages/protocol/schema/messages.schema.json`. Les types TypeScript et
-  Python en sont générés.
+  `packages/protocol/schema/messages.schema.json` (version courante `1.19.0`).
+  Les types TypeScript et Python en sont générés.
 - **Moteur** : il est le seul à produire des chiffres. Il dépend uniquement de
   numpy et pydantic, et ses tirages sont reproductibles par préfixe
   (ADR 0010).
 - **Fournisseurs IA** : tous les appels passent par `packages/providers`.
 - **Clés API** : elles ne sont stockées que dans le trousseau du système.
+- **Passerelle des agents** : socket locale réservée à l'utilisateur (`0600`
+  sur Unix, named pipe sur Windows), jeton de 256 bits dans le trousseau,
+  aucun port TCP ; toute écriture passe par une validation dans l'app
+  (ADR 0022, 0023).
 
 ## Structure
 
@@ -171,6 +206,7 @@ data/benchmark-packs/         packs sourcés, schéma, clés publiques
 data/examples/                projets d'exemple importables
 skills/see-the-future/        Skill de la commande see
 docs/                         ADR, guide utilisateur, plans V1 à V4, perf, release, légal
+infra/scripts/                copie des assets Pyodide, génération des icônes
 scripts/                      vérifications, bancs de performance
 ```
 
@@ -180,8 +216,11 @@ scripts/                      vérifications, bancs de performance
 - [Décisions d'architecture (ADR 0001 à 0023)](docs/adr)
 - Plans d'implémentation : [V1](docs/V1), [V3 — cockpit](docs/V2),
   [V4 — agents externes](docs/V3/README.md)
+- [Sécurité de la passerelle](docs/V3/09-durcissement-distribution/securite.md)
+  et [compatibilité des clients MCP](docs/V3/09-durcissement-distribution/compatibilite.md)
 - [Performance](docs/perf), [publication et rollback](docs/release),
   [confidentialité et CGU provisoires](docs/legal)
+- [Journal des modifications](CHANGELOG.md), [architecture desktop](ARCHITECTURE-DESKTOP.md)
 - Règles du dépôt pour les contributeurs et les agents : [`CLAUDE.md`](CLAUDE.md)
 
 ## Dépannage
@@ -192,6 +231,9 @@ scripts/                      vérifications, bancs de performance
 | La clé API disparaît au redémarrage | Déverrouiller le trousseau. Vérifier les backends de `keyring` avec `cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml -e features -i keyring` |
 | `protocol:check` ou `mcp-app:check` échoue | Lancer `npm run protocol:generate` ou `npm run mcp-app:build`, puis committer les fichiers générés |
 | L'agent ne se connecte pas | Ouvrir l'application et activer Réglages → Agents externes (code de sortie 3 sinon) |
+| La passerelle ne s'active pas | Déverrouiller le trousseau Secret Service (GNOME Keyring), puis réessayer ; le détail est dans le journal technique |
+| `see` lance une visionneuse au lieu de la CLI | `/usr/bin/see` (run-mailcap) masque le lien : vérifier que `~/.local/bin` précède `/usr/bin` dans le `PATH`, puis `which see` |
+| Tauri ne compile pas sous Linux | Installer les paquets système de la section Prérequis (WebKitGTK, GTK, D-Bus, etc.) |
 | Rust ne compile pas sous Windows | Vérifier Visual Studio Build Tools (C++ et Windows SDK) |
 
 Journal technique : `desktop.log` dans le dossier de logs de l'application.
