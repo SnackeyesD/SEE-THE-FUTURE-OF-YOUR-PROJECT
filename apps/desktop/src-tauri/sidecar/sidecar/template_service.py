@@ -12,6 +12,7 @@ import copy
 import json
 import os
 import re
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -175,6 +176,11 @@ class TemplateService:
                     "seed": template.seed,
                 },
             )["version"]
+            # La branche par défaut est la plus récente : les variantes du modèle
+            # sont datées juste avant le scénario de base, qui reste celui ouvert.
+            before_base = (
+                datetime.fromisoformat(saved["createdAt"]) - timedelta(milliseconds=1)
+            ).isoformat()
             created_branches = [
                 project_service.branch_scenario(
                     store,
@@ -184,6 +190,7 @@ class TemplateService:
                         "label": label,
                         "scenario": branch_payload,
                     },
+                    created_at=before_base,
                 )["scenario"]
                 for label, branch_payload in branches
             ]

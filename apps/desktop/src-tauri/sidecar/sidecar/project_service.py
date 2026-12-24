@@ -199,7 +199,8 @@ def save_scenario(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]
     return {"scenario": _scenario_payload(record)}
 
 
-def branch_scenario(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
+def branch_scenario(store: ProjectStore, params: dict[str, Any], *,
+                    created_at: str | None = None) -> dict[str, Any]:
     """Crée une branche depuis un scénario existant.
 
     Le parent reste intact : la branche porte ses propres hypothèses, son
@@ -257,6 +258,7 @@ def branch_scenario(store: ProjectStore, params: dict[str, Any]) -> dict[str, An
         payload,
         parent_id=parent.id,
         branch_label=label,
+        created_at=created_at,
     )
     _advance(store, project_id, "hypotheses_set")
     return {"scenario": _scenario_payload(record)}

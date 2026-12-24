@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from test_gateway_compute import _project
 from test_gateway_tools import _final_run
 
 from sidecar import agent_service, gateway_proposals, gateway_service, storage_service
-from sidecar.mcp_server import McpServer
+from sidecar.mcp_server import McpServer, ToolError
 
 UNTOUCHED_TABLES = {"gateway_journal", "schema_migrations", "sqlite_sequence"}
 TEMPLATE_ID = "retail-depot-brazzaville"
@@ -283,3 +284,50 @@ def test_proposal_tools_ask_and_are_not_destructive() -> None:
         assert tool["annotations"]["destructiveHint"] is False
         assert tool["annotations"]["readOnlyHint"] is False
     assert all(tool.default_permission == "ask" for tool in gateway_proposals.PROPOSAL_TOOLS)
+
+
+def _merge(previous: dict[str, Any], **proposal: Any) -> dict[str, Any]:
+    return gateway_proposals._merge_hypothesis("unit_price", previous, proposal)
+
+
+def test_value_alone_moves_the_distribution_and_bounds() -> None:
+    previous = {"value": 100, "min": 80, "max": 120, "confidence": 0.8, "source": "Enquête",
+                "description": "Prix", "provenance": {"source": "pack"},
+                "distribution": {"kind": "normal", "mean": 100, "std": 10}}
+    moved = _merge(previous, value=150)
+    assert moved == {"value": 150, "min": 120, "max": 180, "description": "Prix",
+                     "distribution": {"kind": "normal", "mean": 150, "std": 15}}
+    assert previous["distribution"]["mean"] == 100
+
+    triangular = _merge({"value": 10, "distribution": {
+        "kind": "triangular", "low": 8, "mode": 10, "high": 14}}, value=5)
+    assert triangular["distribution"] == {"kind": "triangular", "low": 4, "mode": 5, "high": 7}
+    lognormal = _merge({"value": 10, "distribution": {
+        "kind": "lognormal", "mean": 2.0, "sigma": 0.3}}, value=20)
+    assert lognormal["distribution"]["mean"] == pytest.approx(2.0 + math.log(2))
+    assert lognormal["distribution"]["sigma"] == 0.3
+    empirical = _merge({"value": 2, "distribution": {
+        "kind": "empirical", "values": [1, 2, 3], "weights": [1, 2, 1]}}, value=4)
+    assert empirical["distribution"] == {
+        "kind": "empirical", "values": [2, 4, 6], "weights": [1, 2, 1]}
+
+
+def test_explicit_fields_win_and_zero_needs_a_distribution() -> None:
+    law = {"kind": "uniform", "low": 1, "high": 3}
+    replaced = _merge({"value": 10, "min": 8, "max": 12, "distribution": {
+        "kind": "normal", "mean": 10, "std": 1}}, value=2, distribution=law)
+    assert replaced == {"value": 2, "distribution": law}
+    unchanged = _merge({"value": 10, "source": "Enquête", "distribution": law},
+                       value=10, confidence=0.9)
+    assert unchanged["source"] == "Enquête" and unchanged["distribution"] == law
+    with pytest.raises(ToolError, match="distribution"):
+        _merge({"value": 0, "distribution": {"kind": "normal", "mean": 0, "std": 1}}, value=3)
+
+
+def test_template_opens_on_its_base_scenario(store: ProjectStore) -> None:
+    created = _call(_server(), "create_project_from_template", {"templateId": TEMPLATE_ID},
+                    App("accept"))
+    project_id = created["structuredContent"]["projectId"]
+    default = store.scenarios.default(project_id)
+    assert default is not None and default.parent_id is None
+    assert len(store.scenarios.list(project_id)) == 2
