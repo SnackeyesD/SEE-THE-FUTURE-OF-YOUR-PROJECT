@@ -12,6 +12,7 @@ import {
 } from "@see/ui";
 import { useMemo } from "react";
 import { MonthlyProfitChart, ProfitHistogram, SensitivityTornado } from "../components/Charts";
+import { CashShortageAlert, FinancingStats } from "../components/results/FinancingResults";
 import { ClientsFan, SubscriptionStats } from "../components/results/SubscriptionResults";
 import {
   formatCurrency,
@@ -100,6 +101,8 @@ export function ResultsScreen({
 
       {error ? <InlineAlert tone="danger" title={t("Action impossible")}>{error}</InlineAlert> : null}
 
+      <CashShortageAlert result={result} />
+
       <div className="stat-grid">
         <Stat
           label={t("Profit moyen")}
@@ -172,11 +175,18 @@ export function ResultsScreen({
           </>
         ) : null}
         {hasClients ? <SubscriptionStats result={result} /> : null}
+        <FinancingStats result={result} />
       </div>
 
       {result.sensitivity.some((entry) => entry.hypothesis === "investment") ? (
         <p className="ui-muted">
           {t("Investissement : payé en trésorerie le premier mois, réparti dans le profit sur sa durée d'amortissement. Le profit et la trésorerie ne se lisent donc pas de la même façon.")}
+        </p>
+      ) : null}
+
+      {result.sensitivity.some((entry) => entry.hypothesis === "loan_amount") ? (
+        <p className="ui-muted">
+          {t("Emprunt : reçu le premier mois, puis remboursé chaque mois. Seuls les intérêts pèsent sur le profit ; le capital ne touche que la trésorerie.")}
         </p>
       ) : null}
 

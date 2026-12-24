@@ -8,6 +8,21 @@ export type DivergingRow = {
   tooltip?: string;
 };
 
+/** Largeur moyenne d'un caractère de `.viz__label`, dans l'unité du viewBox. */
+const LABEL_CHAR_WIDTH = 5.8;
+
+/** Un libellé long élargit sa colonne, sans jamais prendre plus de la moitié du graphique. */
+export function labelColumn(labels: string[], minimum: number, width: number) {
+  const longest = Math.max(0, ...labels.map((label) => label.length));
+  const column = Math.min(Math.max(minimum, longest * LABEL_CHAR_WIDTH), Math.max(minimum, width / 2));
+  const limit = Math.floor(column / LABEL_CHAR_WIDTH);
+  return {
+    column,
+    shorten: (label: string) =>
+      label.length > limit ? `${label.slice(0, limit - 1).trimEnd()}…` : label,
+  };
+}
+
 /**
  * Barres divergentes horizontales (tornade de sensibilité) :
  * contributions positives/négatives différenciées (`--chart-positive` /
@@ -44,7 +59,8 @@ export function DivergingBars({
   const height = rows.length * rowHeight + 44;
   const padTop = 22;
   const padBottom = 22;
-  const chartLeft = labelWidth + 12;
+  const { column, shorten } = labelColumn(rows.map((row) => row.label), labelWidth, width);
+  const chartLeft = column + 12;
   const chartRight = width - 24;
   const center = (chartLeft + chartRight) / 2;
   const halfWidth = (chartRight - chartLeft) / 2;
@@ -94,8 +110,9 @@ export function DivergingBars({
                   : undefined
               }
             >
-              <text className="viz__label" x={labelWidth} y={y + 12} textAnchor="end">
-                {row.label}
+              <text className="viz__label" x={column} y={y + 12} textAnchor="end">
+                {shorten(row.label)}
+                {shorten(row.label) === row.label ? null : <title>{row.label}</title>}
               </text>
               <rect
                 className={positive ? "viz__bar viz__bar--pos" : "viz__bar viz__bar--neg"}
