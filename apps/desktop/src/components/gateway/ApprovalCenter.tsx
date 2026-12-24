@@ -222,23 +222,25 @@ function ApprovalCard({
           été exporté.
         </p>
       ) : null}
-      <label className="approval-card__remember">
-        <input
-          type="checkbox"
-          checked={remember}
-          onChange={(event) => onRemember(event.target.checked)}
-          disabled={busy}
-        />
-        Toujours autoriser cet outil pour {request.client}
-      </label>
-      <div className="ui-actions">
-        <Button onClick={onAccept} disabled={busy}>
-          Accepter
-        </Button>
-        <Button variant="ghost" onClick={onRefuse} disabled={busy}>
-          Refuser
-        </Button>
-      </div>
+      <footer className="approval-card__footer">
+        <label className="approval-card__remember">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(event) => onRemember(event.target.checked)}
+            disabled={busy}
+          />
+          Toujours autoriser cet outil pour {request.client}
+        </label>
+        <div className="ui-actions">
+          <Button onClick={onAccept} disabled={busy}>
+            Accepter
+          </Button>
+          <Button variant="ghost" onClick={onRefuse} disabled={busy}>
+            Refuser
+          </Button>
+        </div>
+      </footer>
     </article>
   );
 }
