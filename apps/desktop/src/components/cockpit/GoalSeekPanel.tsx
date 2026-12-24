@@ -16,7 +16,7 @@ import {
 } from "@see/ui";
 import { useEffect, useMemo, useState } from "react";
 
-import { ASSUMPTION_BY_KEY } from "../../lib/assumptions";
+import { inputLabel, modelInput, unitLabel } from "../../lib/models";
 import { formatNumber } from "../../lib/format";
 import {
   formatMetricValue,
@@ -70,10 +70,10 @@ function defaultBounds(
   scenario: Scenario,
 ): { min: string; max: string } {
   const hypothesis = scenario.assumptions?.[key];
-  const spec = ASSUMPTION_BY_KEY.get(key);
+  const spec = modelInput(scenario.model, key);
   const value = hypothesis?.value ?? 0;
-  const lower = spec?.min ?? hypothesis?.min ?? 0;
-  const upper = spec?.max ?? hypothesis?.max ?? Math.max(value * 2, 1);
+  const lower = spec?.minimum ?? hypothesis?.min ?? 0;
+  const upper = spec?.maximum ?? hypothesis?.max ?? Math.max(value * 2, 1);
   return {
     min: String(lower),
     max: String(upper),
@@ -216,13 +216,13 @@ export function GoalSeekPanel({
       const minimum = Number((current?.min ?? "").replace(",", "."));
       const maximum = Number((current?.max ?? "").replace(",", "."));
       if (!Number.isFinite(minimum) || !Number.isFinite(maximum)) {
-        setFormError(`Bornes invalides pour ${ASSUMPTION_BY_KEY.get(key)?.label ?? key}.`);
+        setFormError(`Bornes invalides pour ${inputLabel(scenario.model, key)}.`);
         return;
       }
       if (minimum >= maximum) {
         setFormError(
           `Le minimum doit être inférieur au maximum pour ${
-            ASSUMPTION_BY_KEY.get(key)?.label ?? key
+            inputLabel(scenario.model, key)
           }.`,
         );
         return;
@@ -303,7 +303,7 @@ export function GoalSeekPanel({
         </SelectField>
 
         <Field
-          label={`Cible (${spec.unit})`}
+          label={`Cible (${unitLabel(spec.unit, currency)})`}
           inputMode="decimal"
           value={target}
           disabled={running || disabled}
@@ -312,7 +312,7 @@ export function GoalSeekPanel({
         />
 
         <Field
-          label={`Tolérance (${spec.unit})`}
+          label={`Tolérance (${unitLabel(spec.unit, currency)})`}
           inputMode="decimal"
           value={tolerance}
           disabled={running || disabled}
@@ -326,7 +326,7 @@ export function GoalSeekPanel({
         <div className="goal-seek__levers-list">
           {assumptionKeys.map((key) => {
             const hypothesis = scenario.assumptions?.[key];
-            const leverSpec = ASSUMPTION_BY_KEY.get(key);
+            const leverSpec = modelInput(scenario.model, key);
             const isLocked = locked.has(key);
             const checked = selected.includes(key) && !isLocked;
             return (
@@ -343,7 +343,7 @@ export function GoalSeekPanel({
                   {hypothesis ? (
                     <span className="ui-muted">
                       actuel {formatNumber(hypothesis.value, 4)}
-                      {leverSpec?.unit ? ` ${leverSpec.unit}` : ""}
+                      {leverSpec?.unit ? ` ${unitLabel(leverSpec.unit, currency)}` : ""}
                     </span>
                   ) : null}
                 </label>
@@ -485,7 +485,7 @@ export function GoalSeekPanel({
             <ul>
               {Object.entries(result.best).map(([key, value]) => (
                 <li key={key}>
-                  <span>{ASSUMPTION_BY_KEY.get(key)?.label ?? key}</span>
+                  <span>{inputLabel(scenario.model, key)}</span>
                   <code>{formatNumber(value, 4)}</code>
                 </li>
               ))}
@@ -508,7 +508,7 @@ export function GoalSeekPanel({
                       {Object.entries(entry.point)
                         .map(
                           ([key, value]) =>
-                            `${ASSUMPTION_BY_KEY.get(key)?.label ?? key}=${formatNumber(
+                            `${inputLabel(scenario.model, key)}=${formatNumber(
                               value,
                               4,
                             )}`,

@@ -13,13 +13,20 @@ const ESTIMATE: Hypothesis = {
   distribution: { kind: "lognormal", mean: Math.log(600), sigma: 0.1 },
 };
 
+const REQUIRED: Record<string, Hypothesis> = {
+  initial_cash: { value: 10_000 },
+  unit_cost: { value: 300 },
+  fixed_costs_monthly: { value: 2_000 },
+  demand_mean_monthly: { value: 40 },
+};
+
 function record(id: string, price: Hypothesis): ScenarioRecord {
   return {
     id,
     projectId: project.id,
     name: `Scénario ${id}`,
     model: "retail_depot",
-    scenario: { name: `Scénario ${id}`, model: "retail_depot", assumptions: { unit_price: price } },
+    scenario: { name: `Scénario ${id}`, model: "retail_depot", currency: "USD", assumptions: { ...REQUIRED, unit_price: price } },
     createdAt: "2026-12-24T10:00:00Z",
     updatedAt: "2026-12-24T10:00:00Z",
     archivedAt: null,
@@ -93,5 +100,20 @@ describe("HypothesesScreen", () => {
     rerender(view(record("b", ESTIMATE)));
     expect(price()).toHaveValue("600");
     expect(screen.queryByText(/Votre saisie est conservée/)).not.toBeInTheDocument();
+  });
+
+  it("n'invente aucun montant : une hypothèse requise vide bloque l'enregistrement", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(view(null, onSave));
+    expect(price()).toHaveValue("");
+    await userEvent.click(save());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/valeur numérique requise/)).toBeInTheDocument();
+  });
+
+  it("affiche les unités dans la devise du scénario", () => {
+    const { container } = render(view(record("a", ESTIMATE)));
+    expect(screen.getAllByText(/^USD\/unité/).length).toBeGreaterThan(0);
+    expect(container.textContent).not.toMatch(/FCFA|XOF/);
   });
 });

@@ -266,7 +266,7 @@ async fn project_create(
     state: ManagerState<'_>,
     name: String,
     description: Option<String>,
-    currency: Option<String>,
+    currency: String,
 ) -> Result<Value, IpcError> {
     sidecar_request(
         &state,
@@ -274,7 +274,7 @@ async fn project_create(
         json!({
             "name": name,
             "description": description.unwrap_or_default(),
-            "currency": currency.unwrap_or_else(|| "XOF".into()),
+            "currency": currency,
         }),
     )
     .await
@@ -1076,7 +1076,10 @@ mod tests {
         .unwrap();
         handle.set_gateway_sink(Some(server.sink()));
         let project = handle
-            .request("project.create", json!({ "name": "Essai agent" }))
+            .request(
+                "project.create",
+                json!({ "name": "Essai agent", "currency": "EUR" }),
+            )
             .expect("projet");
         let project_id = project["project"]["id"].as_str().unwrap().to_string();
         handle

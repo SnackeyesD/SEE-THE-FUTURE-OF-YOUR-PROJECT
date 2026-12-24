@@ -383,7 +383,7 @@ describe("CockpitScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Analyse interactive" }));
     const analysis = screen.getByRole("region", { name: "Analyse interactive" });
     fireEvent.click(within(analysis).getByRole("tab", { name: "Recherche d'objectif" }));
-    fireEvent.change(within(analysis).getByLabelText(/^Cible \(FCFA\)/), {
+    fireEvent.change(within(analysis).getByLabelText(/^Cible \([A-Z]{3}\)/), {
       target: { value: "300000" },
     });
     fireEvent.click(within(analysis).getByRole("button", { name: "Chercher l'objectif" }));
@@ -422,7 +422,7 @@ describe("CockpitScreen", () => {
       within(analysis).getByRole("checkbox", { name: /Coût d'achat unitaire/ }),
     ).toBeChecked();
 
-    fireEvent.change(within(analysis).getByLabelText(/^Cible \(FCFA\)/), {
+    fireEvent.change(within(analysis).getByLabelText(/^Cible \([A-Z]{3}\)/), {
       target: { value: "300000" },
     });
     fireEvent.click(within(analysis).getByRole("button", { name: "Chercher l'objectif" }));
@@ -472,7 +472,7 @@ describe("CockpitScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Analyse interactive" }));
     const analysis = screen.getByRole("region", { name: "Analyse interactive" });
     fireEvent.click(within(analysis).getByRole("tab", { name: "Recherche d'objectif" }));
-    fireEvent.change(within(analysis).getByLabelText(/^Cible \(FCFA\)/), {
+    fireEvent.change(within(analysis).getByLabelText(/^Cible \([A-Z]{3}\)/), {
       target: { value: "300000" },
     });
     fireEvent.click(within(analysis).getByRole("button", { name: "Chercher l'objectif" }));

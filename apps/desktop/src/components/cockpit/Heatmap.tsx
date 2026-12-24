@@ -61,7 +61,7 @@ export function Heatmap({
   metric,
   xLabel,
   yLabel,
-  currency = "XOF",
+  currency = "",
   formatX,
   formatY,
   current,

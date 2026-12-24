@@ -2,12 +2,8 @@ import type { Hypothesis, Scenario } from "@see/protocol";
 import { Badge, EmptyState } from "@see/ui";
 import { useEffect, useRef } from "react";
 
-import {
-  ASSUMPTION_BY_KEY,
-  ASSUMPTION_GROUPS,
-  type AssumptionGroup,
-} from "../../lib/assumptions";
 import { formatNumber, formatPercent } from "../../lib/format";
+import { INPUT_GROUPS, modelInput, unitLabel } from "../../lib/models";
 import { TriHandleSlider, type TriValue } from "./TriHandleSlider";
 
 export interface BenchmarkReference {
@@ -64,6 +60,7 @@ function sameTri(left: TriValue, right: TriValue): boolean {
  */
 export function HypothesesPanel({
   scenario,
+  currency,
   locks,
   benchmarks = {},
   disabled = false,
@@ -73,6 +70,7 @@ export function HypothesesPanel({
   onResetToBenchmark,
 }: {
   scenario: Scenario;
+  currency: string;
   locks: ReadonlySet<string>;
   benchmarks?: Record<string, BenchmarkReference>;
   disabled?: boolean;
@@ -98,10 +96,10 @@ export function HypothesesPanel({
   const domainFor = (key: string, hypothesis: Hypothesis): [number, number] => {
     const cached = domains.current[key];
     if (cached) return cached;
-    const spec = ASSUMPTION_BY_KEY.get(key);
+    const spec = modelInput(scenario.model, key);
     const tri = triFromHypothesis(hypothesis);
-    const lower = spec?.min ?? Math.min(0, tri.low * 0.5);
-    const upper = spec?.max ?? Math.max(tri.high * 2, tri.mode * 2, 1);
+    const lower = spec?.minimum ?? Math.min(0, tri.low * 0.5);
+    const upper = spec?.maximum ?? Math.max(tri.high * 2, tri.mode * 2, 1);
     const domain: [number, number] = [lower, Math.max(upper, tri.high)];
     domains.current[key] = domain;
     return domain;
@@ -116,11 +114,11 @@ export function HypothesesPanel({
     );
   }
 
-  const groupOf = (key: string): AssumptionGroup | "autres" =>
-    ASSUMPTION_BY_KEY.get(key)?.group ?? "autres";
+  const groupOf = (key: string): string =>
+    modelInput(scenario.model, key)?.group ?? "autres";
 
   const groups: Array<{ id: string; label: string; keys: string[] }> = [
-    ...ASSUMPTION_GROUPS.map((group) => ({
+    ...INPUT_GROUPS.map((group) => ({
       id: group.id,
       label: group.label,
       keys: keys.filter((key) => groupOf(key) === group.id),
@@ -147,9 +145,9 @@ export function HypothesesPanel({
           {group.keys.map((key) => {
             const hypothesis = assumptions[key];
             if (!hypothesis) return null;
-            const spec = ASSUMPTION_BY_KEY.get(key);
+            const spec = modelInput(scenario.model, key);
             const label = spec?.label ?? key;
-            const unit = spec?.unit;
+            const unit = spec ? unitLabel(spec.unit, currency) : undefined;
             const locked = locks.has(key);
             const tri = triFromHypothesis(hypothesis);
             const reference = benchmarks[key];

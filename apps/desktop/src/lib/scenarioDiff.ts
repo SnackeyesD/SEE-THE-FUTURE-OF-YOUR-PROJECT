@@ -1,6 +1,6 @@
 import { EVENT_CATALOG_BY_TYPE, type Metrics, type Scenario, type ScenarioEvent } from "@see/protocol";
 
-import { ASSUMPTION_BY_KEY } from "./assumptions";
+import { inputLabel } from "./models";
 
 /**
  * Aplatissement et comparaison **purs** de scénarios (phase 13).
@@ -61,16 +61,13 @@ function eventLabel(event: ScenarioEvent): string {
   return EVENT_CATALOG_BY_TYPE[event.type]?.label ?? event.type;
 }
 
-function assumptionLabel(key: string): string {
-  return ASSUMPTION_BY_KEY.get(key)?.label ?? key;
-}
-
 function hypothesisLeaves(
+  model: string | undefined,
   key: string,
   hypothesis: Record<string, unknown>,
 ): ScenarioLeaf[] {
   const base = `assumptions.${key}`;
-  const label = assumptionLabel(key);
+  const label = inputLabel(model, key);
   const leaves: ScenarioLeaf[] = [];
   for (const [field, fieldLabel] of [
     ["value", "valeur"],
@@ -166,7 +163,7 @@ export function flattenScenario(scenario: Scenario): ScenarioLeaf[] {
   }
   const assumptions = scenario.assumptions ?? {};
   for (const key of Object.keys(assumptions).sort()) {
-    leaves.push(...hypothesisLeaves(key, assumptions[key] as unknown as Record<string, unknown>));
+    leaves.push(...hypothesisLeaves(scenario.model, key, assumptions[key] as unknown as Record<string, unknown>));
   }
   const events = [...(scenario.events ?? [])].sort((left, right) =>
     left.id.localeCompare(right.id),
@@ -218,7 +215,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     if (before !== undefined && after === undefined) {
       entries.push({
         path: `assumptions.${key}`,
-        label: assumptionLabel(key),
+        label: inputLabel(a.model, key),
         kind: "removed",
         before,
       });
@@ -227,20 +224,20 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     if (before === undefined && after !== undefined) {
       entries.push({
         path: `assumptions.${key}`,
-        label: assumptionLabel(key),
+        label: inputLabel(b.model, key),
         kind: "added",
         after,
       });
       continue;
     }
     const leavesA = new Map(
-      hypothesisLeaves(key, before as unknown as Record<string, unknown>).map((leaf) => [
+      hypothesisLeaves(a.model, key, before as unknown as Record<string, unknown>).map((leaf) => [
         leaf.path,
         leaf,
       ]),
     );
     const leavesB = new Map(
-      hypothesisLeaves(key, after as unknown as Record<string, unknown>).map((leaf) => [
+      hypothesisLeaves(b.model, key, after as unknown as Record<string, unknown>).map((leaf) => [
         leaf.path,
         leaf,
       ]),

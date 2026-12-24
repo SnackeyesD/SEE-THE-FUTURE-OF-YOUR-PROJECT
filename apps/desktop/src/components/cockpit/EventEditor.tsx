@@ -4,6 +4,7 @@ import { Button, Field, InlineAlert, SelectField } from "@see/ui";
 import { useMemo, useRef, useState } from "react";
 
 import { useDialogFocus } from "../../hooks/useDialogFocus";
+import { modelEvents } from "../../lib/models";
 
 type Draft = {
   start: string;
@@ -112,12 +113,15 @@ function multiplicativeIssue(magnitude: DistributionSpec): string | null {
  */
 export function EventEditor({
   event,
+  model,
   horizon,
   error,
   onApply,
   onClose,
 }: {
   event: ScenarioEvent;
+  /** Modèle de calcul, qui borne les cibles proposées. */
+  model?: string;
   horizon: number;
   error?: string;
   onApply: (patch: Partial<ScenarioEvent>) => Promise<boolean> | void;
@@ -126,6 +130,8 @@ export function EventEditor({
   const ref = useRef<HTMLDivElement | null>(null);
   useDialogFocus(ref, onClose);
   const entry = EVENT_CATALOG_BY_TYPE[event.type];
+  const targets =
+    modelEvents(model).find((item) => item.type === event.type)?.allowedTargets ?? [];
   const [draft, setDraft] = useState<Draft>({
     start: String(event.startMonth),
     duration: String(event.durationMonths),
@@ -217,7 +223,7 @@ export function EventEditor({
           <div>
             <h2 id="event-editor-title">{entry.label}</h2>
             <p className="ui-muted">
-              {entry.description} Cible : {entry.allowedTargets.find((item) => item.id === draft.target)?.label ?? draft.target} ·{" "}
+              {entry.description} Cible : {targets.find((item) => item.id === draft.target)?.label ?? draft.target} ·{" "}
               {draft.mode === "multiplicative" ? "multiplicatif" : "additif"}
             </p>
           </div>
@@ -281,7 +287,7 @@ export function EventEditor({
               setDraft((current) => ({ ...current, target: change.target.value }))
             }
           >
-            {entry.allowedTargets.map((target) => (
+            {targets.map((target) => (
               <option key={target.id} value={target.id}>
                 {target.label}
               </option>

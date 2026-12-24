@@ -1,13 +1,13 @@
 import type { SurfaceMetric } from "@see/protocol";
 
-import { formatNumber, formatProbability } from "./format";
+import { formatCurrency, formatNumber, formatProbability } from "./format";
 
 export type SurfaceMetricFormat = "currency" | "months" | "probability";
 
 export interface SurfaceMetricSpec {
   key: SurfaceMetric;
   label: string;
-  /** Unité affichée dans les tooltips et la légende. */
+  /** Unité neutre, affichée avec `unitLabel` et la devise du projet. */
   unit: string;
   format: SurfaceMetricFormat;
   /** `true` quand une valeur basse est la meilleure (ex. point mort). */
@@ -22,21 +22,21 @@ export const SURFACE_METRICS: SurfaceMetricSpec[] = [
   {
     key: "profit_p50",
     label: "Profit médian",
-    unit: "FCFA",
+    unit: "currency",
     format: "currency",
     lowerIsBetter: false,
   },
   {
     key: "profit_p10",
     label: "Profit P10 (pessimiste)",
-    unit: "FCFA",
+    unit: "currency",
     format: "currency",
     lowerIsBetter: false,
   },
   {
     key: "profit_p90",
     label: "Profit P90 (optimiste)",
-    unit: "FCFA",
+    unit: "currency",
     format: "currency",
     lowerIsBetter: false,
   },
@@ -50,7 +50,7 @@ export const SURFACE_METRICS: SurfaceMetricSpec[] = [
   {
     key: "financing_need_p90",
     label: "Besoin de financement P90",
-    unit: "FCFA",
+    unit: "currency",
     format: "currency",
     lowerIsBetter: true,
   },
@@ -75,7 +75,7 @@ export function surfaceMetricSpec(key: SurfaceMetric): SurfaceMetricSpec {
 export function formatMetricValue(
   key: SurfaceMetric,
   value: number,
-  currency = "XOF",
+  currency: string,
 ): string {
   const spec = surfaceMetricSpec(key);
   if (spec.format === "probability") return formatProbability(value);
@@ -84,12 +84,7 @@ export function formatMetricValue(
     const rounded = Number.isInteger(value) ? value : value.toFixed(1);
     return `${rounded} mois`;
   }
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : "XOF",
-    maximumFractionDigits: currency === "XOF" || currency === "XAF" ? 0 : 2,
-    notation: Math.abs(value) >= 100_000 ? "compact" : "standard",
-  }).format(value);
+  return formatCurrency(value, currency, { compact: Math.abs(value) >= 100_000 });
 }
 
 /** Pourcentage court, sans le préfixe « ≥ » des probabilités bornées. */

@@ -131,6 +131,7 @@ import type {
   SurfacePartial,
   TemplateListResult,
 } from "@see/protocol";
+import { DEFAULT_MODEL } from "./models";
 import { invoke as tauriInvoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { toIpcError } from "./errors";
@@ -361,8 +362,12 @@ export function listProjects(): Promise<{ projects: Project[] }> {
   return invoke("project_list", { includeArchived: false });
 }
 
-export function createProject(name: string, description?: string): Promise<ProjectResult> {
-  return invoke("project_create", { name, description: description ?? "" });
+export function createProject(
+  name: string,
+  currency: string,
+  description?: string,
+): Promise<ProjectResult> {
+  return invoke("project_create", { name, currency, description: description ?? "" });
 }
 
 export function listTemplates(): Promise<TemplateListResult> {
@@ -786,8 +791,8 @@ function startWebSimulation(params: SimulationStartParams): SimulationStartResul
     runId,
     engineVersion: "web-shim",
     scenarioName: params.scenario.name,
-    model: params.scenario.model ?? "retail_depot",
-    currency: params.scenario.currency ?? "XOF",
+    model: params.scenario.model ?? DEFAULT_MODEL,
+    currency: params.scenario.currency ?? "",
     horizonMonths: params.scenario.horizonMonths ?? 36,
     runs: totalRuns,
     seed: params.seed,

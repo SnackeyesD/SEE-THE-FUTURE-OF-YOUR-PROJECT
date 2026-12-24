@@ -1,6 +1,7 @@
 import type { Project, TemplateSummary } from "@see/protocol";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, InlineAlert, Stat } from "@see/ui";
-import { useState } from "react";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, InlineAlert, SelectField, Stat } from "@see/ui";
+import { useMemo, useState } from "react";
+import { currencyOptions, systemCurrency } from "../lib/currency";
 import { formatDateTime } from "../lib/format";
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   templates: TemplateSummary[];
   busy: boolean;
   error: string;
-  onCreate: (name: string, description: string) => Promise<boolean>;
+  onCreate: (name: string, description: string, currency: string) => Promise<boolean>;
   onCreateFromTemplate: (templateId: string) => Promise<boolean>;
   onOpen: (project: Project) => void;
   onRefresh: () => void;
@@ -28,10 +29,12 @@ export function ProjectsScreen({
 }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [currency, setCurrency] = useState(() => systemCurrency());
+  const currencies = useMemo(() => currencyOptions(), []);
 
   const submit = async () => {
-    if (!name.trim()) return;
-    const created = await onCreate(name.trim(), description.trim());
+    if (!name.trim() || !currency) return;
+    const created = await onCreate(name.trim(), description.trim(), currency);
     if (!created) return;
     setName("");
     setDescription("");
@@ -98,7 +101,7 @@ export function ProjectsScreen({
               label="Nom du projet"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Ex. Dépôt de boissons à Abidjan"
+              placeholder="Ex. Boutique de vélos en ligne"
               hint="Visible dans la liste des projets."
             />
             <Field
@@ -107,9 +110,22 @@ export function ProjectsScreen({
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Une phrase pour retrouver le projet"
             />
+            <SelectField
+              label="Devise"
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value)}
+              hint="Tous les montants du projet seront dans cette devise."
+            >
+              {currency ? null : <option value="">Choisir une devise</option>}
+              {currencies.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </SelectField>
           </div>
           <div className="ui-actions">
-            <Button onClick={submit} disabled={busy || !name.trim()}>
+            <Button onClick={submit} disabled={busy || !name.trim() || !currency}>
               Créer le projet
             </Button>
           </div>
@@ -120,7 +136,7 @@ export function ProjectsScreen({
           {activeProject ? (
             <div className="ui-stack">
               <Stat label="Nom" value={activeProject.name} />
-              <Stat label="Devise" value={activeProject.currency} hint="FCFA par défaut" />
+              <Stat label="Devise" value={activeProject.currency} hint="Celle de tous les montants" />
               <Stat label="Dernière ouverture" value={formatDateTime(activeProject.updatedAt)} />
               <Button variant="secondary" onClick={() => onOpen(activeProject)} disabled={busy}>
                 Continuer ce projet

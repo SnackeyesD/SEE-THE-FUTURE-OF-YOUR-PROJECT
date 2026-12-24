@@ -5,7 +5,7 @@ import type {
   Scenario,
   ScenarioEvent,
 } from "@see/protocol";
-import { EVENT_CATALOG, EVENT_CATALOG_BY_TYPE } from "@see/protocol";
+import { EVENT_CATALOG_BY_TYPE } from "@see/protocol";
 import {
   Badge,
   Button,
@@ -57,6 +57,7 @@ import { useLiveSimulation } from "../hooks/useLiveSimulation";
 import { usePlayback } from "../hooks/usePlayback";
 import { formatCurrency, formatNumber } from "../lib/format";
 import { branchProjectScenario } from "../lib/ipc";
+import { modelEvents } from "../lib/models";
 import { CockpitProvider, useCockpitContext } from "../store/CockpitProvider";
 import { useCockpit, type RunState } from "../store/cockpitStore";
 import { snapshotCommand } from "../store/commands";
@@ -258,7 +259,7 @@ function CockpitBody({
   const histogram = result?.histogram ?? aggregates?.histogram ?? null;
   const sensitivity = result?.sensitivity ?? [];
   const convergence = result?.convergence ?? aggregates?.convergence ?? null;
-  const currency = result?.currency ?? record.scenario.currency ?? project.currency ?? "XOF";
+  const currency = result?.currency ?? record.scenario.currency ?? project.currency;
   const quality = display?.quality ?? result?.quality ?? null;
   const threshold = thresholdOverride ?? metrics?.minCashP50 ?? 0;
   const horizon = monthly.length > 0 ? monthly[monthly.length - 1].index : 0;
@@ -430,9 +431,12 @@ function CockpitBody({
     [horizon, mutateScenario, store],
   );
 
+  const eventChoices = useMemo(() => modelEvents(record.scenario.model), [record.scenario.model]);
+
   const addEvent = useCallback(
     (type: ScenarioEvent["type"]) => {
-      const entry = EVENT_CATALOG_BY_TYPE[type];
+      const entry = eventChoices.find((item) => item.type === type);
+      if (!entry) return;
       const start = selectedMonth ?? 1;
       const duration = Math.min(3, Math.max(1, horizon - start + 1));
       const event: ScenarioEvent = {
@@ -453,7 +457,7 @@ function CockpitBody({
       }));
       setCatalogOpen(false);
     },
-    [horizon, mutateScenario, selectedMonth],
+    [eventChoices, horizon, mutateScenario, selectedMonth],
   );
 
   const toggleEvent = useCallback(
@@ -769,7 +773,7 @@ function CockpitBody({
         run: () => applyLayout(layoutFromPreset(preset)),
       });
     }
-    for (const entry of EVENT_CATALOG) {
+    for (const entry of eventChoices) {
       actions.push({
         id: `event-${entry.type}`,
         label: `Ajouter : ${entry.label}`,
@@ -783,6 +787,7 @@ function CockpitBody({
     applyLayout,
     changeMonth,
     dirty,
+    eventChoices,
     handleSave,
     horizon,
     isPinned,
@@ -941,6 +946,7 @@ function CockpitBody({
           <Tornado
             entries={sensitivity}
             currency={currency}
+            model={result?.model}
             selected={focusedHypothesis}
             onSelect={setFocusedHypothesis}
           />
@@ -969,6 +975,7 @@ function CockpitBody({
     () => (
       <HypothesesPanel
         scenario={session.scenario}
+        currency={currency}
         locks={locks}
         benchmarks={benchmarkReferences}
         disabled={running}
@@ -980,6 +987,7 @@ function CockpitBody({
     ),
     [
       benchmarkReferences,
+      currency,
       focusedHypothesis,
       handleHypothesis,
       locks,
@@ -1097,6 +1105,7 @@ function CockpitBody({
 
       {catalogOpen ? (
         <EventCatalog
+          entries={eventChoices}
           month={selectedMonth ?? 1}
           horizon={Math.max(1, horizon)}
           onPick={addEvent}
@@ -1107,6 +1116,7 @@ function CockpitBody({
       {editing ? (
         <EventEditor
           event={editing}
+          model={record.scenario.model}
           horizon={Math.max(1, horizon)}
           error={session.status === "error" ? session.error : ""}
           onApply={(patch) => applyEditor(editing.id, patch)}

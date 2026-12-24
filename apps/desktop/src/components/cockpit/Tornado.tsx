@@ -1,12 +1,14 @@
 import type { SensitivityEntry } from "@see/protocol";
 import { DivergingBars } from "@see/ui";
 
-import { ASSUMPTION_BY_KEY } from "../../lib/assumptions";
+import { inputLabel } from "../../lib/models";
 import { formatCurrency } from "../../lib/format";
 
 export interface TornadoProps {
   entries: SensitivityEntry[];
   currency: string;
+  /** Modèle de calcul du run, pour les libellés. */
+  model?: string;
   /** Clé d'hypothèse actuellement ciblée (synchronisée avec le panneau). */
   selected?: string | null;
   /** Sélection d'une barre : cible l'hypothèse correspondante. */
@@ -18,7 +20,7 @@ export interface TornadoProps {
  * cliquable (ou activable au clavier) et cible l'hypothèse dans le panneau.
  * Les contributions viennent du moteur ; aucun recalcul ici.
  */
-export function Tornado({ entries, currency, selected, onSelect }: TornadoProps) {
+export function Tornado({ entries, currency, model, selected, onSelect }: TornadoProps) {
   if (entries.length === 0) {
     return <p className="ui-muted">Aucune sensibilité disponible pour ce run.</p>;
   }
@@ -29,8 +31,7 @@ export function Tornado({ entries, currency, selected, onSelect }: TornadoProps)
 
   const keyByLabel = new Map<string, string>();
   const rows = top.map((entry) => {
-    const spec = ASSUMPTION_BY_KEY.get(entry.hypothesis);
-    const label = spec?.label ?? entry.hypothesis;
+    const label = inputLabel(model, entry.hypothesis);
     keyByLabel.set(label, entry.hypothesis);
     return {
       label,
@@ -44,7 +45,7 @@ export function Tornado({ entries, currency, selected, onSelect }: TornadoProps)
   });
 
   const selectedLabel = selected
-    ? (ASSUMPTION_BY_KEY.get(selected)?.label ?? selected)
+    ? inputLabel(model, selected)
     : undefined;
 
   return (

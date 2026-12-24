@@ -59,7 +59,7 @@ export function readRunResults(structured: unknown): RunResults | null {
       runs: num(run.runs),
       quality: run.quality === "draft" ? "draft" : "final",
     },
-    currency: typeof data.currency === "string" ? data.currency : "XOF",
+    currency: typeof data.currency === "string" ? data.currency : "",
     profit: range(data.profit),
     minCash: range(data.minCash),
     loss: figure(record(data.probabilities).loss),

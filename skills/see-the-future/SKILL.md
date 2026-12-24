@@ -46,7 +46,7 @@ see simulate <projectId> [--quality draft|final] [--seed 11]
 see compare <projectId> <runIdA> <runIdB>
 see goal-seek <projectId> --metric profit_p50 --comparator ">=" --target 0 --lever unit_price:15:25
 see sensitivity <projectId> --metric profit_p50 --axis-x unit_price:15:25 --axis-y demand_mean_monthly:30:80
-see project new "Dépôt de boissons" --currency XOF
+see project new "Boutique de vélos" --currency EUR
 see propose brief <projectId> --problem "…" --customer "…"   # brouillon ; missingFields = à demander
 see propose hypotheses <projectId> --set unit_price=22
 see role interviewer|modeler|narrator     # consigne à suivre pour mener un projet

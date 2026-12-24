@@ -50,6 +50,7 @@ import {
   needsAccountId,
   urlWithAccountId,
 } from "../lib/providerUrl";
+import { systemCurrency } from "../lib/currency";
 
 type LogLevel = "info" | "success" | "error";
 
@@ -201,7 +202,9 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     setBusy(true);
     setError("");
     try {
-      const result = await createProject(newProjectName.trim());
+      const projectCurrency =
+        projects.find((item) => item.id === projectId)?.currency ?? systemCurrency();
+      const result = await createProject(newProjectName.trim(), projectCurrency);
       setNewProjectName("");
       await loadProjects(result.project.id);
       onLog("success", `Projet « ${result.project.name} » créé.`);

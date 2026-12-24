@@ -150,7 +150,7 @@ export function TokenBoard() {
           <div style={{ fontSize: "var(--fs-30)", letterSpacing: "-0.02em" }}>Inter — UI · Aa 123 (fs-30)</div>
           <div style={{ fontSize: "var(--fs-16)" }}>Inter fs-16 — corps de texte lisible.</div>
           <div style={{ fontFamily: "var(--font-data)", fontSize: "var(--fs-16)", fontVariantNumeric: "tabular-nums" }}>
-            JetBrains Mono — 1 234 567 FCFA · P50 12 450 000 · 42,7 %
+            JetBrains Mono — 1 234 567 · P50 12 450 000 · 42,7 %
           </div>
           <div style={{ fontFamily: "var(--font-data)", fontSize: "var(--fs-13)", color: "var(--muted)" }}>
             tabular-nums : 1111111 + 8888888 = 9999999 (largeur constante)

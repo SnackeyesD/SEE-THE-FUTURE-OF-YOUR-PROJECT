@@ -213,7 +213,9 @@ def test_rpc_gateway_validates_params(process: SidecarProcess) -> None:
 
 def test_rpc_gateway_reads_projects_from_a_worker(process: SidecarProcess) -> None:
     process.call("gateway.settings.set", {"enabled": True})
-    created = process.call("project.create", {"name": "Via agent"}, request_id=2)["result"]
+    created = process.call(
+        "project.create", {"name": "Via agent", "currency": "XOF"}, request_id=2
+    )["result"]
     reply = process.call(
         "gateway.message",
         {"connectionId": "c1", "client": "codex",

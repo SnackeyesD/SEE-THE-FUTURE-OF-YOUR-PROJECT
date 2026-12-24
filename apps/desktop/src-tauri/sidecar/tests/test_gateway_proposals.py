@@ -498,6 +498,8 @@ def test_list_models_matches_the_engine() -> None:
     assert {key for key, item in specs.items() if item["required"]} == {
         "initial_cash", "unit_price", "unit_cost", "fixed_costs_monthly", "demand_mean_monthly"}
     assert specs["loss_rate"]["default"] == 0.02 and "FCFA" not in str(listing)
+    assert specs["unit_price"]["unit"] == "devise du projet/unité"
+    assert "demand_mean_monthly" in listing["models"][0]["eventTargets"]
 
 
 def test_later_proposals_keep_the_first_branch_and_the_estimate_label(

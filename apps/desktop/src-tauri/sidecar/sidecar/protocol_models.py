@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.24.0
+# Protocol version: 1.25.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.24.0"
+PROTOCOL_VERSION = "1.25.0"
 
 RequestId = int | str
 
@@ -307,10 +307,10 @@ class Metrics(BaseModel):
     meanTax: float
     meanCashEnd: float
     meanUnitsSold: float
-    meanUnitsLost: float
-    meanStockoutMonths: float
-    meanEndStock: float
-    meanInventoryValue: float
+    meanUnitsLost: float | None
+    meanStockoutMonths: float | None
+    meanEndStock: float | None
+    meanInventoryValue: float | None
     meanProfitMargin: float
     cashNegativeProbability: float | None = None
     meanMinCash: float | None = None
@@ -348,8 +348,8 @@ class MonthlyAverage(BaseModel):
     meanProfit: float
     meanDemand: float
     meanUnitsSold: float
-    meanStockEnd: float
-    stockoutProbability: float
+    meanStockEnd: float | None
+    stockoutProbability: float | None
     profitP10: float | None = None
     profitP50: float | None = None
     profitP90: float | None = None
@@ -459,7 +459,7 @@ class ProjectCreateParams(BaseModel):
 
     name: str
     description: str | None = None
-    currency: str | None = None
+    currency: str
     sector: str | None = None
 
 
