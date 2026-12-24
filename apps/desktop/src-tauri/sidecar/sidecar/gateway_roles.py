@@ -17,12 +17,12 @@ from .mcp_server import CallContext, Prompt, Tool
 from .protocol_models import GatewayToolGetRoleGuideInput
 
 _TITLES: dict[ExternalRole, tuple[str, str]] = {
-    "interviewer": ("Décrire un projet",
-                    "Mène l'entretien : crée le projet si besoin et remplit le brief."),
-    "modeler": ("Poser les hypothèses",
-                "Transforme le brief en hypothèses chiffrées, puis lance la simulation."),
-    "narrator": ("Expliquer les résultats",
-                 "Explique le dernier run final avec les seuls chiffres du moteur."),
+    "interviewer": ("Describe a project",
+                    "Leads the interview: creates the project if needed and fills in the brief."),
+    "modeler": ("Set the assumptions",
+                "Turns the brief into quantified assumptions, then runs the simulation."),
+    "narrator": ("Explain the results",
+                 "Explains the latest final run using only the engine's figures."),
 }
 
 
@@ -42,10 +42,10 @@ def get_role_guide(arguments: dict[str, Any],
 ROLE_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="get_role_guide",
-        title="Lire la consigne d'un rôle",
-        description="Consigne à suivre pour mener un projet de bout en bout : interviewer, puis "
-        "modeler, puis narrator. À lire avant d'aider l'utilisateur à décrire, chiffrer ou "
-        "comprendre un projet.",
+        title="Read a role guide",
+        description="Guide to follow to lead a project end to end: interviewer, then "
+        "modeler, then narrator. Read before helping the user describe, "
+        "quantify or understand a project.",
         input_schema=_schema("GatewayToolGetRoleGuideInput"),
         handler=get_role_guide,
     ),

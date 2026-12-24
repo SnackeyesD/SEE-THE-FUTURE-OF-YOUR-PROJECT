@@ -27,9 +27,8 @@ def ui_resources() -> tuple[UiResource, ...]:
     return (
         UiResource(
             uri=RUN_RESULTS_URI,
-            name="Résultats d'un run",
-            description="Éventail P10–P90 de trésorerie et indicateurs d'un run, "
-            "chiffres du moteur local.",
+            name="Run results",
+            description="P10–P90 cash fan and indicators of a run, figures from the local engine.",
             load=_run_results_html,
         ),
     )

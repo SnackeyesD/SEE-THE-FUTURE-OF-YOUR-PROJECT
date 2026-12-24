@@ -33,6 +33,7 @@ import {
   unitLabel,
   type ModelName,
 } from "../lib/models";
+import { statusLabel } from "../lib/statusLabels";
 
 interface Props {
   project: Project;
@@ -635,7 +636,7 @@ export function HypothesesScreen({
                         <div className="ui-actions">
                           <Badge tone="accent">{t("référence signée")}</Badge>
                           <span className="ui-muted">
-                            {record.reliability} · {record.freshness} · {record.sourceDate}
+                            {statusLabel(record.reliability)} · {statusLabel(record.freshness)} · {record.sourceDate}
                           </span>
                           {record.fallback !== "none" ? (
                             <Badge tone="warn">{t("fallback {fallback}", { fallback: record.fallback })}</Badge>

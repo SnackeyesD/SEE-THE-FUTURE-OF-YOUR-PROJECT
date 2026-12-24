@@ -28,6 +28,7 @@ from typing import Any
 from agent_core.guardrails import scrub_secrets
 from agent_core.models import BriefDraft
 from engine import EngineError, Scenario, get_model
+from engine.i18n import t
 from engine.models import MODELS, carry_over
 from pydantic import ValidationError
 from see_storage import AGENT_BRANCH_PREFIX, Brief, ProjectStore, StorageError
@@ -318,8 +319,8 @@ def _propose_branch(context: CallContext, tool: str, project_id: str,
         "model"]
     decision = broker.request(context, tool, {
         "kind": "scenario",
-        "title": f"Changement de modèle proposé depuis « {source} »" if new_model
-        else f"Nouvelle branche proposée depuis « {source} »",
+        "title": t("Changement de modèle proposé depuis « {source} »", source=source) if new_model
+        else t("Nouvelle branche proposée depuis « {source} »", source=source),
         **({"modelChoice": model_choice()} if new_model and model_choice else {}),
         "projectId": project_id,
         "projectName": prepared["project"],
@@ -539,14 +540,14 @@ def _propose_first_scenario(context: CallContext,
             "currency": project.currency,
             "horizonMonths": horizon or DEFAULT_HORIZON_MONTHS,
             "assumptions": assumptions,
-            "notes": "Premières hypothèses proposées par un agent.",
+            "notes": t("Premières hypothèses proposées par un agent."),
         })
         return project.name, scenario.model_dump(by_alias=True, mode="json")
 
     project_name, after = _read(prepare)
     decision = broker.request(context, "propose_hypotheses", {
         "kind": "scenario",
-        "title": f"Premières hypothèses pour « {project_name} »",
+        "title": t("Premières hypothèses pour « {project} »", project=project_name),
         "projectId": project_id,
         "projectName": project_name,
         "modelChoice": choice,
@@ -613,7 +614,7 @@ def create_project(arguments: dict[str, Any], context: CallContext) -> dict[str,
                "sector": params.sector}
     decision = broker.request(context, "create_project", {
         "kind": "project",
-        "title": f"Nouveau projet « {name} »",
+        "title": t("Nouveau projet « {name} »", name=name),
         "projectName": name,
         **{key: value for key, value in details.items() if value},
     })
@@ -661,7 +662,7 @@ def propose_brief(arguments: dict[str, Any], context: CallContext) -> dict[str, 
         raise ToolError("la proposition ne change rien au brief")
     decision = broker.request(context, "propose_brief", {
         "kind": "brief",
-        "title": f"Brief proposé pour « {project_name} »",
+        "title": t("Brief proposé pour « {project} »", project=project_name),
         "projectId": project_id,
         "projectName": project_name,
         "briefBefore": before,
@@ -716,13 +717,15 @@ def create_project_from_template(arguments: dict[str, Any],
         template = service.load(params.templateId)
     except StorageError as error:
         raise ToolError(f"modèle introuvable : {params.templateId} (list_templates)") from error
-    name = params.name or template.name
+    template_name = t(template.name)
+    name = params.name or template_name
     decision = broker.request(context, "create_project_from_template", {
         "kind": "project",
-        "title": f"Nouveau projet « {name} » depuis le modèle « {template.name} »",
+        "title": t("Nouveau projet « {name} » depuis le modèle « {template} »",
+                   name=name, template=template_name),
         "projectName": name,
         "templateId": template.id,
-        "templateName": template.name,
+        "templateName": template_name,
     })
     if decision != "accept":
         raise _declined(decision)
@@ -753,8 +756,8 @@ def export_report(arguments: dict[str, Any], context: CallContext) -> dict[str, 
     project_name, run_id = _read(check)
     decision = broker.request(context, "export_report", {
         "kind": "export",
-        "title": f"Exporter le dossier {'PDF' if report_format == 'pdf' else 'Markdown'} "
-                 f"de « {project_name} »",
+        "title": t("Exporter le dossier {format} de « {project} »",
+                   format="PDF" if report_format == "pdf" else "Markdown", project=project_name),
         "projectId": params.projectId,
         "projectName": project_name,
         "format": report_format,
@@ -789,43 +792,44 @@ def _proposal(name: str, title: str, description: str, schema: str,
 
 PROPOSAL_TOOLS: tuple[Tool, ...] = (
     _proposal(
-        "propose_hypotheses", "Proposer des hypothèses",
-        "Propose de nouvelles valeurs d'hypothèses, validées dans l'application : crée une "
-        "branche agent/…. Une valeur seule déplace la loi et ses bornes en proportion. Sur un "
-        "projet sans scénario, crée le premier : model, toutes les hypothèses requises "
-        "(list_models), et pour chacune une distribution ou certain. Sans source, elle est "
-        "marquée comme estimation de l'agent.",
+        "propose_hypotheses", "Propose assumptions",
+        "Propose new assumption values, approved by the user in the app: "
+        "creates an agent/… branch. A value alone shifts the distribution and "
+        "its bounds proportionally. On a project without a scenario, creates "
+        "the first one: model, every required assumption (list_models), and for"
+        " each a distribution or certain. Without a source, it is marked as an "
+        "agent's estimate.",
         "GatewayToolProposeHypothesesInput", propose_hypotheses,
     ),
     _proposal(
-        "propose_events", "Proposer des événements",
-        "Propose d'ajouter, remplacer ou retirer des événements (catalogue du moteur). Validée "
-        "dans l'application, elle crée une branche agent/….",
+        "propose_events", "Propose events",
+        "Propose to add, replace or remove events (engine catalog). Once "
+        "approved in the app, it creates an agent/… branch.",
         "GatewayToolProposeEventsInput", propose_events,
     ),
     _proposal(
-        "create_project", "Créer un projet",
-        "Propose de créer un projet vide à partir d'une idée, après validation dans "
-        "l'application. Demandez la devise si elle n'est pas connue.",
+        "create_project", "Create a project",
+        "Propose to create an empty project from an idea, after approval in the"
+        " app. Ask for the currency if it is unknown.",
         "GatewayToolCreateProjectInput", create_project,
     ),
     _proposal(
-        "propose_brief", "Proposer le brief",
-        "Propose tout ou partie du brief, validé dans l'application et enregistré en "
-        "brouillon. La réponse liste les champs requis manquants : posez la question à "
-        "l'utilisateur, n'inventez rien.",
+        "propose_brief", "Propose the brief",
+        "Propose all or part of the brief, approved in the app and saved as a "
+        "draft. The answer lists missing required fields: ask the user, never "
+        "make anything up.",
         "GatewayToolProposeBriefInput", propose_brief,
     ),
     _proposal(
-        "create_project_from_template", "Créer un projet depuis un modèle",
-        "Propose de créer un projet à partir d'un modèle (list_templates), après validation "
-        "dans l'application.",
+        "create_project_from_template", "Create a project from a template",
+        "Propose to create a project from a template (list_templates), after "
+        "approval in the app.",
         "GatewayToolCreateProjectFromTemplateInput", create_project_from_template,
     ),
     _proposal(
-        "export_report", "Exporter le dossier",
-        "Demande à l'utilisateur d'exporter le dossier du projet. Il choisit l'emplacement "
-        "dans l'application ; l'agent ne reçoit ni chemin ni contenu.",
+        "export_report", "Export the report",
+        "Ask the user to export the project report. They choose the location in"
+        " the app; the agent receives neither path nor content.",
         "GatewayToolExportReportInput", export_report,
     ),
 )

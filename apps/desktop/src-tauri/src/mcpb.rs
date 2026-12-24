@@ -29,14 +29,14 @@ pub fn manifest(exe: &Path, version: &str, platform: &str) -> Value {
         "name": "see-the-future",
         "display_name": "See The Future",
         "version": version,
-        "description": "Consulter et simuler vos projets See The Future depuis Claude : \
-            P10/P50/P90, probabilités et propositions validées dans l'application.",
-        "long_description": "Relie Claude Desktop à l'application See The Future ouverte sur \
-            cet ordinateur (Réglages → Agents externes). Les chiffres viennent du moteur local ; \
-            toute modification se valide dans l'application. Aucun secret dans ce paquet.",
+        "description": "Read and simulate your See The Future projects from Claude: \
+            P10/P50/P90, probabilities and proposals approved in the app.",
+        "long_description": "Connects Claude Desktop to the See The Future app open on this \
+            computer (Settings → External agents). Figures come from the local engine; every \
+            change is approved in the app. No secret in this package.",
         "author": { "name": "See The Future" },
         "license": "MIT",
-        "keywords": ["simulation", "monte-carlo", "prévision", "trésorerie"],
+        "keywords": ["simulation", "monte-carlo", "forecast", "cash-flow"],
         "server": {
             "type": "binary",
             "entry_point": command,

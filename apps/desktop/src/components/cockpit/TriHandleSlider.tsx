@@ -16,9 +16,9 @@ export type TriHandle = keyof TriValue;
 
 const HANDLE_ORDER: TriHandle[] = ["low", "mode", "high"];
 const HANDLE_LABELS: Record<TriHandle, string> = {
-  low: "minimum",
-  mode: "mode",
-  high: "maximum",
+  get low() { return t("minimum"); },
+  get mode() { return t("mode"); },
+  get high() { return t("maximum"); },
 };
 
 function clamp(value: number, min: number, max: number): number {

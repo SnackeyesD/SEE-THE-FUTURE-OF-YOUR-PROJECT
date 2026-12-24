@@ -57,7 +57,7 @@ def test_initialize_negotiates_a_supported_version() -> None:
     reply = server.handle(_request("initialize", {"protocolVersion": "2025-06-18"}))
     assert reply["result"]["protocolVersion"] == "2025-06-18"
     assert reply["result"]["serverInfo"]["version"] == "1.2.3"
-    assert "moteur" in reply["result"]["instructions"]
+    assert "engine" in reply["result"]["instructions"]
 
 
 def test_initialize_falls_back_to_the_latest_version() -> None:

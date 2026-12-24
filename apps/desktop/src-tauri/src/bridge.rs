@@ -14,10 +14,10 @@ pub const EXIT_OK: i32 = 0;
 pub const EXIT_UNAVAILABLE: i32 = 3;
 pub const EXIT_REFUSED: i32 = 4;
 
-pub const UNAVAILABLE: &str = "See The Future n'est pas ouvert, ou les agents externes sont \
-désactivés. Ouvrez l'application et activez Réglages → Agents externes, puis réessayez.";
-pub const REFUSED: &str = "See The Future a refusé la connexion : l'accès a été révoqué. \
-Relancez le serveur MCP depuis votre agent.";
+pub const UNAVAILABLE: &str = "See The Future is not open, or external agents are disabled. \
+Open the app and enable Settings → External agents, then try again.";
+pub const REFUSED: &str = "See The Future refused the connection: access was revoked. \
+Restart the MCP server from your agent.";
 
 pub(crate) enum ConnectError {
     Unavailable,
@@ -179,7 +179,7 @@ pub fn run_mcp() -> i32 {
                 }
             }
             _ => {
-                eprintln!("[see-the-future] connexion fermée par l'application");
+                eprintln!("[see-the-future] connection closed by the app");
                 return EXIT_UNAVAILABLE;
             }
         }

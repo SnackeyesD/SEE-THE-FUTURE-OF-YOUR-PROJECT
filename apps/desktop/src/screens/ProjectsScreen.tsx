@@ -4,6 +4,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Field, InlineAlert, Select
 import { useMemo, useState } from "react";
 import { currencyOptions, systemCurrency } from "../lib/currency";
 import { formatDateTime, formatMonths } from "../lib/format";
+import { statusLabel } from "../lib/statusLabels";
 
 interface Props {
   projects: Project[];
@@ -200,7 +201,7 @@ export function ProjectsScreen({
                   <div className="project-list__title">
                     <strong>{project.name}</strong>
                     {project.id === activeProject?.id ? <Badge tone="accent">{t("Actif")}</Badge> : null}
-                    <Badge tone={project.status === "active" ? "ok" : "warn"}>{project.status}</Badge>
+                    {project.status === "active" ? null : <Badge tone="warn">{statusLabel(project.status)}</Badge>}
                   </div>
                   <p>{project.description || t("Sans description")}</p>
                   <span className="ui-muted">

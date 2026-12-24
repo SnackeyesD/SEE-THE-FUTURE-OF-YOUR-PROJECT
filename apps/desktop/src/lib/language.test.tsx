@@ -16,6 +16,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { useLanguage } from "./language";
 import { inputLabel } from "./models";
+import { outcomeLabel, statusLabel } from "./statusLabels";
 
 beforeAll(() => registerCatalogs(CATALOGS));
 afterEach(() => act(() => setLanguage("fr")));
@@ -75,6 +76,13 @@ describe("langues", () => {
       for (const value of [0, 0.05, 1.234, 1234, 1234.567, -12.5, 1e7])
         expect(parseNumber(inputNumber(value))).toBe(value);
     }
+  });
+
+  it("traduit les statuts et laisse visible un code inconnu", () => {
+    setLanguage("de");
+    expect(statusLabel("archived")).toBe("archiviert");
+    expect(outcomeLabel("arguments invalides")).toBe("ungültige Argumente");
+    expect(statusLabel("futur")).toBe("futur");
   });
 
   it("rafraîchit l'écran quand la langue change", () => {

@@ -32,121 +32,121 @@ pub const COMMANDS: &[Command] = &[
         words: &["projects", "list"],
         tool: "list_projects",
         positionals: &[],
-        summary: "Lister les projets",
+        summary: "List projects",
     },
     Command {
         words: &["project", "show"],
         tool: "get_project",
         positionals: &["projectId"],
-        summary: "Brief, hypothèses et dernier run d'un projet",
+        summary: "Brief, assumptions and latest run of a project",
     },
     Command {
         words: &["project", "create"],
         tool: "create_project_from_template",
         positionals: &["templateId"],
-        summary: "Proposer un projet depuis un modèle (validation dans l'app)",
+        summary: "Propose a project from a template (approved in the app)",
     },
     Command {
         words: &["project", "new"],
         tool: "create_project",
         positionals: &["name"],
-        summary: "Proposer un projet vide, --currency EUR (validation dans l'app)",
+        summary: "Propose an empty project, --currency EUR (approved in the app)",
     },
     Command {
         words: &["propose", "brief"],
         tool: "propose_brief",
         positionals: &["projectId"],
-        summary: "Proposer le brief, en brouillon (validation dans l'app)",
+        summary: "Propose the brief, as a draft (approved in the app)",
     },
     Command {
         words: &["scenarios", "list"],
         tool: "list_scenarios",
         positionals: &["projectId"],
-        summary: "Branches d'un projet",
+        summary: "Branches of a project",
     },
     Command {
         words: &["runs", "list"],
         tool: "list_runs",
         positionals: &["projectId"],
-        summary: "Runs finaux (graine, version du moteur)",
+        summary: "Final runs (seed, engine version)",
     },
     Command {
         words: &["results"],
         tool: "get_results",
         positionals: &["projectId"],
-        summary: "P10/P50/P90 et probabilités d'un run final",
+        summary: "P10/P50/P90 and probabilities of a final run",
     },
     Command {
         words: &["provenance"],
         tool: "get_provenance",
         positionals: &["projectId", "runId", "metric"],
-        summary: "D'où vient un chiffre",
+        summary: "Where a figure comes from",
     },
     Command {
         words: &["benchmark"],
         tool: "lookup_benchmark",
         positionals: &["indicator"],
-        summary: "Valeur de référence sourcée",
+        summary: "Sourced reference value",
     },
     Command {
         words: &["role"],
         tool: "get_role_guide",
         positionals: &["role"],
-        summary: "Consigne d'un rôle : interviewer, modeler ou narrator",
+        summary: "Guide for a role: interviewer, modeler or narrator",
     },
     Command {
         words: &["models", "list"],
         tool: "list_models",
         positionals: &[],
-        summary: "Modèles de calcul et hypothèses attendues",
+        summary: "Calculation models and expected assumptions",
     },
     Command {
         words: &["templates", "list"],
         tool: "list_templates",
         positionals: &[],
-        summary: "Modèles de projet",
+        summary: "Project templates",
     },
     Command {
         words: &["simulate"],
         tool: "run_simulation",
         positionals: &["projectId"],
-        summary: "Lancer une simulation (final par défaut)",
+        summary: "Run a simulation (final by default)",
     },
     Command {
         words: &["compare"],
         tool: "compare_runs",
         positionals: &["projectId", "runIdA", "runIdB"],
-        summary: "Comparer deux runs finaux",
+        summary: "Compare two final runs",
     },
     Command {
         words: &["goal-seek"],
         tool: "goal_seek",
         positionals: &["projectId"],
-        summary: "Valeur d'un levier pour atteindre un objectif",
+        summary: "Value of a lever that reaches a goal",
     },
     Command {
         words: &["sensitivity"],
         tool: "sensitivity",
         positionals: &["projectId"],
-        summary: "Grille de sensibilité sur deux hypothèses",
+        summary: "Sensitivity grid over two assumptions",
     },
     Command {
         words: &["propose", "hypotheses"],
         tool: "propose_hypotheses",
         positionals: &["projectId"],
-        summary: "Proposer des hypothèses (validation dans l'app)",
+        summary: "Propose assumptions (approved in the app)",
     },
     Command {
         words: &["propose", "events"],
         tool: "propose_events",
         positionals: &["projectId"],
-        summary: "Proposer des événements (validation dans l'app)",
+        summary: "Propose events (approved in the app)",
     },
     Command {
         words: &["export"],
         tool: "export_report",
         positionals: &["projectId"],
-        summary: "Demander l'export du dossier (validation dans l'app)",
+        summary: "Request the report export (approved in the app)",
     },
 ];
 
@@ -191,8 +191,8 @@ fn usage_line(command: &Command) -> String {
 
 pub fn general_help() -> String {
     let mut text = String::from(
-        "see — piloter See The Future depuis un terminal (l'application doit être ouverte,\n\
-         Réglages → Agents externes activé).\n\nCommandes :\n",
+        "see — drive See The Future from a terminal (the app must be open,\n\
+         Settings → External agents enabled).\n\nCommands:\n",
     );
     for command in COMMANDS {
         text.push_str(&format!(
@@ -202,13 +202,13 @@ pub fn general_help() -> String {
         ));
     }
     text.push_str(
-        "  see tools                                    Catalogue des outils et de leurs options\n\
-         \x20 see call <outil> --args '<json>'             Appeler un outil par son nom\n\n\
-         Options : --nom-option valeur (ou --nomOption), --args '<json>' pour tout passer d'un coup,\n\
-         --set clé=valeur (propose hypotheses), objets « clé:min:max » (lever, axisX, axisY).\n\
-         Sortie : JSON si la sortie n'est pas un terminal ; forcer avec --json ou --text.\n\
-         Codes de sortie : 0 succès, 2 usage, 3 application fermée ou agents désactivés,\n\
-         4 refusé (permission ou validation), 5 erreur du moteur.\n",
+        "  see tools                                    Catalog of tools and their options\n\
+         \x20 see call <tool> --args '<json>'              Call a tool by name\n\n\
+         Options: --option-name value (or --optionName), --args '<json>' to pass everything at once,\n\
+         --set key=value (propose hypotheses), \"key:min:max\" objects (lever, axisX, axisY).\n\
+         Output: JSON when stdout is not a terminal; force with --json or --text.\n\
+         Exit codes: 0 success, 2 usage, 3 app closed or agents disabled,\n\
+         4 refused (permission or approval), 5 engine error.\n",
     );
     text
 }
@@ -256,7 +256,7 @@ pub fn parse(args: &[String], stdout_is_terminal: bool) -> Result<Invocation, St
         let tool = rest
             .get(1)
             .filter(|tool| !tool.starts_with("--"))
-            .ok_or("see call : nom d'outil manquant (voir `see tools`)")?;
+            .ok_or("see call: missing tool name (see `see tools`)")?;
         if help {
             return Ok(Invocation {
                 action: Action::Help(Some(tool.clone())),
@@ -283,7 +283,7 @@ pub fn parse(args: &[String], stdout_is_terminal: bool) -> Result<Invocation, St
                     .all(|(word, arg)| word == arg)
         })
         .max_by_key(|command| command.words.len())
-        .ok_or_else(|| format!("commande inconnue : {}. Voir `see help`.", rest.join(" ")))?;
+        .ok_or_else(|| format!("unknown command: {}. See `see help`.", rest.join(" ")))?;
     if help {
         return Ok(Invocation {
             action: Action::Help(Some(command.words.join(" "))),
@@ -297,11 +297,14 @@ pub fn parse(args: &[String], stdout_is_terminal: bool) -> Result<Invocation, St
         .unwrap_or(after.len());
     let values = &after[..split];
     if values.len() > command.positionals.len() {
-        return Err(format!("trop d'arguments. Usage : {}", usage_line(command)));
+        return Err(format!(
+            "too many arguments. Usage: {}",
+            usage_line(command)
+        ));
     }
     if values.len() < command.positionals.len() {
         return Err(format!(
-            "argument manquant : <{}>. Usage : {}",
+            "missing argument: <{}>. Usage: {}",
             command.positionals[values.len()],
             usage_line(command)
         ));
@@ -380,12 +383,12 @@ fn convert(name: &str, property: &Value, raw: Option<&str>) -> Result<Value, Str
     let kind = property_type(property);
     let value = match (kind, raw) {
         ("boolean", None) => return Ok(Value::Bool(true)),
-        (_, None) => return Err(format!("--{} : valeur manquante", kebab(name))),
+        (_, None) => return Err(format!("--{}: missing value", kebab(name))),
         (_, Some(value)) => value,
     };
     let invalid = || {
         format!(
-            "--{} : valeur invalide « {value} » ({kind} attendu)",
+            "--{}: invalid value \"{value}\" ({kind} expected)",
             kebab(name)
         )
     };
@@ -407,7 +410,7 @@ fn convert(name: &str, property: &Value, raw: Option<&str>) -> Result<Value, Str
             .ok()
             .filter(Value::is_object)
             .or_else(|| range_object(property, value))
-            .ok_or_else(|| format!("--{} : objet JSON ou « clé:min:max » attendu", kebab(name))),
+            .ok_or_else(|| format!("--{}: JSON object or \"key:min:max\" expected", kebab(name))),
         "array" => Ok(serde_json::from_str::<Value>(value)
             .ok()
             .filter(Value::is_array)
@@ -431,7 +434,7 @@ pub fn build_arguments(
     for (name, value) in positionals {
         let property = properties
             .get(name)
-            .ok_or_else(|| format!("argument inconnu : {name}"))?;
+            .ok_or_else(|| format!("unknown argument: {name}"))?;
         arguments.insert(name.clone(), convert(name, property, Some(value))?);
     }
     let mut index = 0;
@@ -439,7 +442,7 @@ pub fn build_arguments(
         let token = &options[index];
         let Some(flag) = token.strip_prefix("--") else {
             return Err(format!(
-                "argument inattendu : {token} (les options s'écrivent --nom valeur)"
+                "unexpected argument: {token} (options are written --name value)"
             ));
         };
         let (flag, inline) = match flag.split_once('=') {
@@ -456,10 +459,10 @@ pub fn build_arguments(
         if name == "args" {
             let value = inline
                 .or_else(next_value)
-                .ok_or("--args : objet JSON attendu")?;
+                .ok_or("--args: JSON object expected")?;
             index += if token.contains('=') { 1 } else { 2 };
             let Ok(Value::Object(extra)) = serde_json::from_str::<Value>(&value) else {
-                return Err("--args : objet JSON attendu".into());
+                return Err("--args: JSON object expected".into());
             };
             arguments.extend(extra);
             continue;
@@ -467,12 +470,12 @@ pub fn build_arguments(
         if name == "set" && properties.contains_key("changes") {
             let value = inline
                 .or_else(next_value)
-                .ok_or("--set : clé=valeur attendu")?;
+                .ok_or("--set: key=value expected")?;
             index += if token.contains('=') { 1 } else { 2 };
-            let (key, number) = value.split_once('=').ok_or("--set : clé=valeur attendu")?;
+            let (key, number) = value.split_once('=').ok_or("--set: key=value expected")?;
             let number: f64 = number
                 .parse()
-                .map_err(|_| format!("--set {key} : nombre attendu"))?;
+                .map_err(|_| format!("--set {key}: number expected"))?;
             let changes = arguments.entry("changes").or_insert_with(|| json!({}));
             changes[key] = json!({ "value": number });
             continue;
@@ -483,7 +486,7 @@ pub fn build_arguments(
                 .map(|key| format!("--{}", kebab(key)))
                 .collect();
             known.sort();
-            format!("option inconnue : --{flag}. Options : {}", known.join(", "))
+            format!("unknown option: --{flag}. Options: {}", known.join(", "))
         })?;
         let raw = match inline {
             Some(value) => {
@@ -526,7 +529,7 @@ pub fn build_arguments(
         .map(|name| format!("--{}", kebab(name)))
         .collect();
     if !missing.is_empty() {
-        return Err(format!("option requise manquante : {}", missing.join(", ")));
+        return Err(format!("missing required option: {}", missing.join(", ")));
     }
     Ok(arguments)
 }
@@ -623,10 +626,8 @@ fn tool_catalog<S: BufRead + Write>(
     if let Some(error) = reply.get("error") {
         let _ = writeln!(
             err,
-            "see : {}",
-            error["message"]
-                .as_str()
-                .unwrap_or("passerelle indisponible")
+            "see: {}",
+            error["message"].as_str().unwrap_or("gateway unavailable")
         );
         return Err(EXIT_UNAVAILABLE);
     }
@@ -724,13 +725,13 @@ pub fn execute<S: BufRead + Write>(
             options,
         } => {
             let Some(described) = find(tool) else {
-                let _ = writeln!(err, "see : outil inconnu « {tool} ». Voir `see tools`.");
+                let _ = writeln!(err, "see: unknown tool \"{tool}\". See `see tools`.");
                 return EXIT_USAGE;
             };
             let arguments = match build_arguments(&described["inputSchema"], positionals, options) {
                 Ok(arguments) => arguments,
                 Err(message) => {
-                    let _ = writeln!(err, "see : {message}");
+                    let _ = writeln!(err, "see: {message}");
                     return EXIT_USAGE;
                 }
             };
@@ -740,7 +741,7 @@ pub fn execute<S: BufRead + Write>(
                     let message = params["message"].as_str().unwrap_or("calcul");
                     let percent = match (params["progress"].as_f64(), params["total"].as_f64()) {
                         (Some(done), Some(total)) if total > 0.0 => {
-                            format!(" {:.0} %", done / total * 100.0)
+                            format!(" {:.0}%", done / total * 100.0)
                         }
                         _ => String::new(),
                     };
@@ -751,7 +752,7 @@ pub fn execute<S: BufRead + Write>(
             let reply = match session.request("tools/call", params, &mut progress) {
                 Ok(reply) => reply,
                 Err(code) => {
-                    let _ = writeln!(err, "see : connexion fermée par l'application");
+                    let _ = writeln!(err, "see: connection closed by the app");
                     return code;
                 }
             };
@@ -767,10 +768,8 @@ fn render(reply: &Value, output: &Output, out: &mut dyn Write, err: &mut dyn Wri
     if let Some(error) = reply.get("error") {
         let _ = writeln!(
             err,
-            "see : {}",
-            error["message"]
-                .as_str()
-                .unwrap_or("erreur de la passerelle")
+            "see: {}",
+            error["message"].as_str().unwrap_or("gateway error")
         );
         return if error["code"] == json!(-32000) {
             EXIT_UNAVAILABLE
@@ -784,7 +783,7 @@ fn render(reply: &Value, output: &Output, out: &mut dyn Write, err: &mut dyn Wri
         let code = result["structuredContent"]["error"]["code"]
             .as_str()
             .unwrap_or("tool_error");
-        let _ = writeln!(err, "see : {text}");
+        let _ = writeln!(err, "see: {text}");
         return exit_for_error(code);
     }
     match output {
@@ -912,7 +911,7 @@ pub fn run(args: &[String]) -> i32 {
     let invocation = match parse(args, stdout.is_terminal()) {
         Ok(invocation) => invocation,
         Err(message) => {
-            eprintln!("see : {message}");
+            eprintln!("see: {message}");
             return EXIT_USAGE;
         }
     };
@@ -923,11 +922,11 @@ pub fn run(args: &[String]) -> i32 {
     let reader = match bridge::connect(CLIENT) {
         Ok(reader) => reader,
         Err(ConnectError::Unavailable) => {
-            eprintln!("see : {}", bridge::UNAVAILABLE);
+            eprintln!("see: {}", bridge::UNAVAILABLE);
             return EXIT_UNAVAILABLE;
         }
         Err(ConnectError::Refused) => {
-            eprintln!("see : {}", bridge::REFUSED);
+            eprintln!("see: {}", bridge::REFUSED);
             return EXIT_REFUSED;
         }
     };
@@ -1001,13 +1000,13 @@ mod tests {
     fn usage_errors_are_explicit() {
         assert!(parse(&args("frobnicate"), true)
             .unwrap_err()
-            .contains("commande inconnue"));
+            .contains("unknown command"));
         assert!(parse(&args("compare p1 r1"), true)
             .unwrap_err()
             .contains("<runIdB>"));
         assert!(parse(&args("project show a b"), true)
             .unwrap_err()
-            .contains("trop d'arguments"));
+            .contains("too many arguments"));
     }
 
     #[test]
@@ -1042,7 +1041,7 @@ mod tests {
         assert!(
             build_arguments(&schema, &positionals, &args("--target abc"))
                 .unwrap_err()
-                .contains("number attendu")
+                .contains("number expected")
         );
         assert!(
             build_arguments(&schema, &positionals, &args("--metric profit_p50"))

@@ -350,9 +350,9 @@ def _schema(name: str) -> dict[str, Any]:
 COMPUTE_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="run_simulation",
-        title="Lancer une simulation",
-        description="Simule une branche : final (5 000 tirages, enregistré, graine de la "
-        "branche) ou draft (aperçu non enregistré). Progression et annulation.",
+        title="Run a simulation",
+        description="Simulate a branch: final (5,000 draws, saved, branch seed) or draft "
+        "(preview, not saved). Supports progress and cancellation.",
         input_schema=_schema("GatewayToolRunSimulationInput"),
         handler=run_simulation,
         read_only=False,
@@ -361,25 +361,25 @@ COMPUTE_TOOLS: tuple[Tool, ...] = (
     ),
     Tool(
         name="compare_runs",
-        title="Comparer deux runs",
-        description="Écarts entre deux runs finaux ; avertit si la graine ou le moteur "
-        "diffèrent.",
+        title="Compare two runs",
+        description="Differences between two final runs; warns if the seed or the engine "
+        "differs.",
         input_schema=_schema("GatewayToolCompareRunsInput"),
         handler=compare_runs,
     ),
     Tool(
         name="goal_seek",
-        title="Chercher un objectif",
-        description="Valeur d'une hypothèse qui atteint un objectif (ex. profit P50 ≥ 0), "
-        "avec un budget d'évaluations ; sinon le meilleur compromis.",
+        title="Seek a goal",
+        description="Value of an assumption that reaches a goal (e.g. profit P50 ≥ 0), "
+        "within an evaluation budget; otherwise the best compromise.",
         input_schema=_schema("GatewayToolGoalSeekInput"),
         handler=goal_seek_tool,
     ),
     Tool(
         name="sensitivity",
-        title="Analyse de sensibilité",
-        description="Grille d'une métrique selon deux hypothèses (15×15, 200 tirages par "
-        "point par défaut). Rien n'est enregistré.",
+        title="Sensitivity analysis",
+        description="Grid of a metric over two assumptions (15×15, 200 draws per point by "
+        "default). Nothing is saved.",
         input_schema=_schema("GatewayToolSensitivityInput"),
         handler=sensitivity,
     ),
