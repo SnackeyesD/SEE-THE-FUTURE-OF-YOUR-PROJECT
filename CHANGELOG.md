@@ -86,6 +86,19 @@ et le versionnage sémantique.
 
 ### Corrigé
 
+- Agents externes, après essais réels avec Claude Code et OpenCode :
+  - réponses conformes à la révision MCP `2026-07-28` (`resultType`, cache,
+    codes d'erreur) : OpenCode refusait tous les outils ;
+  - nom de l'agent lu dans `_meta` : il s'affichait « agent », et « Toujours
+    autoriser » aurait valu pour tous les clients récents ;
+  - une valeur proposée seule déplace la loi et ses bornes en proportion, au
+    lieu de supprimer l'incertitude ; l'ancienne source n'est plus conservée ;
+  - fenêtre de validation : plus de débordement, boutons toujours visibles,
+    champs vides absents du diff.
+- Un projet créé depuis un modèle s'ouvre sur son scénario de base, et non sur
+  une variante.
+- Cases à cocher étirées sur toute la largeur.
+
 - Passerelle des agents : le libellé des événements et le nom interne du
   scénario renvoyés par `get_project` sont désormais balisés comme texte de
   l'utilisateur (`userText`), comme le reste des saisies.
