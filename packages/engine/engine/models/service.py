@@ -9,6 +9,7 @@ from ..scenario import BreakEven
 from .base import (
     CAPACITY_METRICS,
     COMMON_OPTIONS,
+    FINANCING_METRICS,
     BatchResult,
     DeclaredModel,
     InputSpec,
@@ -17,6 +18,7 @@ from .base import (
     monthly_depreciation,
     ramped_demand,
 )
+from .financing import collected_price, financing, monthly_interest
 
 INPUT_SPECS: tuple[InputSpec, ...] = (
     InputSpec("initial_cash", "Trésorerie initiale", "currency", minimum=0.0, group="finance"),
@@ -119,7 +121,7 @@ class ServiceModel(DeclaredModel):
     )
     inputs = INPUT_SPECS
     event_targets = ("unit_cost", "fixed_costs_monthly", "demand_mean_monthly")
-    metrics = CAPACITY_METRICS
+    metrics = (*CAPACITY_METRICS, *FINANCING_METRICS)
     sold_label = "prestations"
     limitation = (
         "Une seule prestation moyenne ; ne compte ni le stock, ni les abonnements, et la "
@@ -134,8 +136,9 @@ class ServiceModel(DeclaredModel):
             float(samples["fixed_costs_monthly"].mean())
             + mean_wages
             + monthly_depreciation(samples)
+            + monthly_interest(samples)
         )
-        unit_margin = mean_price - float(samples["unit_cost"].mean())
+        unit_margin = collected_price(samples) - float(samples["unit_cost"].mean())
         units = mean_fixed / unit_margin if unit_margin > 0 else None
         return BreakEven(
             monthly_fixed_costs=mean_fixed,
@@ -174,13 +177,17 @@ class ServiceModel(DeclaredModel):
         sold = np.minimum(demand, capacity)
 
         revenue = sold * inputs["unit_price"]
+        purchases = sold * series("unit_cost")
         cash_costs = (
-            sold * series("unit_cost")
+            purchases
             + staff * inputs["wage_per_post_monthly"]
             + series("fixed_costs_monthly")
         )
         amortised = depreciation(inputs, horizon)
         costs = cash_costs if amortised is None else cash_costs + amortised
+        funding = financing(inputs, horizon)
+        if funding is not None:
+            costs = costs + funding.charge(revenue)
         taxable = revenue - costs
         tax = np.maximum(taxable, 0.0) * inputs["tax_rate"]
         profit_monthly = taxable - tax
@@ -189,6 +196,8 @@ class ServiceModel(DeclaredModel):
         if amortised is not None:
             opening = opening - inputs["investment"]
         cash = opening + np.cumsum(revenue - cash_costs - tax, axis=0)
+        if funding is not None:
+            cash = cash + funding.cash_shift(revenue, purchases)
         units_sold = sold.sum(axis=0)
 
         return BatchResult(
@@ -205,4 +214,5 @@ class ServiceModel(DeclaredModel):
             unmet_demand=demand.sum(axis=0) - units_sold,
             occupancy=units_sold / (theoretical * horizon),
             capacity=capacity,
+            financing=funding,
         )

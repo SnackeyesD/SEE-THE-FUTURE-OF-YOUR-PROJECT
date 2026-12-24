@@ -29,6 +29,9 @@ from .formatting import (
 )
 from .models import ReportInput
 
+CASH_ALERT_PROBABILITY = 0.3
+"""Au-delà, un projet rentable est signalé comme à court d'argent (même seuil que l'écran)."""
+
 DISCLAIMER = msg(
     "**Simulation basée sur vos hypothèses, pas une prévision garantie.** "
     "Les fourchettes décrivent la dispersion des tirages du moteur, pas une "
@@ -323,6 +326,22 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
                 ),
             ]
         )
+    if "units_lost" in model.metrics and "occupancy" in model.metrics:
+        rows.append(
+            (
+                t("Unités perdues ou invendues sur l'horizon"),
+                format_optional(metrics.mean_units_lost, lambda v: format_number(v, 1)),
+            )
+        )
+    rows.extend(
+        (label, format_money(value, currency))
+        for label, value in (
+            (t("Emprunt restant dû à la fin de l'horizon"), metrics.mean_loan_balance_end),
+            (t("Ventes pas encore encaissées à la fin"), metrics.mean_receivables_end),
+            (t("Achats pas encore payés à la fin"), metrics.mean_payables_end),
+        )
+        if value is not None
+    )
     if "clients" in model.metrics:
         rows.extend(_subscription_rows(report, currency))
     sold_at_break_even = (
@@ -356,6 +375,17 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
                 t(
                     "L'investissement est payé en trésorerie le premier mois et réparti dans le "
                     "profit sur sa durée d'amortissement."
+                ),
+            ]
+        )
+    if metrics.p50 > 0 and (metrics.cash_negative_probability or 0) > CASH_ALERT_PROBABILITY:
+        lines.extend(
+            [
+                "",
+                t(
+                    "Attention : ce projet est rentable dans le scénario médian, mais sa "
+                    "trésorerie passe sous zéro dans {share} des simulations.",
+                    share=format_ratio(metrics.cash_negative_probability),
                 ),
             ]
         )

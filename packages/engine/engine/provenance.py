@@ -135,19 +135,37 @@ _AGGREGATE_METRICS: dict[str, tuple[str, str, str, str]] = {
     "occupancy_mean": (
         "metrics.mean_occupancy",
         msg("Taux d'occupation moyen de la capacité théorique."),
-        msg("Ventes divisées par postes × prestations par jour × jours ouvrés, sur l'horizon."),
+        msg("Quantité réalisée divisée par postes × quantité par jour × jours ouvrés."),
         "probability",
     ),
     "capacity_monthly_mean": (
         "metrics.mean_capacity_monthly",
         msg("Capacité de vente mensuelle moyenne."),
-        msg("Postes × prestations par jour × jours ouvrés × taux d'occupation maximal."),
+        msg("Postes × quantité par jour × jours ouvrés, moins les limites et pertes du modèle."),
         "units",
     ),
     "acquisition_costs_mean": (
         "metrics.mean_acquisition_costs",
         msg("Dépenses d'acquisition sur l'horizon, en moyenne."),
         msg("Moyenne, sur les runs, des nouveaux clients × coût d'acquisition par client."),
+        "currency",
+    ),
+    "loan_balance_mean": (
+        "metrics.mean_loan_balance_end",
+        msg("Capital d'emprunt restant dû à la fin de l'horizon, en moyenne."),
+        msg("Montant emprunté moins le capital remboursé par les mensualités."),
+        "currency",
+    ),
+    "receivables_mean": (
+        "metrics.mean_receivables_end",
+        msg("Ventes pas encore encaissées à la fin de l'horizon, en moyenne."),
+        msg("Ventes payées en retard dont le délai n'est pas écoulé, impayés exclus."),
+        "currency",
+    ),
+    "payables_mean": (
+        "metrics.mean_payables_end",
+        msg("Achats pas encore payés aux fournisseurs à la fin de l'horizon, en moyenne."),
+        msg("Achats dont le délai de paiement n'est pas écoulé."),
         "currency",
     ),
     "client_lifetime_months": (

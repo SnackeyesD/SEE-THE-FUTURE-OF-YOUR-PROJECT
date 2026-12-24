@@ -167,6 +167,9 @@ class AggregationState:
     occupancy: float | None = None
     capacity: float | None = None
     acquisition_costs: float | None = None
+    loan_balance_end: float | None = None
+    receivables_end: float | None = None
+    payables_end: float | None = None
 
     def __post_init__(self) -> None:
         self.monthly_sums = {
@@ -190,6 +193,10 @@ class AggregationState:
         self.occupancy = _accumulate(self.occupancy, batch.occupancy)
         self.capacity = _accumulate(self.capacity, batch.capacity)
         self.acquisition_costs = _accumulate(self.acquisition_costs, batch.acquisition_costs)
+        if batch.financing is not None:
+            for name in ("loan_balance_end", "receivables_end", "payables_end"):
+                setattr(self, name,
+                        _accumulate(getattr(self, name), getattr(batch.financing, name)))
 
     def monthly_mean(self, name: str, index: int, runs: int) -> float | None:
         sums = self.monthly_sums.get(name)
@@ -300,6 +307,9 @@ def build_metrics(
         mean_occupancy=_mean(state.occupancy, runs),
         mean_capacity_monthly=_mean(state.capacity, runs),
         mean_acquisition_costs=_mean(state.acquisition_costs, runs),
+        mean_loan_balance_end=_mean(state.loan_balance_end, runs),
+        mean_receivables_end=_mean(state.receivables_end, runs),
+        mean_payables_end=_mean(state.payables_end, runs),
     )
 
 

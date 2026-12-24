@@ -62,6 +62,10 @@ export type ModelInput = {
   /** Au-delà, la valeur reste permise mais `warning` est montré. */
   warnAbove: number | null;
   warning: string | null;
+  /** Options à saisir avec celle-ci. */
+  needs: string[];
+  /** Option principale sans laquelle celle-ci n'a pas de sens. */
+  refines: string | null;
 };
 
 export type ModelDeclaration = {
@@ -132,6 +136,8 @@ def models() -> list[dict[str, object]]:
                     "option": spec.option,
                     "warnAbove": spec.warn_above,
                     "warning": spec.warning,
+                    "needs": list(spec.needs),
+                    "refines": spec.refines,
                 }
                 for spec in model.inputs
             ],

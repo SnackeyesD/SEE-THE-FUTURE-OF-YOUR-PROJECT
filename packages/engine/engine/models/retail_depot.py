@@ -8,6 +8,7 @@ from ..events import EventModifiers
 from ..scenario import BreakEven
 from .base import (
     COMMON_OPTIONS,
+    FINANCING_METRICS,
     STOCK_METRICS,
     BatchResult,
     DeclaredModel,
@@ -17,6 +18,7 @@ from .base import (
     monthly_depreciation,
     ramped_demand,
 )
+from .financing import collected_price, financing, monthly_interest
 
 INPUT_SPECS: tuple[InputSpec, ...] = (
     InputSpec("initial_cash", "Trésorerie initiale", "currency", minimum=0.0, group="finance"),
@@ -130,7 +132,7 @@ class RetailDepotModel(DeclaredModel):
         "loss_rate",
         "reorder_lead_time_months",
     )
-    metrics = STOCK_METRICS
+    metrics = (*STOCK_METRICS, *FINANCING_METRICS)
     limitation = (
         "Un seul produit moyen ; ne compte ni la fabrication, ni la capacité de travail, "
         "ni les abonnements."
@@ -143,8 +145,12 @@ class RetailDepotModel(DeclaredModel):
         mean_price = float(samples["unit_price"].mean())
         mean_cost = float(samples["unit_cost"].mean())
         mean_logistics = float(samples["logistics_cost_per_unit"].mean())
-        mean_fixed = float(samples["fixed_costs_monthly"].mean()) + monthly_depreciation(samples)
-        unit_margin = mean_price - mean_cost - mean_logistics
+        mean_fixed = (
+            float(samples["fixed_costs_monthly"].mean())
+            + monthly_depreciation(samples)
+            + monthly_interest(samples)
+        )
+        unit_margin = collected_price(samples) - mean_cost - mean_logistics
         units = mean_fixed / unit_margin if unit_margin > 0 else None
         return BreakEven(
             monthly_fixed_costs=mean_fixed,
@@ -184,6 +190,8 @@ class RetailDepotModel(DeclaredModel):
 
         demand_matrix = ramped_demand(inputs, demand_mean, demand_matrix, horizon)
         amortised = depreciation(inputs, horizon)
+        funding = financing(inputs, horizon)
+        purchases = np.empty((horizon, run_count)) if funding is not None else None
 
         sigma = np.sqrt(np.log1p(demand_cv**2))
         seasonal_series = seasonality[np.arange(horizon) % seasonality.shape[0]]
@@ -251,6 +259,10 @@ class RetailDepotModel(DeclaredModel):
             taxable = revenue - cogs - logistics - fixed_month - loss_cost
             if amortised is not None:
                 taxable = taxable - amortised[month]
+            charge = 0.0 if funding is None else funding.charge(revenue, month)
+            if funding is not None:
+                taxable = taxable - charge
+                purchases[month] = arrivals * cost_month
             tax = np.maximum(taxable, 0.0) * tax_rate
             net = taxable - tax
 
@@ -268,6 +280,8 @@ class RetailDepotModel(DeclaredModel):
             costs_monthly[:, month] = cogs + logistics + fixed_month + loss_cost + tax
             if amortised is not None:
                 costs_monthly[:, month] += amortised[month]
+            if funding is not None:
+                costs_monthly[:, month] += charge
             cash_monthly[:, month] = cash
 
             target = demand_base * seasonal * target_stock_months
@@ -275,6 +289,10 @@ class RetailDepotModel(DeclaredModel):
             lead_month = lead_time if lead_matrix is None else lead_matrix[month]
             delay = np.clip(np.rint(lead_month).astype(np.int64), 1, max_lead)
             np.add.at(pipeline, (run_indices, delay), order_quantity)
+
+        if funding is not None:
+            cash_monthly += funding.cash_shift(revenue_monthly.T, purchases).T
+            cash = cash_monthly[:, -1]
 
         profit = profit_monthly.sum(axis=1)
         final_cost = cost if cost_matrix is None else cost_matrix[horizon - 1]
@@ -295,4 +313,5 @@ class RetailDepotModel(DeclaredModel):
             inventory_value_end=stock_end_monthly[:, -1] * final_cost,
             units_sold=sold_monthly.sum(axis=1),
             units_lost=lost_monthly.sum(axis=1),
+            financing=funding,
         )

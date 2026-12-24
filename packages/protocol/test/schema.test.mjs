@@ -77,5 +77,5 @@ test("les méthodes gateway.* sont requêtables", () => {
   for (const method of ["gateway.message", "gateway.status", "gateway.settings.get", "gateway.settings.set"]) {
     assert.ok(schema.$defs.MethodName.enum.includes(method), method);
   }
-  assert.equal(schema.version, "1.29.0");
+  assert.equal(schema.version, "1.30.0");
 });

@@ -2,13 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
 from ..errors import EngineError
 from ..events import EventModifiers
 from ..scenario import BreakEven, Hypothesis, Scenario
+
+if TYPE_CHECKING:
+    from .financing import Financing
 
 DEFAULT_SEASONALITY = np.ones(12, dtype=np.float64)
 
@@ -33,7 +36,12 @@ CAPACITY_METRICS: tuple[str, ...] = ("unmet_demand", "occupancy", "capacity")
 
 SUBSCRIPTION_METRICS: tuple[str, ...] = ("clients", "recurring_revenue", "acquisition_costs")
 
-OPTIONAL_METRICS: tuple[str, ...] = STOCK_METRICS + CAPACITY_METRICS + SUBSCRIPTION_METRICS
+FINANCING_METRICS: tuple[str, ...] = ("loan_balance", "receivables", "payables")
+"""Produites par tous les modèles, seulement si l'option correspondante est saisie."""
+
+OPTIONAL_METRICS: tuple[str, ...] = (
+    STOCK_METRICS + CAPACITY_METRICS + SUBSCRIPTION_METRICS + FINANCING_METRICS
+)
 """Métriques qu'un modèle peut ne pas produire : elles valent alors ``None``."""
 
 _MONEY_UNITS = {
@@ -69,6 +77,10 @@ class InputSpec:
     warn_above: float | None = None
     """Valeur permise mais douteuse au-delà : ``warning`` est alors montré."""
     warning: str | None = None
+    needs: tuple[str, ...] = ()
+    """Options à saisir avec celle-ci : leur valeur neutre serait trompeuse."""
+    refines: str | None = None
+    """Option principale sans laquelle celle-ci n'a pas de sens."""
 
 
 COMMON_OPTIONS: tuple[InputSpec, ...] = (
@@ -115,8 +127,89 @@ COMMON_OPTIONS: tuple[InputSpec, ...] = (
         group="demande",
         option=True,
     ),
+    InputSpec(
+        "loan_amount",
+        "Montant emprunté",
+        "currency",
+        minimum=0.0,
+        default=0.0,
+        required=False,
+        group="finance",
+        option=True,
+        needs=("loan_annual_rate", "loan_months"),
+    ),
+    InputSpec(
+        "loan_annual_rate",
+        "Taux d'intérêt annuel de l'emprunt",
+        "fraction",
+        minimum=0.0,
+        maximum=1.0,
+        default=0.0,
+        required=False,
+        group="finance",
+        option=True,
+        refines="loan_amount",
+    ),
+    InputSpec(
+        "loan_months",
+        "Durée de remboursement de l'emprunt",
+        "mois",
+        minimum=1.0,
+        maximum=600.0,
+        default=36.0,
+        required=False,
+        group="finance",
+        option=True,
+        refines="loan_amount",
+    ),
+    InputSpec(
+        "late_payment_share",
+        "Part des ventes payées en retard",
+        "fraction",
+        minimum=0.0,
+        maximum=1.0,
+        default=0.0,
+        required=False,
+        group="finance",
+        option=True,
+        needs=("late_payment_delay_months",),
+    ),
+    InputSpec(
+        "late_payment_delay_months",
+        "Retard de paiement des clients",
+        "mois",
+        minimum=0.0,
+        maximum=24.0,
+        default=1.0,
+        required=False,
+        group="finance",
+        option=True,
+        refines="late_payment_share",
+    ),
+    InputSpec(
+        "unpaid_share",
+        "Part des ventes jamais payées",
+        "fraction",
+        minimum=0.0,
+        maximum=1.0,
+        default=0.0,
+        required=False,
+        group="finance",
+        option=True,
+    ),
+    InputSpec(
+        "supplier_delay_months",
+        "Délai de paiement accordé par les fournisseurs",
+        "mois",
+        minimum=0.0,
+        maximum=24.0,
+        default=0.0,
+        required=False,
+        group="finance",
+        option=True,
+    ),
 )
-"""Investissement et démarrage progressif, partagés par tous les modèles (ADR 0026)."""
+"""Investissement, démarrage, emprunt et délais, partagés par tous les modèles (ADR 0026)."""
 
 
 def event_matrix(
@@ -211,6 +304,7 @@ class BatchResult:
     capacity: np.ndarray | None = None
     clients_monthly: np.ndarray | None = None
     acquisition_costs: np.ndarray | None = None
+    financing: Financing | None = None
 
 
 class SimulationModel(Protocol):
@@ -275,6 +369,13 @@ class DeclaredModel:
                 "démarrage progressif incomplet: précisez aussi ramp_start_share, la part de "
                 "la demande atteinte le premier mois"
             )
+        for spec in self.inputs:
+            related = (*spec.needs, *((spec.refines,) if spec.refines else ()))
+            absent = [key for key in related if key not in scenario.assumptions]
+            if spec.key in scenario.assumptions and absent:
+                raise EngineError(
+                    f"hypothèses incomplètes: {spec.key} demande aussi " + ", ".join(absent)
+                )
         for event in scenario.events:
             if event.target not in self.event_targets:
                 allowed = ", ".join(self.event_targets) or "aucune"

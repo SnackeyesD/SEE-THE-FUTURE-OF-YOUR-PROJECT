@@ -235,6 +235,27 @@ def test_subscription_report_shows_clients_and_never_an_invented_lifetime() -> N
     assert "Clients actifs au point mort" in text
 
 
+def test_production_report_shows_losses_debts_and_the_cash_alert() -> None:
+    result = _result(metrics=_metrics(
+        p50=5_000.0, cashNegativeProbability=0.42, meanUnitsLost=120.0,
+        meanLoanBalanceEnd=0.0, meanReceivablesEnd=900.0,
+    ))
+    result["model"] = "production"
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "Unités perdues ou invendues sur l'horizon | 120,0" in text
+    # Un prêt soldé vaut bien 0 ; une option non saisie n'apparaît pas.
+    assert "Emprunt restant dû à la fin de l'horizon | 0" in text
+    assert "Ventes pas encore encaissées à la fin" in text
+    assert "Achats pas encore payés à la fin" not in text
+    assert "rentable dans le scénario médian" in text
+
+
+def test_cash_alert_is_silent_for_a_project_at_a_loss() -> None:
+    result = _result(metrics=_metrics(p50=-1.0, cashNegativeProbability=0.9))
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "rentable dans le scénario médian" not in text
+
+
 def test_report_does_not_leak_secret_or_local_path() -> None:
     text = build_markdown(ReportInput.model_validate(_payload()))
     lowered = text.lower()

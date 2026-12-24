@@ -359,6 +359,11 @@ def figures(
             "unmetDemand": _figure(m.get("meanUnmetDemand")),
         },
         "subscription": _subscription(m, result),
+        "financing": {
+            "loanBalanceEnd": _figure(m.get("meanLoanBalanceEnd")),
+            "receivablesEnd": _figure(m.get("meanReceivablesEnd")),
+            "payablesEnd": _figure(m.get("meanPayablesEnd")),
+        },
         "medianBreakEvenMonth": _figure(m.get("medianBreakEvenMonth"), NOT_REACHED),
         "topDrivers": [
             {"hypothesis": entry.hypothesis, "contribution": entry.contribution}
@@ -511,6 +516,8 @@ def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> 
                         "maximum": spec.maximum,
                         "default": spec.default,
                         "commonOption": spec.option,
+                        **({"requires": [*spec.needs, *([spec.refines] if spec.refines else [])]}
+                           if spec.needs or spec.refines else {}),
                         **({"warnAbove": spec.warn_above, "warning": spec.warning}
                            if spec.warning else {}),
                     }

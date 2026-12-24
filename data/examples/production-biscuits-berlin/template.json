@@ -1,0 +1,239 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "production-biscuits-berlin",
+  "name": "Atelier de biscuits — Berlin",
+  "description": "Projet pédagogique : atelier de biscuits vendus aux cafés et aux épiceries. Toutes les valeurs sont des estimations de cadrage, sans source, à remplacer par vos données.",
+  "currency": "EUR",
+  "sector": "food",
+  "seed": 42,
+  "initialVersionLabel": "Scénario de départ",
+  "sources": [],
+  "brief": {
+    "problem": "Les cafés de quartier cherchent des biscuits frais et locaux, livrés en petites quantités.",
+    "customer": "Cafés et épiceries indépendants de Berlin.",
+    "valueProposition": "Biscuits frais livrés deux fois par semaine, sans minimum de commande élevé.",
+    "revenueModel": "Vente à la boîte, payée sur facture ou à la livraison.",
+    "costStructure": "Matières premières, deux salaires, loyer, énergie et remboursement d'un prêt.",
+    "geography": "Berlin, Allemagne",
+    "competitors": "Grossistes et boulangeries industrielles.",
+    "constraints": "Les épiceries paient souvent après 45 jours ; capacité limitée à deux personnes.",
+    "keyAssumptions": [
+      "3 700 boîtes demandées par mois une fois lancé",
+      "60 % des ventes payées avec 45 jours de retard",
+      "6 % de la fabrication perdue"
+    ],
+    "currency": "EUR",
+    "horizonMonths": 24,
+    "notes": "Cadrage pédagogique : remplacez chaque valeur par un relevé ou un essai."
+  },
+  "scenario": {
+    "schemaVersion": "1.0.0",
+    "name": "Atelier de biscuits — Berlin",
+    "model": "production",
+    "currency": "EUR",
+    "horizonMonths": 24,
+    "notes": "Scénario d'exemple. Toutes les valeurs sont des estimations.",
+    "assumptions": {
+      "initial_cash": {
+        "value": 25000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Apport des fondateurs."
+      },
+      "unit_price": {
+        "value": 4.5,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Prix d'une boîte vendue aux cafés et épiceries.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 4.1,
+          "mode": 4.5,
+          "high": 4.9
+        }
+      },
+      "unit_cost": {
+        "value": 1.3,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Farine, beurre, sucre et emballage d'une boîte.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 1.1,
+          "mode": 1.3,
+          "high": 1.7
+        }
+      },
+      "wage_per_post_monthly": {
+        "value": 2700,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Salaire et charges d'un poste."
+      },
+      "fixed_costs_monthly": {
+        "value": 2300,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Loyer, énergie, assurance et livraisons.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 2100,
+          "mode": 2300,
+          "high": 2800
+        }
+      },
+      "demand_mean_monthly": {
+        "value": 3700,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Boîtes demandées par mois une fois lancé.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 2700,
+          "mode": 3700,
+          "high": 4600
+        }
+      },
+      "demand_cv": {
+        "value": 0.2,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Variation d'un mois à l'autre."
+      },
+      "staff_count": {
+        "value": 2,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Deux personnes à l'atelier."
+      },
+      "units_per_day": {
+        "value": 110,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Boîtes par personne et par jour."
+      },
+      "working_days_monthly": {
+        "value": 21,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Jours de fabrication par mois."
+      },
+      "loss_rate": {
+        "value": 0.06,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Biscuits cassés, ratés ou invendus.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.03,
+          "mode": 0.06,
+          "high": 0.12
+        }
+      },
+      "tax_rate": {
+        "value": 0.3,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Taux simplifié, à vérifier avec un comptable."
+      },
+      "investment": {
+        "value": 45000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Fours, pétrins et aménagement."
+      },
+      "investment_life_months": {
+        "value": 84,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Durée d'usage du matériel."
+      },
+      "ramp_start_share": {
+        "value": 0.4,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Part de la demande atteinte au premier mois.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.25,
+          "mode": 0.4,
+          "high": 0.55
+        }
+      },
+      "ramp_months": {
+        "value": 8,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Mois où la demande atteint son niveau normal."
+      },
+      "loan_amount": {
+        "value": 40000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Prêt bancaire pour le matériel."
+      },
+      "loan_annual_rate": {
+        "value": 0.06,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Taux annuel fixe."
+      },
+      "loan_months": {
+        "value": 60,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Remboursement en cinq ans."
+      },
+      "late_payment_share": {
+        "value": 0.6,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Les épiceries paient sur facture.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.4,
+          "mode": 0.6,
+          "high": 0.8
+        }
+      },
+      "late_payment_delay_months": {
+        "value": 1.5,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Environ 45 jours entre la livraison et le paiement."
+      },
+      "unpaid_share": {
+        "value": 0.01,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Factures jamais réglées."
+      },
+      "supplier_delay_months": {
+        "value": 1,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Un mois de crédit fournisseur."
+      }
+    }
+  },
+  "branches": [
+    {
+      "label": "Paiement à la livraison",
+      "notes": "Presque tous les clients paient à la livraison : compare l'effet sur la trésorerie, à profit égal.",
+      "overrides": {
+        "late_payment_share": {
+          "value": 0.1,
+          "source": "Estimation de cadrage See The Future",
+          "confidence": 0.3,
+          "description": "Seuls quelques clients paient sur facture.",
+          "distribution": {
+            "kind": "triangular",
+            "low": 0.05,
+            "mode": 0.1,
+            "high": 0.2
+          }
+        }
+      }
+    }
+  ]
+}

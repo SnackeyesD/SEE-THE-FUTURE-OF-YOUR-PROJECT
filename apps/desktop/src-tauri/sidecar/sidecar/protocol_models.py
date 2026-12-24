@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.29.0
+# Protocol version: 1.30.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.29.0"
+PROTOCOL_VERSION = "1.30.0"
 
 RequestId = int | str
 
@@ -263,7 +263,7 @@ class Scenario(BaseModel):
 
     schemaVersion: Literal["1.0.0", "1.1.0"] | None = None
     name: str
-    model: Literal["retail_depot", "service", "subscription"] | None = None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None = None
     currency: str | None = None
     horizonMonths: int | None = None
     assumptions: dict[str, Hypothesis] | None = None
@@ -328,6 +328,9 @@ class Metrics(BaseModel):
     meanOccupancy: float | None = None
     meanCapacityMonthly: float | None = None
     meanAcquisitionCosts: float | None = None
+    meanLoanBalanceEnd: float | None = None
+    meanReceivablesEnd: float | None = None
+    meanPayablesEnd: float | None = None
 
 
 class HistogramBin(BaseModel):
@@ -1734,9 +1737,9 @@ class GatewayToolProposeHypothesesInput(BaseModel):
 
     projectId: str
     scenarioId: str | None = None
-    model: Literal["retail_depot", "service", "subscription"] | None = None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None = None
     modelReason: str | None = None
-    modelAlternative: Literal["retail_depot", "service", "subscription"] | None = None
+    modelAlternative: Literal["retail_depot", "service", "subscription", "production"] | None = None
     changes: dict[str, dict[str, Any]]
 
 
@@ -1844,7 +1847,7 @@ class GatewayApprovalRespondParams(BaseModel):
     decision: Literal["accept", "refuse", "failed"]
     remember: bool | None = None
     journey: bool | None = None
-    model: Literal["retail_depot", "service", "subscription"] | None = None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None = None
 
 
 class GatewayJourney(BaseModel):
@@ -2692,9 +2695,9 @@ class ModelProposeResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["proposed", "none_fits", "unavailable"]
-    model: Literal["retail_depot", "service", "subscription"] | None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None
     reason: str | None
-    alternative: Literal["retail_depot", "service", "subscription"] | None
+    alternative: Literal["retail_depot", "service", "subscription", "production"] | None
     unavailableReason: Literal[
         "no_brief",
         "no_provider",
@@ -2978,7 +2981,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "enum": [
           "retail_depot",
           "service",
-          "subscription"
+          "subscription",
+          "production"
         ],
         "description": "Model (list_models), required if no scenario; a change creates a branch."
       },
@@ -2992,7 +2996,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "enum": [
           "retail_depot",
           "service",
-          "subscription"
+          "subscription",
+          "production"
         ],
         "description": "Another possible model, if any."
       },

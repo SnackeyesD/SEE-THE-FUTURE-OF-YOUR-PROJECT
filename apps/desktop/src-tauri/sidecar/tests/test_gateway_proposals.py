@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from engine import Scenario, SimulationConfig, simulate
+from engine.models.base import COMMON_OPTIONS
 from see_storage import AGENT_BRANCH_PREFIX, ProjectStore
 from test_gateway_compute import _project
 from test_gateway_tools import _final_run
@@ -504,7 +505,25 @@ def test_list_models_matches_the_engine() -> None:
     assert "demand_mean_monthly" in listing["models"][0]["eventTargets"]
     service = next(item for item in listing["models"] if item["name"] == "service")
     options = {item["key"] for item in service["inputs"] if item["commonOption"]}
-    assert options == {"investment", "investment_life_months", "ramp_start_share", "ramp_months"}
+    assert options == {spec.key for spec in COMMON_OPTIONS}
+    loan = next(item for item in service["inputs"] if item["key"] == "loan_amount")
+    assert loan["requires"] == ["loan_annual_rate", "loan_months"]
+    assert "requires" not in next(i for i in service["inputs"] if i["key"] == "investment")
+
+
+def test_financing_figures_come_from_the_engine() -> None:
+    values = {"initial_cash": 1_000, "unit_price": 10, "unit_cost": 2, "loss_rate": 0.2,
+              "wage_per_post_monthly": 1_000, "fixed_costs_monthly": 500, "staff_count": 1,
+              "demand_mean_monthly": 300, "demand_cv": 0, "units_per_day": 25,
+              "working_days_monthly": 20, "loan_amount": 1_200, "loan_annual_rate": 0,
+              "loan_months": 12}
+    result = simulate(Scenario.model_validate({
+        "name": "A", "model": "production", "currency": "EUR", "horizonMonths": 2,
+        "assumptions": {key: {"value": value} for key, value in values.items()},
+    }), SimulationConfig(runs=20, seed=1))
+    figures = gateway_tools.figures(result.metrics.model_dump(by_alias=True), result, "EUR")
+    assert figures["financing"]["loanBalanceEnd"]["value"] == pytest.approx(1_000)
+    assert figures["financing"]["receivablesEnd"]["value"] is None
 
 
 def test_list_models_warns_about_an_annual_churn_rate() -> None:
