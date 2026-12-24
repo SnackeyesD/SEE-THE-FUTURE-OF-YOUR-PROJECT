@@ -645,7 +645,7 @@ fn timeout_for(method: &str) -> Duration {
         AGENT_CANCEL_TIMEOUT
     } else if method == "gateway.message" {
         GATEWAY_TIMEOUT
-    } else if method.starts_with("provider.") {
+    } else if method.starts_with("provider.") || method == "model.propose" {
         PROVIDER_TIMEOUT
     } else if method.starts_with("agent.") {
         AGENT_TIMEOUT
@@ -793,7 +793,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.26.0"));
+        assert_eq!(result["protocolVersion"], json!("1.27.0"));
         manager.shutdown();
     }
 
@@ -974,6 +974,7 @@ mod tests {
         assert_eq!(timeout_for("simulation.start"), SIMULATION_START_TIMEOUT);
         assert_eq!(timeout_for("simulation.cancel"), SIMULATION_CANCEL_TIMEOUT);
         assert_eq!(timeout_for("provider.chat"), PROVIDER_TIMEOUT);
+        assert_eq!(timeout_for("model.propose"), PROVIDER_TIMEOUT);
         assert_eq!(timeout_for("agent.turn"), AGENT_TIMEOUT);
         assert_eq!(timeout_for("agent.cancel"), AGENT_CANCEL_TIMEOUT);
         assert_eq!(timeout_for("project.simulate"), SIMULATION_TIMEOUT);

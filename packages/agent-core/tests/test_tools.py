@@ -63,24 +63,38 @@ def test_set_hypotheses_validates_engine_scenario(scenario_payload: dict[str, An
         save_scenario=saved.append,
     )
     outcome = default_registry().execute(
-        "set_hypotheses", scenario_payload, context, call_id="call"
+        "set_hypotheses", {**scenario_payload, "modelReason": "Achat puis revente"}, context,
+        call_id="call",
     )
     assert outcome.ok
     assert outcome.result["assumptionCount"] == 5
     assert outcome.state_path == ("hypotheses_set",)
     assert saved and saved[0]["name"] == "Dépôt de boissons"
+    assert "modelReason" not in saved[0] and "choiceReason" not in saved[0]
 
 
 def test_set_hypotheses_requires_brief() -> None:
     outcome = default_registry().execute(
         "set_hypotheses",
-        {"name": "Test", "assumptions": {"unit_price": {"value": 10}}},
+        {"name": "Test", "model": "service", "assumptions": {"unit_price": {"value": 10}}},
         _context(state="brief_validated"),
         call_id="call",
     )
     assert outcome.ok is False
     assert outcome.error is not None
     assert outcome.error["code"] == "brief_required"
+
+
+def test_a_new_model_needs_a_reason(scenario_payload: dict[str, Any]) -> None:
+    saved: list[dict[str, Any]] = []
+    context = _context(state="brief_validated", brief={"problem": "ok"},
+                       save_scenario=saved.append)
+    outcome = default_registry().execute("set_hypotheses", scenario_payload, context, call_id="c")
+    assert outcome.error is not None and outcome.error["code"] == "model_reason_required"
+    unknown = default_registry().execute(
+        "set_hypotheses", {**scenario_payload, "model": "restaurant"}, context, call_id="c")
+    assert unknown.error is not None and unknown.error["code"] == "invalid_arguments"
+    assert saved == []
 
 
 def test_run_simulation_returns_engine_numbers(scenario_payload: dict[str, Any]) -> None:

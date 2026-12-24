@@ -28,7 +28,7 @@ from typing import Any
 from agent_core.guardrails import scrub_secrets
 from agent_core.models import BriefDraft
 from engine import EngineError, Scenario, get_model
-from engine.models import MODELS
+from engine.models import MODELS, carry_over
 from pydantic import ValidationError
 from see_storage import AGENT_BRANCH_PREFIX, Brief, ProjectStore, StorageError
 
@@ -36,7 +36,7 @@ from . import agent_service, project_service, template_service
 from .gateway_compute import _branch, _scenario
 from .gateway_journey import JOURNEY_TOOLS, ONE_SHOT_CLIENTS, JourneyBook, journeys
 from .gateway_tools import _parse, _read, _require_run
-from .mcp_server import AppNotifier, CallCancelled, CallContext, Tool, ToolError
+from .mcp_server import AppNotifier, CallCancelled, CallContext, Tool, ToolError, clean_output
 from .protocol_models import (
     GATEWAY_TOOL_SCHEMAS,
     GatewayToolCreateProjectFromTemplateInput,
@@ -67,6 +67,15 @@ class _Pending:
     decision: str | None = None
     remember: bool = False
     journey: bool = False
+    model: str | None = None
+
+
+class ModelChosen(Exception):
+    """L'utilisateur garde le projet mais préfère un autre modèle : rien n'est écrit."""
+
+    def __init__(self, model: str) -> None:
+        super().__init__(model)
+        self.model = model
 
 
 class ApprovalBroker:
@@ -84,14 +93,21 @@ class ApprovalBroker:
         self._lock = threading.Lock()
 
     def request(self, context: CallContext, tool: str, request: dict[str, Any]) -> str:
-        """Bloque jusqu'à la réponse : ``accept``, ``refuse``, ``failed`` ou ``timeout``."""
+        """Bloque jusqu'à la réponse : ``accept``, ``refuse``, ``failed`` ou ``timeout``.
 
-        if not context.approval_required:
+        Lève ``ModelChosen`` si l'utilisateur choisit un autre modèle de calcul.
+        """
+
+        # Le choix d'un modèle revient à l'utilisateur : ni « toujours autoriser » ni un
+        # accord de parcours ne le remplacent (ADR 0027).
+        model_choice = request.get("modelChoice")
+        if not context.approval_required and model_choice is None:
             return "accept"
+        context.decision = "ask"
         notify = context.notify_app
         project_id = str(request.get("projectId") or "")
         # Un brief que l'utilisateur a validé ne repasse jamais en brouillon sans lui.
-        if not request.get("briefWasValidated") and self.journeys.consume(
+        if model_choice is None and not request.get("briefWasValidated") and self.journeys.consume(
                 connection_id=context.connection_id, client=context.client,
                 project_id=project_id, tool=tool):
             context.decision = "journey"
@@ -125,6 +141,10 @@ class ApprovalBroker:
                 if self.clock() >= deadline:
                     return "timeout"
             decision = pending.decision or "refuse"
+            if (decision == "refuse" and model_choice is not None and pending.model is not None
+                    and pending.model != model_choice["model"]):
+                reason = "refused"
+                raise ModelChosen(pending.model)
             reason = {"accept": "accepted", "refuse": "refused"}.get(decision, "failed")
             if decision == "accept" and pending.remember and self._remember is not None:
                 self._remember(context.client, tool)
@@ -146,7 +166,7 @@ class ApprovalBroker:
             _safe_notify(notify, "gateway.journey.changed", self.journeys.list())
 
     def respond(self, approval_id: str, decision: str, remember: bool = False,
-                journey: bool = False) -> bool:
+                journey: bool = False, model: str | None = None) -> bool:
         with self._lock:
             pending = self._pending.get(approval_id)
             if pending is None or pending.event.is_set():
@@ -154,6 +174,7 @@ class ApprovalBroker:
             pending.decision = decision
             pending.remember = remember
             pending.journey = journey
+            pending.model = model
             pending.event.set()
         return True
 
@@ -223,9 +244,58 @@ def _validate(payload: dict[str, Any]) -> Scenario:
     return scenario
 
 
+def _model_choice(params: GatewayToolProposeHypothesesInput) -> dict[str, Any]:
+    """Modèle, raison et autre choix montrés à l'utilisateur avant toute écriture."""
+
+    reason = str(clean_output((params.modelReason or "").strip()))
+    if not reason:
+        raise ToolError("modelReason requis : dites en une phrase pourquoi ce modèle convient. "
+                        "Si aucun ne convient, dites-le à l'utilisateur au lieu d'en approcher un.",
+                        outcome="arguments invalides")
+    choice = {"model": params.model, "reason": reason}
+    if params.modelAlternative is not None and params.modelAlternative != params.model:
+        choice["alternative"] = params.modelAlternative
+    return choice
+
+
+def _other_model(context: CallContext, name: str) -> dict[str, Any]:
+    context.outcome = "autre modèle choisi"
+    model = MODELS[name]
+    return {
+        "status": "autre modèle choisi",
+        "model": name,
+        "requiredInputs": [{"key": spec.key, "label": spec.label}
+                           for spec in model.inputs if spec.required],
+        "notice": f"Rien n'a été écrit. L'utilisateur a choisi le modèle « {model.title} » "
+                  f"({name}) dans l'application : demandez-lui les hypothèses qui manquent, puis "
+                  f"rappelez propose_hypotheses avec model={name}.",
+    }
+
+
+def _changed_model(scenario: dict[str, Any],
+                   params: GatewayToolProposeHypothesesInput) -> dict[str, Any]:
+    """Passe un scénario à un autre modèle ; ce qui n'a pas le même sens est à fournir."""
+
+    target = MODELS[str(params.model)]
+    source = MODELS[scenario["model"]]
+    carried = carry_over(Scenario.model_validate(scenario), target, source)
+    kept = {key: item.model_dump(by_alias=True, mode="json")
+            for key, item in carried.assumptions.items()}
+    fresh = {key: item for key, item in params.changes.items() if key not in kept}
+    assumptions = kept | _first_hypotheses(target.name, fresh, known=set(kept))
+    for key, item in params.changes.items():
+        if key in kept:
+            merged = _merge_hypothesis(key, kept[key], item)
+            moved = item["value"] != kept[key].get("value")
+            assumptions[key] = _mark_estimate(merged) if moved else merged
+    return {**scenario, "model": target.name, "assumptions": assumptions,
+            "events": [event.model_dump(by_alias=True, mode="json") for event in carried.events]}
+
+
 def _propose_branch(context: CallContext, tool: str, project_id: str,
                     scenario_id: str | None,
-                    change: Callable[[dict[str, Any]], dict[str, Any]]) -> dict[str, Any]:
+                    change: Callable[[dict[str, Any]], dict[str, Any]],
+                    model_choice: Callable[[], dict[str, Any]] | None = None) -> dict[str, Any]:
     _ensure_idle(project_id)
 
     def prepare(store: ProjectStore) -> dict[str, Any]:
@@ -244,9 +314,13 @@ def _propose_branch(context: CallContext, tool: str, project_id: str,
     prepared = _read(prepare)
     record = prepared["record"]
     source = record.branch_label or record.name
+    new_model = model_choice is not None and prepared["after"]["model"] != prepared["before"][
+        "model"]
     decision = broker.request(context, tool, {
         "kind": "scenario",
-        "title": f"Nouvelle branche proposée depuis « {source} »",
+        "title": f"Changement de modèle proposé depuis « {source} »" if new_model
+        else f"Nouvelle branche proposée depuis « {source} »",
+        **({"modelChoice": model_choice()} if new_model and model_choice else {}),
         "projectId": project_id,
         "projectName": prepared["project"],
         "sourceBranch": source,
@@ -398,9 +472,15 @@ def propose_hypotheses(arguments: dict[str, Any], context: CallContext) -> dict[
     if params.scenarioId is None and _read(
             lambda store: store.projects.require(params.projectId)
             and store.scenarios.default(params.projectId)) is None:
-        return _propose_first_scenario(context, params)
+        try:
+            return _propose_first_scenario(context, params)
+        except ModelChosen as chosen:
+            return _other_model(context, chosen.model)
 
     def change(scenario: dict[str, Any]) -> dict[str, Any]:
+        if params.model is not None and params.model != scenario["model"]:
+            _model_choice(params)
+            return _changed_model(scenario, params)
         assumptions = scenario.setdefault("assumptions", {})
         for key, proposal in params.changes.items():
             previous = assumptions.get(key) or {}
@@ -409,14 +489,18 @@ def propose_hypotheses(arguments: dict[str, Any], context: CallContext) -> dict[
             assumptions[key] = _mark_estimate(merged) if moved else merged
         return scenario
 
-    return _propose_branch(context, "propose_hypotheses", params.projectId,
-                           params.scenarioId, change)
+    try:
+        return _propose_branch(context, "propose_hypotheses", params.projectId,
+                               params.scenarioId, change, lambda: _model_choice(params))
+    except ModelChosen as chosen:
+        return _other_model(context, chosen.model)
 
 
-def _first_hypotheses(model_name: str, changes: dict[str, Any]) -> dict[str, Any]:
+def _first_hypotheses(model_name: str, changes: dict[str, Any],
+                      known: set[str] | None = None) -> dict[str, Any]:
     specs = {spec.key: spec for spec in MODELS[model_name].inputs}
     missing = [f"{spec.key} ({spec.label})" for spec in specs.values()
-               if spec.required and spec.key not in changes]
+               if spec.required and spec.key not in changes and spec.key not in (known or ())]
     if missing:
         raise ToolError("hypothèses requises manquantes : " + ", ".join(missing)
                         + ". Demandez-les à l'utilisateur ou proposez une estimation.")
@@ -442,6 +526,7 @@ def _propose_first_scenario(context: CallContext,
         known = " ; ".join(f"{model.name} : {model.summary}" for model in MODELS.values())
         raise ToolError("ce projet n'a pas encore de scénario : précisez model. " + known
                         + " Si aucun ne convient, dites-le à l'utilisateur.")
+    choice = _model_choice(params)
     assumptions = _first_hypotheses(params.model, params.changes)
 
     def prepare(store: ProjectStore) -> tuple[str, dict[str, Any]]:
@@ -464,6 +549,7 @@ def _propose_first_scenario(context: CallContext,
         "title": f"Premières hypothèses pour « {project_name} »",
         "projectId": project_id,
         "projectName": project_name,
+        "modelChoice": choice,
         "after": after,
     })
     if decision != "accept":

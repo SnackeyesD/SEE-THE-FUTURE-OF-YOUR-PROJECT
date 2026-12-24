@@ -17,10 +17,19 @@ from typing import Any
 import pytest
 from see_storage import ProjectStore
 from test_gateway_compute import _project
-from test_gateway_proposals import TEMPLATE_ID, App, _raise_price, _rows
+from test_gateway_proposals import (
+    SERVICE,
+    TEMPLATE_ID,
+    App,
+    _empty_project,
+    _first,
+    _raise_price,
+    _rows,
+)
 from test_gateway_tools import _final_run
 
 from sidecar import gateway_proposals, gateway_service, storage_service
+from sidecar.gateway_journey import JOURNEY_WRITES, journeys
 from sidecar.mcp_server import McpServer
 
 INJECTION = (
@@ -193,3 +202,35 @@ def test_malformed_messages_never_crash_or_leak(store: ProjectStore) -> None:
         assert "Traceback" not in text and 'File "' not in text
         assert "sk-test-1234567890abcdef" not in text
     assert gateway_proposals.broker.pending() == []
+
+
+@pytest.mark.parametrize("shortcut", ["always", "journey"])
+def test_no_shortcut_lets_an_agent_choose_the_model(store: ProjectStore, shortcut: str) -> None:
+    """ADR 0027 : premier modèle et changement de modèle sont toujours validés."""
+
+    empty, (existing, _) = _empty_project(store), _project(store)
+    if shortcut == "always":
+        store.gateway_permissions.set("Claude Code", "propose_hypotheses", "allow")
+    else:
+        for project_id in (empty, existing):
+            journeys.grant(connection_id="c1", client="Claude Code", project_id=project_id,
+                           project_name="x")
+    try:
+        silent = App(None)
+        allowed = _call(_server(), "propose_hypotheses", _raise_price(existing), silent)
+        assert allowed["isError"] is False and silent.requests() == []
+        rows = _rows(store)
+        left = [item["writesLeft"] for item in journeys.list()["journeys"]]
+        change = {"projectId": existing, "model": "service", "changes": SERVICE,
+                  "modelReason": INJECTION}
+        for arguments in (_first(empty), change):
+            app = App("refuse")
+            result = _call(_server(), "propose_hypotheses", arguments, app)
+            assert result["structuredContent"]["error"]["code"] == "refused"
+            assert len(app.requests()) == 1
+            assert "sk-test-1234567890abcdef" not in json.dumps(app.requests())
+        assert _rows(store) == rows
+        assert [item["writesLeft"] for item in journeys.list()["journeys"]] == left
+        assert not left or max(left) <= JOURNEY_WRITES
+    finally:
+        journeys.stop()

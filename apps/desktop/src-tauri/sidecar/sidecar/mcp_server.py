@@ -90,6 +90,7 @@ class CallContext:
     approval_required: bool = False
     notify_app: AppNotifier | None = None
     decision: str = ""
+    outcome: str = "ok"
     _last_progress: float = field(default=float("-inf"))
 
     def check_cancelled(self) -> None:
@@ -535,7 +536,7 @@ class McpServer:
         notice = cleaned.get("notice")
         if isinstance(notice, str):
             text = f"{notice}\n{text}"
-        self._record(client, tool.name, context.decision, "ok", started)
+        self._record(client, tool.name, context.decision, context.outcome, started)
         return _result(request_id, {
             "content": [{"type": "text", "text": text}],
             "structuredContent": cleaned,

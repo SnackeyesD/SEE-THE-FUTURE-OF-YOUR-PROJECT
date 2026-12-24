@@ -23,6 +23,7 @@ def brief() -> dict[str, Any]:
 def scenario_payload() -> dict[str, Any]:
     return {
         "name": "Dépôt de boissons",
+        "model": "retail_depot",
         "currency": "XOF",
         "horizonMonths": 12,
         "assumptions": {

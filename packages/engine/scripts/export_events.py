@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from engine.events import EVENT_CATALOG, EVENT_TARGETS
-from engine.models import INPUT_GROUPS, MODELS
+from engine.models import FIT_QUESTIONS, INPUT_GROUPS, MODELS
 
 ROOT = Path(__file__).resolve().parents[3]
 TARGET = ROOT / "packages/protocol/src/catalog.generated.ts"
@@ -71,8 +71,18 @@ export type ModelDeclaration = {
   metrics: string[];
   /** Nom de ce qui est vendu, au pluriel. */
   soldLabel: string;
+  /** Limite principale, à montrer avant de choisir le modèle. */
+  limitation: string;
+  /** Réponses du questionnaire auxquelles le modèle convient. */
+  fits: Record<string, string[]>;
   benchmarkSector: string | null;
   benchmarkSubsector: string | null;
+};
+
+export type FitQuestion = {
+  id: string;
+  label: string;
+  options: Array<{ id: string; label: string }>;
 };
 """
 
@@ -123,6 +133,8 @@ def models() -> list[dict[str, object]]:
             "eventTargets": list(model.event_targets),
             "metrics": list(model.metrics),
             "soldLabel": model.sold_label,
+            "limitation": model.limitation,
+            "fits": {key: list(values) for key, values in model.fits.items()},
             "benchmarkSector": model.benchmark_sector,
             "benchmarkSubsector": model.benchmark_subsector,
         }
@@ -154,6 +166,20 @@ def render() -> str:
         + "export const INPUT_GROUPS: Array<{ id: string; label: string }> = "
         + json.dumps(
             [{"id": key, "label": label} for key, label in INPUT_GROUPS.items()],
+            ensure_ascii=False,
+            indent=2,
+        )
+        + ";\n\n/** Questionnaire pour choisir un modèle sans IA. */\n"
+        + "export const FIT_QUESTIONS: FitQuestion[] = "
+        + json.dumps(
+            [
+                {
+                    "id": question.id,
+                    "label": question.label,
+                    "options": [{"id": key, "label": label} for key, label in question.options],
+                }
+                for question in FIT_QUESTIONS
+            ],
             ensure_ascii=False,
             indent=2,
         )
