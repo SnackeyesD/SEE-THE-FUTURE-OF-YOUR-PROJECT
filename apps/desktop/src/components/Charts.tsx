@@ -12,7 +12,7 @@ import {
   type VizBin,
 } from "@see/ui";
 import type { Histogram as ProtocolHistogram, MonthlyAverage, SensitivityEntry } from "@see/protocol";
-import { formatCurrency, formatNumber } from "../lib/format";
+import { formatCurrency, formatNumber, formatPercent } from "../lib/format";
 
 export function ProfitHistogram({
   histogram,
@@ -48,10 +48,8 @@ export function ProfitHistogram({
 
 export function SensitivityTornado({
   entries,
-  currency,
 }: {
   entries: SensitivityEntry[];
-  currency: string;
 }) {
   if (entries.length === 0) return <p className="ui-muted">Aucune sensibilité disponible.</p>;
   const top = [...entries]
@@ -67,7 +65,7 @@ export function SensitivityTornado({
       title="Analyse de sensibilité"
       description="Contribution de chaque hypothèse à la variance du profit. Survolez une barre pour la corrélation."
       rows={top.map(({ label, value, tooltip }) => ({ label, value, tooltip }))}
-      formatValue={(value) => formatCurrency(value, currency, { compact: true })}
+      formatValue={(value) => formatPercent(value)}
       ariaLabel="Diagramme tornade de la sensibilité du profit aux hypothèses"
     />
   );
