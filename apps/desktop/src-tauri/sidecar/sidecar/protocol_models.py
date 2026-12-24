@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.28.0
+# Protocol version: 1.29.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.28.0"
+PROTOCOL_VERSION = "1.29.0"
 
 RequestId = int | str
 
@@ -117,6 +117,7 @@ MethodName = Literal[
     "agent.trace",
     "agent.trace.export",
     "agent.tools",
+    "app.setLanguage",
     "gateway.message",
     "gateway.status",
     "gateway.settings.get",
@@ -1861,6 +1862,27 @@ class GatewayJourneyListResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     journeys: list[GatewayJourney]
+
+
+class AppSetLanguageParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    language: AppLanguage
+
+
+class AppSetLanguageResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    language: AppLanguage
+
+
+AppLanguage = Literal[
+    "en",
+    "es",
+    "fr",
+    "de",
+    "pt-BR",
+]
 
 
 class GatewayJourneyStopParams(BaseModel):

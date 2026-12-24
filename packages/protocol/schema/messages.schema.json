@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -122,6 +122,7 @@
         "agent.trace",
         "agent.trace.export",
         "agent.tools",
+        "app.setLanguage",
         "gateway.message",
         "gateway.status",
         "gateway.settings.get",
@@ -2673,6 +2674,27 @@
       "properties": {
         "journeys": { "type": "array", "items": { "$ref": "#/definitions/GatewayJourney" } }
       }
+    },
+    "AppSetLanguageParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language"],
+      "properties": {
+        "language": { "$ref": "#/definitions/AppLanguage" }
+      }
+    },
+    "AppSetLanguageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language"],
+      "properties": {
+        "language": { "$ref": "#/definitions/AppLanguage" }
+      }
+    },
+    "AppLanguage": {
+      "description": "Langue des rapports, des explications et des réponses de l'IA (ADR 0028).",
+      "type": "string",
+      "enum": ["en", "es", "fr", "de", "pt-BR"]
     },
     "GatewayJourneyStopParams": {
       "type": "object",

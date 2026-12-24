@@ -9,8 +9,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from engine import DistributionSpec, ScenarioEvent, get_model, unit_label
-from engine.models import InputSpec
+from engine import (
+    EVENT_CATALOG,
+    EVENT_TARGETS,
+    DistributionSpec,
+    ScenarioEvent,
+    get_model,
+    unit_label,
+)
+from engine.i18n import format_months, msg, t
+from engine.models import DeclaredModel, InputSpec
 
 from .formatting import (
     format_date,
@@ -21,34 +29,23 @@ from .formatting import (
 )
 from .models import ReportInput
 
-DISCLAIMER = (
+DISCLAIMER = msg(
     "**Simulation basée sur vos hypothèses, pas une prévision garantie.** "
     "Les fourchettes décrivent la dispersion des tirages du moteur, pas une "
     "probabilité de réussite commerciale."
 )
 
 RELIABILITY_LABELS = {
-    "official": "officielle",
-    "study": "étude",
-    "field": "terrain",
-    "estimate": "estimation",
+    "official": msg("officielle"),
+    "study": msg("étude"),
+    "field": msg("terrain"),
+    "estimate": msg("estimation"),
 }
 
 FRESHNESS_LABELS = {
-    "fresh": "fraîche",
-    "aging": "vieillissante",
-    "stale": "périmée",
-}
-
-EVENT_LABELS = {
-    "supplier_price_shock": "Choc prix fournisseur",
-    "supply_disruption": "Rupture d'approvisionnement",
-    "demand_drop": "Baisse de la demande",
-    "demand_surge": "Pic de demande",
-    "theft_or_loss": "Vol ou casse",
-    "logistics_cost_increase": "Hausse logistique",
-    "promotion": "Promotion",
-    "competition_entry": "Arrivée d'un concurrent",
+    "fresh": msg("fraîche"),
+    "aging": msg("vieillissante"),
+    "stale": msg("périmée"),
 }
 
 
@@ -71,27 +68,41 @@ def build_markdown(report: ReportInput) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def report_title(project_name: str) -> str:
+    return t("Dossier de simulation — {name}", name=project_name)
+
+
+def _row(*cells: object) -> str:
+    return "| " + " | ".join(str(cell) for cell in cells) + " |"
+
+
+def _header(*titles: str) -> list[str]:
+    return [_row(*titles), "|" + "---|" * len(titles)]
+
+
 def _cover(lines: list[str], report: ReportInput, currency: str) -> None:
     project = report.project
     result = report.result
+    rows = [
+        (t("Projet"), project.name),
+        (t("Devise"), currency),
+        (t("Secteur"), project.sector or t("non renseigné")),
+        (t("Scénario"), result.scenario_name),
+        (t("Horizon"), format_months(result.horizon_months)),
+        (t("Graine"), result.seed),
+        (t("Version du moteur"), result.engine_version),
+        (t("Runs"), result.runs),
+        (t("Qualité"), result.quality or t("non précisée")),
+        (t("Date du dossier"), format_date(report.generated_at)),
+    ]
     lines.extend(
         [
-            f"# Dossier de simulation — {project.name}",
+            f"# {report_title(project.name)}",
             "",
-            f"> {DISCLAIMER}",
+            f"> {t(DISCLAIMER)}",
             "",
-            "| Élément | Valeur |",
-            "|---|---|",
-            f"| Projet | {project.name} |",
-            f"| Devise | {currency} |",
-            f"| Secteur | {project.sector or 'non renseigné'} |",
-            f"| Scénario | {result.scenario_name} |",
-            f"| Horizon | {result.horizon_months} mois |",
-            f"| Graine | {result.seed} |",
-            f"| Version du moteur | {result.engine_version} |",
-            f"| Runs | {result.runs} |",
-            f"| Qualité | {result.quality or 'non précisée'} |",
-            f"| Date du dossier | {format_date(report.generated_at)} |",
+            *_header(t("Élément"), t("Valeur")),
+            *(_row(label, value) for label, value in rows),
             "",
         ]
     )
@@ -100,21 +111,33 @@ def _cover(lines: list[str], report: ReportInput, currency: str) -> None:
 def _scope(lines: list[str]) -> None:
     lines.extend(
         [
-            "## Ce que ce dossier contient",
+            "## " + t("Ce que ce dossier contient"),
             "",
-            "- des hypothèses et leur provenance, telles qu'enregistrées ;",
-            "- des agrégats produits par le moteur, sans recalcul dans le rapport ;",
-            "- les branches et versions nommées qui tracent les variantes ;",
-            "- les limites déclarées du modèle.",
+            "- " + t("des hypothèses et leur provenance, telles qu'enregistrées ;"),
+            "- " + t("des agrégats produits par le moteur, sans recalcul dans le rapport ;"),
+            "- " + t("les branches et versions nommées qui tracent les variantes ;"),
+            "- " + t("les limites déclarées du modèle."),
             "",
-            "## Ce qu'il ne contient pas",
+            "## " + t("Ce qu'il ne contient pas"),
             "",
-            "- aucune clé d'API, aucun chemin local, aucune donnée personnelle ;",
-            "- aucune prévision garantie ni recommandation d'investissement ;",
-            "- aucune narration imposée : l'explication reste facultative.",
+            "- " + t("aucune clé d'API, aucun chemin local, aucune donnée personnelle ;"),
+            "- " + t("aucune prévision garantie ni recommandation d'investissement ;"),
+            "- " + t("aucune narration imposée : l'explication reste facultative."),
             "",
         ]
     )
+
+
+def _label(model: DeclaredModel, key: str) -> str:
+    spec = model.input(key)
+    return t(spec.label) if spec is not None else key
+
+
+def _source_label(source: str | None) -> str:
+    if not source:
+        return t("non renseignée")
+    # Deux origines sont écrites par l'application ; les autres viennent de l'utilisateur.
+    return t(source) if source in {msg("estimation de l'agent"), msg("utilisateur")} else source
 
 
 def _format_input(value: float, spec: InputSpec | None, currency: str) -> str:
@@ -128,19 +151,28 @@ def _format_input(value: float, spec: InputSpec | None, currency: str) -> str:
         return format_ratio(value, 2)
     if spec.unit == "sans unité":
         return format_number(value, 2)
-    return f"{format_number(value, 2)} {unit_label(spec.unit, currency)}"
+    return f"{format_number(value, 2)} {_unit(spec.unit, currency)}"
+
+
+def _unit(unit: str, currency: str) -> str:
+    if unit == "currency/unit":
+        return t("{currency}/unité", currency=currency)
+    if unit == "currency/month":
+        return t("{currency}/mois", currency=currency)
+    return t(unit_label(unit, currency))
 
 
 def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
     scenario = report.scenario
-    lines.extend(["## Hypothèses et sources", ""])
+    lines.extend(["## " + t("Hypothèses et sources"), ""])
     if scenario is None or not scenario.assumptions:
-        lines.extend(["Aucune hypothèse enregistrée pour ce scénario.", ""])
+        lines.extend([t("Aucune hypothèse enregistrée pour ce scénario."), ""])
         return
     lines.extend(
         [
-            "| Hypothèse | Valeur | Fourchette | Source | Fiabilité | Date |",
-            "|---|---|---|---|---|---|",
+            *_header(
+                t("Hypothèse"), t("Valeur"), t("Fourchette"), t("Source"), t("Fiabilité"), t("Date")
+            ),
         ]
     )
     model = get_model(scenario.model)
@@ -150,28 +182,20 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
         value = _format_input(hypothesis.value, spec, currency)
         bounds: list[str] = []
         if hypothesis.min is not None:
-            bounds.append(
-                f"min {_format_input(hypothesis.min, spec, currency)}"
-            )
+            bounds.append(f"min {_format_input(hypothesis.min, spec, currency)}")
         if hypothesis.max is not None:
-            bounds.append(
-                f"max {_format_input(hypothesis.max, spec, currency)}"
-            )
+            bounds.append(f"max {_format_input(hypothesis.max, spec, currency)}")
         provenance = hypothesis.provenance
-        source = hypothesis.source or "non renseignée"
-        reliability = "non renseignée"
-        source_date = "non disponible"
+        source = _source_label(hypothesis.source)
+        reliability = t("non renseignée")
+        source_date = t("non disponible")
         if provenance is not None:
             source = provenance.label or source
             if provenance.reliability:
-                reliability = RELIABILITY_LABELS.get(
-                    provenance.reliability, provenance.reliability
-                )
+                reliability = RELIABILITY_LABELS.get(provenance.reliability, provenance.reliability)
             source_date = format_date(provenance.source_date)
             if provenance.freshness:
-                freshness = FRESHNESS_LABELS.get(
-                    provenance.freshness, provenance.freshness
-                )
+                freshness = FRESHNESS_LABELS.get(provenance.freshness, provenance.freshness)
                 reliability += f" ({freshness})"
             if provenance.pack_id:
                 source += f" — pack {provenance.pack_id}"
@@ -179,9 +203,9 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
             "| "
             + " | ".join(
                 [
-                    key,
+                    _label(model, key),
                     value,
-                    ", ".join(bounds) or "ponctuelle",
+                    ", ".join(bounds) or t("ponctuelle"),
                     _escape(source),
                     reliability,
                     source_date,
@@ -191,19 +215,20 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
         )
     lines.append("")
     if scenario.notes:
-        lines.extend([f"Notes du scénario : {scenario.notes}", ""])
+        lines.extend([t("Notes du scénario : {notes}", notes=scenario.notes), ""])
     missing_sources = sorted(
-        key
+        _label(model, key)
         for key, hypothesis in scenario.assumptions.items()
         if hypothesis.provenance is None and not hypothesis.source
     )
     if missing_sources:
         lines.extend(
             [
-                "Hypothèses sans source déclarée : "
-                + ", ".join(missing_sources)
-                + ". Elles doivent être remplacées par des données réelles avant "
-                "toute décision.",
+                t(
+                    "Hypothèses sans source déclarée : {items}. Elles doivent être "
+                    "remplacées par des données réelles avant toute décision.",
+                    items=", ".join(missing_sources),
+                ),
                 "",
             ]
         )
@@ -218,28 +243,28 @@ def _subscription_rows(report: ReportInput, currency: str) -> list[tuple[str, st
         )
 
     def months(value: float) -> str:
-        return f"{format_number(value, 1)} mois"
+        return format_months(value)
 
     economics = report.result.break_even
     return [
         (
-            "Clients actifs au dernier mois (P10 / P50 / P90)",
+            t("Clients actifs au dernier mois (P10 / P50 / P90)"),
             band("clients", lambda v: format_number(v, 0)),
         ),
         (
-            "Revenu mensuel récurrent au dernier mois (P10 / P50 / P90)",
+            t("Revenu mensuel récurrent au dernier mois (P10 / P50 / P90)"),
             band("recurring_revenue", lambda v: format_money(v, currency)),
         ),
         (
-            "Dépenses d'acquisition moyennes",
+            t("Dépenses d'acquisition moyennes"),
             _optional_money(report.result.metrics.mean_acquisition_costs, currency),
         ),
         (
-            "Durée moyenne d'un abonnement",
+            t("Durée moyenne d'un abonnement"),
             format_optional(economics.client_lifetime_months, months),
         ),
         (
-            "Remboursement du coût d'acquisition",
+            t("Remboursement du coût d'acquisition"),
             format_optional(economics.acquisition_payback_months, months),
         ),
     ]
@@ -249,29 +274,29 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
     metrics = report.result.metrics
     break_even = report.result.break_even
     rows = [
-        ("Profit cumulé P10", format_money(metrics.p10, currency)),
-        ("Profit cumulé P50", format_money(metrics.p50, currency)),
-        ("Profit cumulé P90", format_money(metrics.p90, currency)),
-        ("Profit moyen", format_money(metrics.mean_profit, currency)),
-        ("Probabilité de perte", format_ratio(metrics.loss_probability)),
+        (t("Profit cumulé P10"), format_money(metrics.p10, currency)),
+        (t("Profit cumulé P50"), format_money(metrics.p50, currency)),
+        (t("Profit cumulé P90"), format_money(metrics.p90, currency)),
+        (t("Profit moyen"), format_money(metrics.mean_profit, currency)),
+        (t("Probabilité de perte"), format_ratio(metrics.loss_probability)),
         (
-            "Probabilité de profit positif",
+            t("Probabilité de profit positif"),
             format_ratio(metrics.profit_positive_probability),
         ),
-        ("Chiffre d'affaires moyen", format_money(metrics.mean_revenue, currency)),
-        ("Coûts moyens", format_money(metrics.mean_costs, currency)),
-        ("Marge nette moyenne", format_ratio(metrics.mean_profit_margin)),
-        ("Trésorerie minimale P50", _optional_money(metrics.min_cash_p50, currency)),
-        ("Trésorerie minimale P10", _optional_money(metrics.min_cash_p10, currency)),
-        ("Besoin de financement P50", _optional_money(metrics.financing_need_p50, currency)),
-        ("Besoin de financement P90", _optional_money(metrics.financing_need_p90, currency)),
+        (t("Chiffre d'affaires moyen"), format_money(metrics.mean_revenue, currency)),
+        (t("Coûts moyens"), format_money(metrics.mean_costs, currency)),
+        (t("Marge nette moyenne"), format_ratio(metrics.mean_profit_margin)),
+        (t("Trésorerie minimale P50"), _optional_money(metrics.min_cash_p50, currency)),
+        (t("Trésorerie minimale P10"), _optional_money(metrics.min_cash_p10, currency)),
+        (t("Besoin de financement P50"), _optional_money(metrics.financing_need_p50, currency)),
+        (t("Besoin de financement P90"), _optional_money(metrics.financing_need_p90, currency)),
         (
-            "Probabilité d'atteindre le point mort",
+            t("Probabilité d'atteindre le point mort"),
             format_optional(metrics.break_even_probability, format_ratio),
         ),
         (
-            "Mois médian du point mort",
-            format_optional(metrics.median_break_even_month, lambda v: f"mois {v}"),
+            t("Mois médian du point mort"),
+            format_optional(metrics.median_break_even_month, lambda v: t("mois {month}", month=v)),
         ),
     ]
     model = get_model(report.result.model)
@@ -279,21 +304,21 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
         rows.extend(
             [
                 (
-                    "Capacité vendable par mois",
+                    t("Capacité vendable par mois"),
                     format_optional(
                         metrics.mean_capacity_monthly,
-                        lambda v: f"{format_number(v, 1)} {model.sold_label}",
+                        lambda v: f"{format_number(v, 1)} {t(model.sold_label)}",
                     ),
                 ),
                 (
-                    "Taux d'occupation moyen",
+                    t("Taux d'occupation moyen"),
                     format_optional(metrics.mean_occupancy, format_ratio),
                 ),
                 (
-                    "Demande refusée sur l'horizon",
+                    t("Demande refusée sur l'horizon"),
                     format_optional(
                         metrics.mean_unmet_demand,
-                        lambda v: f"{format_number(v, 1)} {model.sold_label}",
+                        lambda v: f"{format_number(v, 1)} {t(model.sold_label)}",
                     ),
                 ),
             ]
@@ -301,51 +326,60 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
     if "clients" in model.metrics:
         rows.extend(_subscription_rows(report, currency))
     sold_at_break_even = (
-        "Clients actifs"
+        t("Clients actifs au point mort")
         if "clients" in model.metrics
-        else f"{model.sold_label.capitalize()} mensuelles"
+        else t("Ventes mensuelles au point mort ({unit})", unit=t(model.sold_label))
     )
     break_even_rows = [
         (
-            "Charges fixes mensuelles",
+            t("Charges fixes mensuelles"),
             format_money(break_even.monthly_fixed_costs, currency),
         ),
-        ("Marge unitaire", format_money(break_even.unit_margin, currency)),
+        (t("Marge unitaire"), format_money(break_even.unit_margin, currency)),
         (
-            f"{sold_at_break_even} au point mort",
+            sold_at_break_even,
             format_optional(break_even.break_even_units_monthly, lambda v: format_number(v, 1)),
         ),
         (
-            "Chiffre d'affaires mensuel au point mort",
+            t("Chiffre d'affaires mensuel au point mort"),
             _optional_money(break_even.break_even_revenue_monthly, currency),
         ),
     ]
-    lines.extend(["## Résultats du calcul final", "", "| Indicateur | Valeur |", "|---|---|"])
-    lines.extend(f"| {label} | {value} |" for label, value in rows)
+    lines.extend(
+        ["## " + t("Résultats du calcul final"), "", *_header(t("Indicateur"), t("Valeur"))]
+    )
+    lines.extend(_row(*row) for row in rows)
     if any(entry.hypothesis == "investment" for entry in report.result.sensitivity):
         lines.extend(
             [
                 "",
-                "L'investissement est payé en trésorerie le premier mois et réparti dans le "
-                "profit sur sa durée d'amortissement.",
+                t(
+                    "L'investissement est payé en trésorerie le premier mois et réparti dans le "
+                    "profit sur sa durée d'amortissement."
+                ),
             ]
         )
-    lines.extend(["", "### Point mort structurel", "", "| Élément | Valeur |", "|---|---|"])
-    lines.extend(f"| {label} | {value} |" for label, value in break_even_rows)
+    lines.extend(["", "### " + t("Point mort structurel"), "", *_header(t("Élément"), t("Valeur"))])
+    lines.extend(_row(*row) for row in break_even_rows)
     lines.append("")
 
 
 def _monthly(lines: list[str], report: ReportInput, currency: str) -> None:
     values = report.result.monthly.values
-    lines.extend(["## Trajectoire mensuelle", ""])
+    lines.extend(["## " + t("Trajectoire mensuelle"), ""])
     if not values:
-        lines.extend(["Aucune trajectoire mensuelle disponible.", ""])
+        lines.extend([t("Aucune trajectoire mensuelle disponible."), ""])
         return
     lines.extend(
         [
-            "| Mois | Profit P10 | Profit P50 | Profit P90 | Trésorerie P50 "
-            "| Probabilité point mort |",
-            "|---|---|---|---|---|---|",
+            *_header(
+                t("Mois"),
+                t("Profit P10"),
+                t("Profit P50"),
+                t("Profit P90"),
+                t("Trésorerie P50"),
+                t("Probabilité point mort"),
+            ),
         ]
     )
     for point in values:
@@ -370,14 +404,14 @@ def _sensitivity(lines: list[str], report: ReportInput) -> None:
     entries = sorted(
         report.result.sensitivity, key=lambda item: abs(item.contribution), reverse=True
     )
-    lines.extend(["## Sensibilité", ""])
+    model = get_model(report.result.model)
+    lines.extend(["## " + t("Sensibilité"), ""])
     if not entries:
-        lines.extend(["Aucune sensibilité calculée pour ce run.", ""])
+        lines.extend([t("Aucune sensibilité calculée pour ce run."), ""])
         return
     lines.extend(
         [
-            "| Hypothèse | Corrélation | Contribution |",
-            "|---|---|---|",
+            *_header(t("Hypothèse"), t("Corrélation"), t("Contribution")),
         ]
     )
     for entry in entries:
@@ -385,7 +419,7 @@ def _sensitivity(lines: list[str], report: ReportInput) -> None:
             "| "
             + " | ".join(
                 [
-                    entry.hypothesis,
+                    _label(model, entry.hypothesis),
                     format_number(entry.correlation, 3),
                     format_number(entry.contribution, 3),
                 ]
@@ -395,24 +429,43 @@ def _sensitivity(lines: list[str], report: ReportInput) -> None:
     lines.extend(
         [
             "",
-            "Une contribution élevée indique une hypothèse qui déplace le résultat, "
-            "pas une hypothèse certaine.",
+            t(
+                "Une contribution élevée indique une hypothèse qui déplace le résultat, "
+                "pas une hypothèse certaine."
+            ),
             "",
         ]
     )
 
 
+def _event_label(kind: str) -> str:
+    definition = EVENT_CATALOG.get(kind)
+    return t(definition.label) if definition is not None else kind
+
+
+def _target_label(target: str) -> str:
+    spec = EVENT_TARGETS.get(target)
+    return t(spec.label) if spec is not None else target
+
+
 def _events(lines: list[str], report: ReportInput) -> None:
     scenario = report.scenario
-    lines.extend(["## Événements", ""])
+    lines.extend(["## " + t("Événements"), ""])
     events = scenario.events if scenario is not None else []
     if not events:
-        lines.extend(["Aucun événement activé dans ce scénario.", ""])
+        lines.extend([t("Aucun événement activé dans ce scénario."), ""])
         return
     lines.extend(
         [
-            "| Événement | Type | Mois | Durée | Cible | Magnitude | Probabilité | Actif |",
-            "|---|---|---|---|---|---|---|---|",
+            *_header(
+                t("Événement"),
+                t("Mois"),
+                t("Durée"),
+                t("Cible"),
+                t("Magnitude"),
+                t("Probabilité"),
+                t("Actif"),
+            ),
         ]
     )
     for event in sorted(events, key=lambda item: (item.start_month, item.id)):
@@ -420,14 +473,13 @@ def _events(lines: list[str], report: ReportInput) -> None:
             "| "
             + " | ".join(
                 [
-                    event.id,
-                    EVENT_LABELS.get(event.type, event.type),
+                    _event_label(event.type),
                     str(event.start_month),
-                    f"{event.duration_months} mois",
-                    event.target,
+                    format_months(event.duration_months),
+                    _target_label(event.target),
                     _distribution(event),
                     format_ratio(event.probability),
-                    "oui" if event.enabled else "non",
+                    t("oui") if event.enabled else t("non"),
                 ]
             )
             + " |"
@@ -436,15 +488,21 @@ def _events(lines: list[str], report: ReportInput) -> None:
 
 
 def _branches(lines: list[str], report: ReportInput) -> None:
-    lines.extend(["## Branches et versions", ""])
+    lines.extend(["## " + t("Branches et versions"), ""])
     if not report.branches and not report.versions:
-        lines.extend(["Aucune branche ni version nommée pour ce projet.", ""])
+        lines.extend([t("Aucune branche ni version nommée pour ce projet."), ""])
         return
     if report.branches:
         lines.extend(
             [
-                "| Branche | Libellé | Parent | Dernier run final | Graine | Mise à jour |",
-                "|---|---|---|---|---|---|",
+                *_header(
+                    t("Branche"),
+                    t("Libellé"),
+                    t("Parent"),
+                    t("Dernier run final"),
+                    t("Graine"),
+                    t("Mise à jour"),
+                ),
             ]
         )
         for branch in report.branches:
@@ -454,9 +512,9 @@ def _branches(lines: list[str], report: ReportInput) -> None:
                     [
                         branch.name,
                         branch.branch_label or "—",
-                        branch.parent_id or "racine",
-                        branch.last_final_run_id or "aucun",
-                        str(branch.seed) if branch.seed is not None else "non disponible",
+                        branch.parent_id or t("racine"),
+                        branch.last_final_run_id or t("aucun"),
+                        str(branch.seed) if branch.seed is not None else t("non disponible"),
                         format_date(branch.updated_at),
                     ]
                 )
@@ -466,8 +524,7 @@ def _branches(lines: list[str], report: ReportInput) -> None:
     if report.versions:
         lines.extend(
             [
-                "| Version | Scénario | Graine | Moteur | Créée le |",
-                "|---|---|---|---|---|",
+                *_header(t("Version"), t("Scénario"), t("Graine"), t("Moteur"), t("Créée le")),
             ]
         )
         for version in report.versions:
@@ -477,8 +534,8 @@ def _branches(lines: list[str], report: ReportInput) -> None:
                     [
                         version.label,
                         version.scenario_id,
-                        str(version.seed) if version.seed is not None else "non disponible",
-                        version.engine_version or "non disponible",
+                        str(version.seed) if version.seed is not None else t("non disponible"),
+                        version.engine_version or t("non disponible"),
                         format_date(version.created_at),
                     ]
                 )
@@ -489,26 +546,34 @@ def _branches(lines: list[str], report: ReportInput) -> None:
 
 def _method(lines: list[str], report: ReportInput) -> None:
     result = report.result
-    lines.extend(["## Méthodologie et limites", ""])
+    lines.extend(["## " + t("Méthodologie et limites"), ""])
     lines.extend(
         [
-            f"- Modèle : `{result.model}`, horizon {result.horizon_months} mois.",
-            f"- {result.runs} runs Monte Carlo, graine {result.seed}.",
-            "- Le rapport ne calcule rien : il formate les agrégats du moteur.",
+            "- "
+            + t(
+                "Modèle : {model}, horizon {months} mois.",
+                model=t(get_model(result.model).title),
+                months=result.horizon_months,
+            ),
+            "- " + t("{runs} runs Monte Carlo, graine {seed}.", runs=result.runs, seed=result.seed),
+            "- " + t("Le rapport ne calcule rien : il formate les agrégats du moteur."),
         ]
     )
     convergence = result.convergence
     if convergence is not None:
         lines.append(
-            "- Convergence observée : "
-            + ("stable" if convergence.converged else "non stable")
-            + f" ({convergence.stable_blocks} blocs stables, variation relative maximale "
-            + format_ratio(convergence.max_relative_change)
-            + ")."
+            "- "
+            + t(
+                "Convergence observée : {state} ({blocks} blocs stables, variation relative "
+                "maximale {change}).",
+                state=t("stable") if convergence.converged else t("non stable"),
+                blocks=convergence.stable_blocks,
+                change=format_ratio(convergence.max_relative_change),
+            )
         )
     approximations = result.approximations or []
     if approximations:
-        lines.append("- Approximations déclarées :")
+        lines.append("- " + t("Approximations déclarées :"))
         lines.extend(f"  - {item}" for item in approximations)
     lines.append("")
 
@@ -516,23 +581,24 @@ def _method(lines: list[str], report: ReportInput) -> None:
 def _traceability(lines: list[str], report: ReportInput) -> None:
     result = report.result
     runs_retained = (
-        result.runs_retained if result.runs_retained is not None else "non disponible"
+        result.runs_retained if result.runs_retained is not None else t("non disponible")
     )
     lines.extend(
         [
-            "## Traçabilité",
+            "## " + t("Traçabilité"),
             "",
-            "| Élément | Valeur |",
-            "|---|---|",
-            f"| Run | `{result.run_id}` |",
-            f"| Graine | {result.seed} |",
-            f"| Version du moteur | {result.engine_version} |",
-            f"| Runs retenus | {runs_retained} |",
-            f"| Schéma du rapport | {report.schema_version} |",
+            *_header(t("Élément"), t("Valeur")),
+            _row(t("Run"), f"`{result.run_id}`"),
+            _row(t("Graine"), result.seed),
+            _row(t("Version du moteur"), result.engine_version),
+            _row(t("Runs retenus"), runs_retained),
+            _row(t("Schéma du rapport"), report.schema_version),
             "",
-            "Pour reproduire ces chiffres : relancer le même scénario avec la même "
-            "graine et la même version de moteur. Une comparaison entre deux runs "
-            "n'est valable que si ces deux valeurs sont identiques.",
+            t(
+                "Pour reproduire ces chiffres : relancer le même scénario avec la même "
+                "graine et la même version de moteur. Une comparaison entre deux runs "
+                "n'est valable que si ces deux valeurs sont identiques."
+            ),
             "",
         ]
     )
@@ -541,10 +607,13 @@ def _traceability(lines: list[str], report: ReportInput) -> None:
 def _narration(lines: list[str], narration: str) -> None:
     lines.extend(
         [
-            "## Explication (facultative)",
+            "## " + t("Explication (facultative)"),
             "",
-            "> Texte généré par un fournisseur IA à partir des chiffres ci-dessus, "
-            "puis vérifié numériquement. Il n'ajoute aucun chiffre.",
+            "> "
+            + t(
+                "Texte généré par un fournisseur IA à partir des chiffres ci-dessus, "
+                "puis vérifié numériquement. Il n'ajoute aucun chiffre."
+            ),
             "",
             narration.strip(),
             "",

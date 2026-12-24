@@ -106,6 +106,7 @@ struct ProcessState {
     data_dir: Option<PathBuf>,
     benchmark_dir: Option<PathBuf>,
     examples_dir: Option<PathBuf>,
+    locales_dir: Option<PathBuf>,
 }
 
 impl ProcessState {
@@ -117,6 +118,7 @@ impl ProcessState {
             data_dir: None,
             benchmark_dir: None,
             examples_dir: None,
+            locales_dir: None,
         }
     }
 }
@@ -323,6 +325,12 @@ impl SidecarHandle {
         }
     }
 
+    pub fn set_locales_dir(&self, locales_dir: PathBuf) {
+        if let Ok(mut state) = self.state.lock() {
+            state.locales_dir = Some(locales_dir);
+        }
+    }
+
     pub fn supervision_enabled(&self) -> bool {
         self.supervised.load(Ordering::SeqCst)
     }
@@ -411,6 +419,9 @@ impl SidecarHandle {
         }
         if let Some(dir) = &state.examples_dir {
             process.env("SEE_EXAMPLES_DIR", dir);
+        }
+        if let Some(dir) = &state.locales_dir {
+            process.env("SEE_LOCALES_DIR", dir);
         }
 
         let mut child = process.spawn().map_err(|error| {
@@ -739,6 +750,10 @@ impl SidecarManager {
         self.handle.set_examples_dir(examples_dir);
     }
 
+    pub fn set_locales_dir(&self, locales_dir: PathBuf) {
+        self.handle.set_locales_dir(locales_dir);
+    }
+
     pub fn ensure_running(&self) -> Result<(), String> {
         self.handle.ensure_running()
     }
@@ -793,7 +808,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.28.0"));
+        assert_eq!(result["protocolVersion"], json!("1.29.0"));
         manager.shutdown();
     }
 

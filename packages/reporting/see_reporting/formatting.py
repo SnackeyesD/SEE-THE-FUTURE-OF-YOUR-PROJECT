@@ -11,19 +11,10 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import TypeVar
 
+from engine.i18n import format_date as write_date
+from engine.i18n import format_number, format_percent, t
+
 T = TypeVar("T")
-
-
-def _decimal_comma(text: str) -> str:
-    return text.replace(".", ",")
-
-
-def format_number(value: float, decimals: int = 0) -> str:
-    if decimals <= 0:
-        text = f"{value:,.0f}"
-    else:
-        text = f"{value:,.{decimals}f}"
-    return _decimal_comma(text.replace(",", " "))
 
 
 def format_money(value: float, currency: str, decimals: int = 0) -> str:
@@ -31,7 +22,7 @@ def format_money(value: float, currency: str, decimals: int = 0) -> str:
 
 
 def format_ratio(value: float, decimals: int = 1) -> str:
-    return f"{format_number(value * 100, decimals)} %"
+    return format_percent(value, decimals)
 
 
 def format_signed(value: float, currency: str) -> str:
@@ -41,16 +32,16 @@ def format_signed(value: float, currency: str) -> str:
 
 def format_date(value: str | None) -> str:
     if not value:
-        return "non disponible"
+        return t("non disponible")
     try:
         if "T" in value:
-            return datetime.fromisoformat(value).date().strftime("%d/%m/%Y")
-        return date.fromisoformat(value).strftime("%d/%m/%Y")
+            return write_date(datetime.fromisoformat(value).date())
+        return write_date(date.fromisoformat(value))
     except ValueError:
         return value
 
 
 def format_optional(value: T | None, render: Callable[[T], str]) -> str:
     if value is None:
-        return "non disponible"
+        return t("non disponible")
     return render(value)

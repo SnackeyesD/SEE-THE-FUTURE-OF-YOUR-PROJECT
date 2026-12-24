@@ -321,6 +321,11 @@ async fn gateway_approval_pending(state: ManagerState<'_>) -> Result<Value, IpcE
 }
 
 #[tauri::command]
+async fn app_set_language(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "app.setLanguage", params).await
+}
+
+#[tauri::command]
 async fn gateway_journey_list(state: ManagerState<'_>) -> Result<Value, IpcError> {
     sidecar_request(&state, "gateway.journey.list", json!({})).await
 }
@@ -964,6 +969,10 @@ pub fn run() {
                     if examples_dir.is_dir() {
                         manager.set_examples_dir(examples_dir);
                     }
+                    let locales_dir = resource_dir.join("locales");
+                    if locales_dir.is_dir() {
+                        manager.set_locales_dir(locales_dir);
+                    }
                 }
                 if let Err(error) = manager.ensure_running() {
                     applog::write("shell", "ERROR", &format!("démarrage impossible: {error}"));
@@ -1027,6 +1036,7 @@ pub fn run() {
             gateway_approval_respond,
             gateway_approval_pending,
             gateway_journey_list,
+            app_set_language,
             gateway_journey_stop,
             gateway_permission_list,
             gateway_permission_revoke,
