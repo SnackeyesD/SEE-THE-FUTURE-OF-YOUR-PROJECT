@@ -86,6 +86,9 @@ et le versionnage sémantique.
 
 ### Corrigé
 
+- Un run final lancé par un agent s'affiche sans recharger le projet (protocole
+  `1.20.0`), et un run d'une branche `agent/…` n'est plus présenté comme celui du
+  scénario courant.
 - Agents externes, après essais réels avec Claude Code et OpenCode :
   - réponses conformes à la révision MCP `2026-07-28` (`resultType`, cache,
     codes d'erreur) : OpenCode refusait tous les outils ;
@@ -98,6 +101,8 @@ et le versionnage sémantique.
 - Un projet créé depuis un modèle s'ouvre sur son scénario de base, et non sur
   une variante.
 - Cases à cocher étirées sur toute la largeur.
+- L'analyse de sensibilité affiche des parts de variance en pourcentage, et non
+  « 0 FCFA ».
 
 - Passerelle des agents : le libellé des événements et le nom interne du
   scénario renvoyés par `get_project` sont désormais balisés comme texte de

@@ -9,18 +9,21 @@ moteur calcule ».
 |---|---|
 | [`V4-AGENTS.md`](V4-AGENTS.md) | Spécification produit (intentions, §0–11). |
 | [`PLAN-IMPLEMENTATION-V4.md`](PLAN-IMPLEMENTATION-V4.md) | **Document maître** : recherche et conséquences, 9 phases, graphe de dépendances, jalons, budgets, risques. |
-| `01-…` à `09-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
+| [`PLAN-V4.1-V4.2.md`](PLAN-V4.1-V4.2.md) | Suite : projet de bout en bout, acteurs simulés, Excel et PowerPoint (phases 10 à 17). |
+| `01-…` à `17-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
 
 Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 (architecture) et [ADR 0023](../adr/0023-securite-agents-externes.md)
-(sécurité, permissions, validation).
+(sécurité, permissions, validation), puis
+[ADR 0024](../adr/0024-accord-de-parcours.md) (accord de parcours) et
+[ADR 0025](../adr/0025-roles-et-acteurs-externes.md) (rôles et acteurs).
 
 ## Par où commencer
 
 1. Lire `PLAN-IMPLEMENTATION-V4.md` en entier (20 min).
 2. Lire la phase assignée et ses phases amont.
 3. Ne jamais modifier `packages/protocol/schema/messages.schema.json` hors des
-   phases 02 et 05, et toujours relancer `npm run protocol:generate`.
+   phases qui l'annoncent, et toujours relancer `npm run protocol:generate`.
 4. Tout écart au plan se consigne dans un ADR et, si nécessaire, dans le plan
    maître.
 
@@ -37,6 +40,14 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 | 07 — CLI & Skill | **terminée** (2026-12-18), essais avec trois agents à faire | [`IMPLEMENTATION.md`](07-cli-et-skill/IMPLEMENTATION.md), commande `see`, Skill, installation depuis les réglages |
 | 08 — MCP Apps | **terminée** (2026-12-18), captures dans deux clients à faire | [`IMPLEMENTATION.md`](08-mcp-apps/IMPLEMENTATION.md), vue « résultats d'un run » (éventail et KPI) |
 | 09 — Durcissement & distribution | **livrée** (2026-12-18), jalon D à valider (parcours clients, `.mcpb` réel) | [`IMPLEMENTATION.md`](09-durcissement-distribution/IMPLEMENTATION.md), [`securite.md`](09-durcissement-distribution/securite.md), [`compatibilite.md`](09-durcissement-distribution/compatibilite.md) |
+| 10 — Rafraîchissement | **terminée** (2026-12-24) | Protocole `1.20.0`, relecture après l'écriture d'un agent, dernier run par branche |
+| 11 — Créer et décrire | à faire (V4.1) | [`README.md`](11-creation-et-brief/README.md) |
+| 12 — Premières hypothèses | à faire (V4.1) | [`README.md`](12-premieres-hypotheses/README.md) |
+| 13 — Rôles joués par l'agent | à faire (V4.1) | [`README.md`](13-roles-joues-par-l-agent/README.md) |
+| 14 — Accord de parcours | à faire (V4.1), revue de sécurité | [`README.md`](14-accord-de-parcours/README.md) |
+| 15 — Acteurs simulés | à faire (V4.2) | [`README.md`](15-acteurs-simules/README.md) |
+| 16 — Export Excel | à faire (V4.2) | [`README.md`](16-export-excel/README.md) |
+| 17 — Export PowerPoint | à faire (V4.2) | [`README.md`](17-export-powerpoint/README.md) |
 
 ## Règle d'or
 
