@@ -213,7 +213,7 @@ export function ResultsScreen({
             .slice(0, 8)
             .map((entry) => ({
               hypothesis: inputLabel(result.model, entry.hypothesis),
-              contribution: formatCurrency(entry.contribution, result.currency, { compact: true }),
+              contribution: formatPercent(entry.contribution),
               correlation: entry.correlation.toFixed(2),
             }))}
           rowKey={(row) => row.hypothesis}

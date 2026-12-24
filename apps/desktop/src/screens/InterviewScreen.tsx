@@ -325,6 +325,7 @@ export function InterviewScreen({
                   >
                     Autoriser
                   </Button>
+                  {permission.once ? null : (
                   <Button
                     size="small"
                     variant="secondary"
@@ -335,6 +336,7 @@ export function InterviewScreen({
                   >
                     Toujours autoriser
                   </Button>
+                  )}
                   <Button
                     size="small"
                     variant="danger"

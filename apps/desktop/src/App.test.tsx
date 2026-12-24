@@ -14,6 +14,8 @@ const ipc = vi.hoisted(() => ({
   getProjectData: vi.fn(),
   agentState: vi.fn(),
   listRoles: vi.fn(),
+  listProfiles: vi.fn(),
+  proposeModel: vi.fn(),
   onSimulationProgress: vi.fn(),
   simulateProject: vi.fn(),
   startSimulation: vi.fn(),
@@ -82,6 +84,7 @@ beforeEach(() => {
   ipc.getProjectData.mockResolvedValue(dataWithScenario);
   ipc.agentState.mockResolvedValue({ session });
   ipc.listRoles.mockResolvedValue({ assignments: [] });
+  ipc.listProfiles.mockResolvedValue({ profiles: [] });
   ipc.onSimulationProgress.mockResolvedValue(() => undefined);
   ipc.onSidecarStatus.mockResolvedValue(() => undefined);
   ipc.onGatewayApproval.mockResolvedValue(() => undefined);
@@ -131,6 +134,27 @@ describe("App — parcours critique", () => {
       await screen.findByRole("heading", { name: "Scénario de base", level: 1 }),
     ).toBeInTheDocument();
     expect(ipc.simulateProject).not.toHaveBeenCalled();
+  });
+
+  it("change de modèle dans une branche et garde le scénario d'origine", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Monte Carlo local" });
+    await user.click(screen.getByRole("button", { name: "Hypothèses" }));
+    await user.click(await screen.findByRole("button", { name: "Changer de modèle" }));
+    await user.click(screen.getByRole("button", { name: "Choisir Service" }));
+    for (const field of screen.getAllByLabelText("Valeur")) {
+      if (!(field as HTMLInputElement).value) fireEvent.change(field, { target: { value: "1" } });
+    }
+    await user.click(screen.getByRole("button", { name: "Enregistrer le scénario" }));
+    await waitFor(() => expect(ipc.branchProjectScenario).toHaveBeenCalledTimes(1));
+    expect(ipc.branchProjectScenario.mock.calls[0][0]).toMatchObject({
+      projectId: project.id,
+      scenarioId: scenarioRecord.id,
+      label: "Modèle Service",
+      scenario: { model: "service" },
+    });
+    expect(ipc.saveProjectScenario).not.toHaveBeenCalled();
   });
 
   it("signale l'arrêt du moteur local puis son redémarrage", async () => {

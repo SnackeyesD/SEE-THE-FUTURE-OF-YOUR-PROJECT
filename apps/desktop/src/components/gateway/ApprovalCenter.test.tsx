@@ -272,4 +272,35 @@ describe("ApprovalCenter", () => {
     await showRequest(scenarioRequest({ kind: "project", before: undefined, after: undefined }));
     expect(screen.queryByLabelText(/Autoriser ce parcours/)).not.toBeInTheDocument();
   });
+
+  it("montre le modèle et sa raison, et renvoie un autre choix sans accepter", async () => {
+    render(<ApprovalCenter />);
+    await showRequest(
+      scenarioRequest({
+        before: undefined,
+        modelChoice: {
+          model: "retail_depot",
+          reason: "Le projet achète puis revend",
+          alternative: "service",
+        },
+      }),
+    );
+    expect(screen.getByText("Modèle proposé : Dépôt de revente.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Raison donnée par Claude Code : Le projet achète puis revend"),
+    ).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Modèle de calcul"), "service");
+    expect(screen.queryByRole("button", { name: "Accepter" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ce sera le premier scénario/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Demander ce modèle" }));
+    await waitFor(() =>
+      expect(ipc.respondToApproval).toHaveBeenCalledWith({
+        approvalId: "a1",
+        decision: "refuse",
+        remember: false,
+        model: "service",
+      }),
+    );
+  });
 });

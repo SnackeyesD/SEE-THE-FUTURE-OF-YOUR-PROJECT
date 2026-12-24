@@ -1,5 +1,5 @@
 import type { GatewayApprovalRequestParams, Scenario } from "@see/protocol";
-import { Badge, Button } from "@see/ui";
+import { Badge, Button, SelectField } from "@see/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toIpcError } from "../../lib/errors";
@@ -14,6 +14,7 @@ import {
 import { downloadBase64, downloadText } from "../../lib/download";
 import { diffBriefs } from "../../lib/briefDiff";
 import { defaultedLabels, firstHypotheses } from "../../lib/firstScenario";
+import { MODELS, modelOf, type ModelName } from "../../lib/models";
 import { diffScenarios } from "../../lib/scenarioDiff";
 import { BranchDiff } from "../branches/BranchDiff";
 
@@ -115,7 +116,11 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
     return downloadText(report.filename, report.content);
   };
 
-  const decide = async (request: GatewayApprovalRequestParams, accept: boolean) => {
+  const decide = async (
+    request: GatewayApprovalRequestParams,
+    accept: boolean,
+    model?: ModelName,
+  ) => {
     setWorking(request.approvalId);
     setError("");
     let decision: "accept" | "refuse" | "failed" = accept ? "accept" : "refuse";
@@ -136,6 +141,7 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
         ...(decision === "accept" && scopes[request.approvalId] === "journey"
           ? { journey: true }
           : {}),
+        ...(decision === "refuse" && model ? { model } : {}),
       });
       if (!result.recorded) setError("Cette proposition a expiré : l'agent devra la renvoyer.");
       else if (decision === "accept" && request.kind !== "export") {
@@ -170,6 +176,7 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
           }
           onAccept={() => void decide(request, true)}
           onRefuse={() => void decide(request, false)}
+          onOtherModel={(model) => void decide(request, false, model)}
         />
       ))}
     </section>
@@ -184,6 +191,7 @@ function ApprovalCard({
   onScope,
   onAccept,
   onRefuse,
+  onOtherModel,
 }: {
   request: GatewayApprovalRequestParams;
   seconds: number;
@@ -192,7 +200,11 @@ function ApprovalCard({
   onScope: (value: ApprovalScope) => void;
   onAccept: () => void;
   onRefuse: () => void;
+  onOtherModel: (model: ModelName) => void;
 }) {
+  const choice = request.modelChoice;
+  const [model, setModel] = useState<ModelName | undefined>(choice?.model);
+  const otherModel = choice && model && model !== choice.model ? model : null;
   const entries = useMemo(
     () =>
       request.kind === "scenario" && request.before && request.after
@@ -220,10 +232,40 @@ function ApprovalCard({
         {gatewayToolLabel(request.tool)}
         {request.projectName ? ` · ${request.projectName}` : ""}
       </p>
-      {request.kind === "scenario" && !request.before && request.after ? (
+      {choice ? (
+        <div className="approval-brief">
+          <p>
+            <strong>Modèle proposé : {modelOf(choice.model)?.title}.</strong>{" "}
+            {modelOf(choice.model)?.limitation}
+          </p>
+          <p>
+            Raison donnée par {request.client} : {choice.reason}
+          </p>
+          <SelectField
+            label="Modèle de calcul"
+            value={model}
+            onChange={(event) => setModel(event.target.value as ModelName)}
+            disabled={busy}
+          >
+            {MODELS.map((item) => (
+              <option key={item.name} value={item.name}>
+                {item.title}
+                {item.name === choice.alternative ? " (autre choix possible)" : ""}
+              </option>
+            ))}
+          </SelectField>
+          {otherModel ? (
+            <p>
+              {modelOf(otherModel)?.limitation} Rien ne sera écrit : {request.client} devra
+              proposer les hypothèses de ce modèle.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {!otherModel && request.kind === "scenario" && !request.before && request.after ? (
         <FirstScenario scenario={request.after} />
       ) : null}
-      {request.kind === "scenario" && request.before ? (
+      {!otherModel && request.kind === "scenario" && request.before ? (
         <>
           <p>
             Acceptée, elle crée une nouvelle branche ; votre branche active ne change pas.
@@ -273,7 +315,7 @@ function ApprovalCard({
         </p>
       ) : null}
       <footer className="approval-card__footer">
-        {request.journeyAvailable ? (
+        {request.journeyAvailable && !otherModel ? (
           <label className="approval-card__remember">
             <input
               type="checkbox"
@@ -284,26 +326,35 @@ function ApprovalCard({
             Autoriser ce parcours pendant 1 h
           </label>
         ) : null}
-        {scope === "journey" ? (
+        {scope === "journey" && !otherModel ? (
           <p className="ui-muted">
             {request.client} pourra faire 20 autres propositions sur ce projet (brief en
             brouillon, hypothèses, événements) sans vous redemander. Un brief déjà validé, un
-            nouveau projet et un export resteront à valider. Vous pouvez arrêter à tout moment.
+            nouveau projet, un changement de modèle et un export resteront à valider. Vous
+            pouvez arrêter à tout moment.
           </p>
         ) : null}
-        <label className="approval-card__remember">
-          <input
-            type="checkbox"
-            checked={scope === "always"}
-            onChange={(event) => onScope(event.target.checked ? "always" : "once")}
-            disabled={busy}
-          />
-          Toujours autoriser cet outil pour {request.client}
-        </label>
+        {otherModel ? null : (
+          <label className="approval-card__remember">
+            <input
+              type="checkbox"
+              checked={scope === "always"}
+              onChange={(event) => onScope(event.target.checked ? "always" : "once")}
+              disabled={busy}
+            />
+            Toujours autoriser cet outil pour {request.client}
+          </label>
+        )}
         <div className="ui-actions">
-          <Button onClick={onAccept} disabled={busy}>
-            Accepter
-          </Button>
+          {otherModel ? (
+            <Button onClick={() => onOtherModel(otherModel)} disabled={busy}>
+              Demander ce modèle
+            </Button>
+          ) : (
+            <Button onClick={onAccept} disabled={busy}>
+              Accepter
+            </Button>
+          )}
           <Button variant="ghost" onClick={onRefuse} disabled={busy}>
             Refuser
           </Button>

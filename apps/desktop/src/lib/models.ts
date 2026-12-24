@@ -1,10 +1,12 @@
 import {
   EVENT_CATALOG,
+  FIT_QUESTIONS,
   INPUT_GROUPS,
   MODEL_CATALOG,
   type EventCatalogEntry,
   type ModelDeclaration,
   type ModelInput,
+  type Scenario,
 } from "@see/protocol";
 
 /**
@@ -13,7 +15,11 @@ import {
  */
 export const DEFAULT_MODEL = MODEL_CATALOG[0].name as "retail_depot";
 
-export { INPUT_GROUPS };
+export type ModelName = NonNullable<Scenario["model"]>;
+
+export const MODELS = MODEL_CATALOG;
+
+export { FIT_QUESTIONS, INPUT_GROUPS };
 
 const BY_NAME = new Map(MODEL_CATALOG.map((model) => [model.name, model]));
 

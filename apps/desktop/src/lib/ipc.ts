@@ -113,6 +113,8 @@ import type {
   SimulationCancelled,
   SimulationDone,
   SimulationError,
+  ModelProposeParams,
+  ModelProposeResult,
   SimulationExplainParams,
   SimulationExplainResult,
   SimulationGoalSeekParams,
@@ -764,6 +766,11 @@ export function explainMetric(
   params: SimulationExplainParams,
 ): Promise<SimulationExplainResult> {
   return invoke<SimulationExplainResult>("simulation_explain", { params });
+}
+
+/** Modèle de calcul proposé par l'IA configurée ; rien n'est écrit (ADR 0027). */
+export function proposeModel(params: ModelProposeParams): Promise<ModelProposeResult> {
+  return invoke<ModelProposeResult>("model_propose", { params });
 }
 
 function zeroConvergence() {
