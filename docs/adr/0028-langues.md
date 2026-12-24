@@ -26,8 +26,10 @@ L'application vise des porteurs de projet de tous pays, mais ses textes sont
   provenance et explications avec les mêmes catalogues. Les motifs d'erreur techniques
   restent en français, introduits par une phrase traduite.
 - La langue ne change ni la devise, ni les chiffres, ni les textes de l'utilisateur.
-- Les outils MCP ont une description figée, identique dans toutes les langues ; son passage
-  en anglais reste à faire.
+- Ce que lit un agent est figé en **anglais** : noms et descriptions des outils MCP, aide
+  de la commande `see`, Skill, paquet `.mcpb`. L'agent répond dans la langue de l'utilisateur.
+- Un projet d'exemple est traduit à l'import, puis appartient à l'utilisateur : il ne
+  change plus de langue.
 - Une traduction peut être préparée par une IA ; une personne native la relit
   avant de retirer l'étiquette « bêta ».
 

@@ -13,6 +13,10 @@ et le versionnage sémantique.
   PDF, provenance, explication et réponses de l'IA suivent la langue ; nombres et dates
   aussi, sans changer une valeur. Les traductions restent en « bêta » jusqu'à leur
   relecture. Protocole `1.29.0`.
+- **Cinq langues, phase 22 (deuxième lot)** : projets d'exemple importés dans la langue
+  choisie, fenêtres de validation et noms d'outils traduits dans l'application. Pour les
+  agents, tout est en anglais, quelle que soit la langue : outils MCP, commande `see`,
+  Skill et paquet `.mcpb`. README et guide utilisateur disponibles en anglais.
 - Le dossier affiche les libellés des hypothèses et des événements au lieu de leurs clés.
 - Corrigé : la sensibilité du cockpit affiche des pourcentages, plus des montants.
 - **Modèle « abonnement », phase 21** : activité dont les clients paient chaque mois
