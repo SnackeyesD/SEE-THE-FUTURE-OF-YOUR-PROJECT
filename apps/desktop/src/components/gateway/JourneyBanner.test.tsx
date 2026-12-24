@@ -71,6 +71,13 @@ describe("JourneyBanner", () => {
     expect(screen.getByRole("button", { name: "Arrêter" })).toBeInTheDocument();
   });
 
+  it("affiche une durée exacte même si l'horloge avance pendant la lecture", async () => {
+    let time = 0;
+    render(<JourneyBanner now={() => time++} />);
+    act(() => emit(state));
+    expect(screen.getByText(/Encore 59 min/)).toBeInTheDocument();
+  });
+
   it("disparaît à l'échéance", async () => {
     let time = 0;
     render(<JourneyBanner now={() => time} />);

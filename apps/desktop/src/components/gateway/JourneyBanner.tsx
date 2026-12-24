@@ -22,8 +22,9 @@ export function JourneyBanner({ now = Date.now }: Props) {
 
   const show = useCallback(
     (journeys: GatewayJourney[]) => {
-      setClock(now());
-      setActive(journeys.map((journey) => ({ journey, deadline: now() + journey.remainingMs })));
+      const readAt = now();
+      setClock(readAt);
+      setActive(journeys.map((journey) => ({ journey, deadline: readAt + journey.remainingMs })));
     },
     [now],
   );
