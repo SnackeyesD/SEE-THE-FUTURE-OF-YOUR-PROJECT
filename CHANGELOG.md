@@ -8,6 +8,13 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Modèle « abonnement », phase 21** : activité dont les clients paient chaque mois
+  (logiciel en ligne, salle de sport, newsletter), avec départs, coût d'acquisition et
+  nombre maximal de clients facultatif. Clients actifs et revenu mensuel récurrent en
+  P10/P50/P90, durée moyenne d'un abonnement et remboursement de l'acquisition. Une
+  alerte signale un taux de départ qui ressemble à un taux annuel. Nouvel exemple
+  « Logiciel de réservation — Austin ». Moteur `0.6.0`, protocole `1.28.0`.
+- Corrigé : le rapport numérote les mois jusqu'à la fin de l'horizon.
 - **Choix du modèle, phase 20** : l'IA propose le modèle de calcul adapté et dit
   pourquoi ; trois questions suffisent sans IA. L'utilisateur peut choisir un autre
   modèle dans la fenêtre de validation ou l'écran Hypothèses ; en changer crée une
