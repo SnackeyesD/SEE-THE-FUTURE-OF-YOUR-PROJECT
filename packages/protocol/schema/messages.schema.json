@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -302,7 +302,7 @@
       "properties": {
         "schemaVersion": { "enum": ["1.0.0", "1.1.0"] },
         "name": { "type": "string" },
-        "model": { "enum": ["retail_depot", "service"] },
+        "model": { "enum": ["retail_depot", "service", "subscription"] },
         "currency": { "type": "string" },
         "horizonMonths": { "type": "integer" },
         "assumptions": {
@@ -423,7 +423,8 @@
         },
         "meanUnmetDemand": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "meanOccupancy": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
-        "meanCapacityMonthly": { "anyOf": [{ "type": "number" }, { "type": "null" }] }
+        "meanCapacityMonthly": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "meanAcquisitionCosts": { "anyOf": [{ "type": "number" }, { "type": "null" }] }
       }
     },
     "HistogramBin": {
@@ -476,6 +477,12 @@
         "cashP10": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "cashP50": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "cashP90": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "clientsP10": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "clientsP50": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "clientsP90": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "recurringRevenueP10": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "recurringRevenueP50": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "recurringRevenueP90": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "breakEvenProbability": {
           "anyOf": [{ "type": "number" }, { "type": "null" }]
         },
@@ -554,7 +561,9 @@
         },
         "breakEvenRevenueMonthly": {
           "anyOf": [{ "type": "number" }, { "type": "null" }]
-        }
+        },
+        "clientLifetimeMonths": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "acquisitionPaybackMonths": { "anyOf": [{ "type": "number" }, { "type": "null" }] }
       }
     },
     "SimulationResult": {
@@ -2493,9 +2502,9 @@
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche source ; par défaut la branche active." },
-        "model": { "enum": ["retail_depot", "service"], "description": "Modèle (list_models), requis sans scénario ; en changer crée une branche." },
+        "model": { "enum": ["retail_depot", "service", "subscription"], "description": "Modèle (list_models), requis sans scénario ; en changer crée une branche." },
         "modelReason": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Pourquoi ce modèle ; requis s'il est nouveau." },
-        "modelAlternative": { "enum": ["retail_depot", "service"], "description": "Autre modèle possible, s'il y en a un." },
+        "modelAlternative": { "enum": ["retail_depot", "service", "subscription"], "description": "Autre modèle possible, s'il y en a un." },
         "changes": { "type": "object", "minProperties": 1, "maxProperties": 30, "description": "Hypothèses par clé (get_project, list_models).", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "number" }, "min": { "type": "number" }, "max": { "type": "number" }, "distribution": { "type": "object", "description": "Loi : kind et ses paramètres (list_models)." }, "certain": { "type": "boolean", "description": "true si la valeur est connue avec certitude (sans loi)." }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "source": { "type": "string", "maxLength": 500 }, "description": { "type": "string", "maxLength": 2000 } } } }
       }
     },
@@ -2587,9 +2596,9 @@
           "required": ["model", "reason"],
           "description": "Modèle proposé et raison donnée par l'agent ; toujours validé (ADR 0027).",
           "properties": {
-            "model": { "enum": ["retail_depot", "service"] },
+            "model": { "enum": ["retail_depot", "service", "subscription"] },
             "reason": { "type": "string" },
-            "alternative": { "enum": ["retail_depot", "service"] }
+            "alternative": { "enum": ["retail_depot", "service", "subscription"] }
           }
         },
         "sourceBranch": { "type": "string" },
@@ -2640,7 +2649,7 @@
         "decision": { "enum": ["accept", "refuse", "failed"], "description": "failed : l'application n'a pas pu exécuter l'action acceptée (export)." },
         "remember": { "type": "boolean", "description": "Toujours autoriser cet outil pour ce client." },
         "journey": { "type": "boolean", "description": "Accord de parcours sur ce projet : 1 h, 20 écritures (ADR 0024)." },
-        "model": { "enum": ["retail_depot", "service"], "description": "Avec refuse : modèle choisi par l'utilisateur à la place de celui proposé. Rien n'est écrit." }
+        "model": { "enum": ["retail_depot", "service", "subscription"], "description": "Avec refuse : modèle choisi par l'utilisateur à la place de celui proposé. Rien n'est écrit." }
       }
     },
     "GatewayJourney": {
@@ -3837,9 +3846,9 @@
       "required": ["status", "model", "reason", "alternative", "unavailableReason"],
       "properties": {
         "status": { "enum": ["proposed", "none_fits", "unavailable"] },
-        "model": { "anyOf": [{ "enum": ["retail_depot", "service"] }, { "type": "null" }] },
+        "model": { "anyOf": [{ "enum": ["retail_depot", "service", "subscription"] }, { "type": "null" }] },
         "reason": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-        "alternative": { "anyOf": [{ "enum": ["retail_depot", "service"] }, { "type": "null" }] },
+        "alternative": { "anyOf": [{ "enum": ["retail_depot", "service", "subscription"] }, { "type": "null" }] },
         "unavailableReason": { "anyOf": [{ "enum": ["no_brief", "no_provider", "invalid_output", "timeout", "budget_exceeded", "provider_error"] }, { "type": "null" }] }
       }
     },

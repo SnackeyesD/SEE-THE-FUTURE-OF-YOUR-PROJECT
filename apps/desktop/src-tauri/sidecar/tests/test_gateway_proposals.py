@@ -506,6 +506,33 @@ def test_list_models_matches_the_engine() -> None:
     assert options == {"investment", "investment_life_months", "ramp_start_share", "ramp_months"}
 
 
+def test_list_models_warns_about_an_annual_churn_rate() -> None:
+    listing = gateway_tools.list_models({})
+    model = next(item for item in listing["models"] if item["name"] == "subscription")
+    churn = next(item for item in model["inputs"] if item["key"] == "churn_rate_monthly")
+    assert churn["unit"] == "fraction par mois" and churn["warnAbove"] == 0.15
+    assert "mensuel" in churn["warning"]
+    assert all("warning" not in item for item in model["inputs"] if item is not churn)
+
+
+def test_subscription_figures_come_from_the_engine() -> None:
+    values = {"initial_cash": 1_000, "unit_price": 20, "unit_cost": 5, "acquisition_cost": 30,
+              "fixed_costs_monthly": 400, "demand_mean_monthly": 10, "churn_rate_monthly": 0,
+              "initial_clients": 100, "demand_cv": 0}
+    result = simulate(Scenario.model_validate({
+        "name": "A", "model": "subscription", "currency": "USD", "horizonMonths": 2,
+        "assumptions": {key: {"value": value} for key, value in values.items()},
+    }), SimulationConfig(runs=20, seed=1))
+    metrics = result.metrics.model_dump(by_alias=True)
+    figures = gateway_tools.figures(metrics, result, "USD")["subscription"]
+    assert figures["clientsLastMonth"]["p50"] == pytest.approx(120)
+    assert figures["recurringRevenueLastMonth"]["p50"] == pytest.approx(2_400)
+    assert figures["acquisitionPaybackMonths"]["value"] == pytest.approx(2)
+    assert figures["clientLifetimeMonths"]["value"] is None
+    unknown = gateway_tools.figures(metrics, None, "USD")["subscription"]
+    assert unknown["clientsLastMonth"]["p50"] is None
+
+
 def test_later_proposals_keep_the_first_branch_and_the_estimate_label(
     store: ProjectStore,
 ) -> None:

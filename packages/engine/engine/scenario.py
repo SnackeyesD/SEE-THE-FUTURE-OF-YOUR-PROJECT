@@ -11,7 +11,7 @@ from .schema import BenchmarkProvenance as BenchmarkProvenance
 from .schema import CamelModel, FiniteFloat, Hypothesis, to_camel
 from .schema import DistributionSpec as DistributionSpec
 
-ModelName = Literal["retail_depot", "service"]
+ModelName = Literal["retail_depot", "service", "subscription"]
 Quality = Literal["draft", "final"]
 
 LEGACY_CURRENCY = "XOF"
@@ -125,6 +125,7 @@ class Metrics(CamelModel):
     mean_unmet_demand: float | None = None
     mean_occupancy: float | None = None
     mean_capacity_monthly: float | None = None
+    mean_acquisition_costs: float | None = None
 
 
 class HistogramBin(CamelModel):
@@ -156,6 +157,12 @@ class MonthlyAverage(CamelModel):
     break_even_probability: float | None = None
     profit_histogram: list[HistogramBin] | None = None
     cash_histogram: list[HistogramBin] | None = None
+    clients_p10: float | None = None
+    clients_p50: float | None = None
+    clients_p90: float | None = None
+    recurring_revenue_p10: float | None = None
+    recurring_revenue_p50: float | None = None
+    recurring_revenue_p90: float | None = None
 
 
 class MonthlyAverages(CamelModel):
@@ -195,6 +202,8 @@ class BreakEven(CamelModel):
     unit_margin: float
     break_even_units_monthly: float | None
     break_even_revenue_monthly: float | None
+    client_lifetime_months: float | None = None
+    acquisition_payback_months: float | None = None
 
 
 class SimulationResult(CamelModel):

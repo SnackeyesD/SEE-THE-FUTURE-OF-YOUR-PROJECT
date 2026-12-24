@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.27.0
+// Protocol version: 1.28.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.27.0";
+export const PROTOCOL_VERSION = "1.28.0";
 
 export type RequestId = number | string;
 
@@ -107,7 +107,7 @@ export interface ScenarioEvent {
 export interface Scenario {
   schemaVersion?: "1.0.0" | "1.1.0";
   name: string;
-  model?: "retail_depot" | "service";
+  model?: "retail_depot" | "service" | "subscription";
   currency?: string;
   horizonMonths?: number;
   assumptions?: Record<string, Hypothesis>;
@@ -165,6 +165,7 @@ export interface Metrics {
   meanUnmetDemand?: number | null;
   meanOccupancy?: number | null;
   meanCapacityMonthly?: number | null;
+  meanAcquisitionCosts?: number | null;
 }
 
 export interface HistogramBin {
@@ -193,6 +194,12 @@ export interface MonthlyAverage {
   cashP10?: number | null;
   cashP50?: number | null;
   cashP90?: number | null;
+  clientsP10?: number | null;
+  clientsP50?: number | null;
+  clientsP90?: number | null;
+  recurringRevenueP10?: number | null;
+  recurringRevenueP50?: number | null;
+  recurringRevenueP90?: number | null;
   breakEvenProbability?: number | null;
   profitHistogram?: HistogramBin[] | null;
   cashHistogram?: HistogramBin[] | null;
@@ -220,6 +227,8 @@ export interface BreakEven {
   unitMargin: number;
   breakEvenUnitsMonthly: number | null;
   breakEvenRevenueMonthly: number | null;
+  clientLifetimeMonths?: number | null;
+  acquisitionPaybackMonths?: number | null;
 }
 
 export interface SimulationResult {
@@ -1187,9 +1196,9 @@ export interface GatewayToolSensitivityInput {
 export interface GatewayToolProposeHypothesesInput {
   projectId: string;
   scenarioId?: string;
-  model?: "retail_depot" | "service";
+  model?: "retail_depot" | "service" | "subscription";
   modelReason?: string;
-  modelAlternative?: "retail_depot" | "service";
+  modelAlternative?: "retail_depot" | "service" | "subscription";
   changes: Record<string, { value: number; min?: number; max?: number; distribution?: Record<string, unknown>; certain?: boolean; confidence?: number; source?: string; description?: string }>;
 }
 
@@ -1244,7 +1253,7 @@ export interface GatewayApprovalRequestParams {
   journeyAvailable?: boolean;
   projectId?: string;
   projectName?: string;
-  modelChoice?: { model: "retail_depot" | "service"; reason: string; alternative?: "retail_depot" | "service" };
+  modelChoice?: { model: "retail_depot" | "service" | "subscription"; reason: string; alternative?: "retail_depot" | "service" | "subscription" };
   sourceBranch?: string;
   branchLabel?: string;
   before?: Scenario;
@@ -1279,7 +1288,7 @@ export interface GatewayApprovalRespondParams {
   decision: "accept" | "refuse" | "failed";
   remember?: boolean;
   journey?: boolean;
-  model?: "retail_depot" | "service";
+  model?: "retail_depot" | "service" | "subscription";
 }
 
 export interface GatewayJourney {
@@ -1905,9 +1914,9 @@ export interface ModelProposeParams {
 
 export interface ModelProposeResult {
   status: "proposed" | "none_fits" | "unavailable";
-  model: "retail_depot" | "service" | null;
+  model: "retail_depot" | "service" | "subscription" | null;
   reason: string | null;
-  alternative: "retail_depot" | "service" | null;
+  alternative: "retail_depot" | "service" | "subscription" | null;
   unavailableReason: "no_brief" | "no_provider" | "invalid_output" | "timeout" | "budget_exceeded" | "provider_error" | null;
 }
 

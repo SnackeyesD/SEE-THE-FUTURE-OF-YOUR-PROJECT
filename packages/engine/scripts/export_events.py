@@ -59,6 +59,9 @@ export type ModelInput = {
   default: number | null;
   /** Option commune à tous les modèles, sans effet tant qu'elle n'est pas saisie. */
   option: boolean;
+  /** Au-delà, la valeur reste permise mais `warning` est montré. */
+  warnAbove: number | null;
+  warning: string | null;
 };
 
 export type ModelDeclaration = {
@@ -127,6 +130,8 @@ def models() -> list[dict[str, object]]:
                     "maximum": spec.maximum,
                     "default": spec.default,
                     "option": spec.option,
+                    "warnAbove": spec.warn_above,
+                    "warning": spec.warning,
                 }
                 for spec in model.inputs
             ],

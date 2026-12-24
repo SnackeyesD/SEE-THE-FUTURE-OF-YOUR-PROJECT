@@ -357,12 +357,35 @@ def figures(
             "occupancy": _figure(m.get("meanOccupancy")),
             "unmetDemand": _figure(m.get("meanUnmetDemand")),
         },
+        "subscription": _subscription(m, result),
         "medianBreakEvenMonth": _figure(m.get("medianBreakEvenMonth"), NOT_REACHED),
         "topDrivers": [
             {"hypothesis": entry.hypothesis, "contribution": entry.contribution}
             for entry in drivers
         ],
         "cashFan": _cash_fan(result),
+    }
+
+
+def _subscription(
+    metrics: dict[str, Any], result: SimulationResult | None
+) -> dict[str, Any]:
+    """Chiffres d'un modèle à abonnés ; « non disponible » pour les autres."""
+
+    last = result.monthly.values[-1] if result is not None and result.monthly.values else None
+    economics = result.break_even if result is not None else None
+
+    def band(name: str) -> dict[str, Any]:
+        return _range(*(getattr(last, f"{name}_p{q}", None) for q in (10, 50, 90)))
+
+    return {
+        "clientsLastMonth": band("clients"),
+        "recurringRevenueLastMonth": band("recurring_revenue"),
+        "acquisitionCosts": _figure(metrics.get("meanAcquisitionCosts")),
+        "clientLifetimeMonths": _figure(getattr(economics, "client_lifetime_months", None)),
+        "acquisitionPaybackMonths": _figure(
+            getattr(economics, "acquisition_payback_months", None)
+        ),
     }
 
 
@@ -484,6 +507,8 @@ def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> 
                         "maximum": spec.maximum,
                         "default": spec.default,
                         "commonOption": spec.option,
+                        **({"warnAbove": spec.warn_above, "warning": spec.warning}
+                           if spec.warning else {}),
                     }
                     for spec in model.inputs
                 ],

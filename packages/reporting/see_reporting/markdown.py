@@ -7,6 +7,8 @@ rapport est une fonction pure des faits persistés.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from engine import DistributionSpec, ScenarioEvent, get_model, unit_label
 from engine.models import InputSpec
 
@@ -207,6 +209,42 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
         )
 
 
+def _subscription_rows(report: ReportInput, currency: str) -> list[tuple[str, str]]:
+    last = report.result.monthly.values[-1] if report.result.monthly.values else None
+
+    def band(name: str, render: Callable[[float], str]) -> str:
+        return " / ".join(
+            format_optional(getattr(last, f"{name}_p{q}", None), render) for q in (10, 50, 90)
+        )
+
+    def months(value: float) -> str:
+        return f"{format_number(value, 1)} mois"
+
+    economics = report.result.break_even
+    return [
+        (
+            "Clients actifs au dernier mois (P10 / P50 / P90)",
+            band("clients", lambda v: format_number(v, 0)),
+        ),
+        (
+            "Revenu mensuel récurrent au dernier mois (P10 / P50 / P90)",
+            band("recurring_revenue", lambda v: format_money(v, currency)),
+        ),
+        (
+            "Dépenses d'acquisition moyennes",
+            _optional_money(report.result.metrics.mean_acquisition_costs, currency),
+        ),
+        (
+            "Durée moyenne d'un abonnement",
+            format_optional(economics.client_lifetime_months, months),
+        ),
+        (
+            "Remboursement du coût d'acquisition",
+            format_optional(economics.acquisition_payback_months, months),
+        ),
+    ]
+
+
 def _results(lines: list[str], report: ReportInput, currency: str) -> None:
     metrics = report.result.metrics
     break_even = report.result.break_even
@@ -260,6 +298,13 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
                 ),
             ]
         )
+    if "clients" in model.metrics:
+        rows.extend(_subscription_rows(report, currency))
+    sold_at_break_even = (
+        "Clients actifs"
+        if "clients" in model.metrics
+        else f"{model.sold_label.capitalize()} mensuelles"
+    )
     break_even_rows = [
         (
             "Charges fixes mensuelles",
@@ -267,7 +312,7 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
         ),
         ("Marge unitaire", format_money(break_even.unit_margin, currency)),
         (
-            f"{model.sold_label.capitalize()} mensuelles au point mort",
+            f"{sold_at_break_even} au point mort",
             format_optional(break_even.break_even_units_monthly, lambda v: format_number(v, 1)),
         ),
         (
@@ -308,7 +353,7 @@ def _monthly(lines: list[str], report: ReportInput, currency: str) -> None:
             "| "
             + " | ".join(
                 [
-                    str(point.month),
+                    str(point.index),
                     format_optional(point.profit_p10, lambda v: format_money(v, currency)),
                     format_optional(point.profit_p50, lambda v: format_money(v, currency)),
                     format_optional(point.profit_p90, lambda v: format_money(v, currency)),

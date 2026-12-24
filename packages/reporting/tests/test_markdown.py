@@ -223,6 +223,18 @@ def test_service_report_uses_capacity_not_stock() -> None:
     assert "Prestations mensuelles au point mort" in text
 
 
+def test_subscription_report_shows_clients_and_never_an_invented_lifetime() -> None:
+    result = _result(metrics=_metrics(meanAcquisitionCosts=900.0))
+    result["model"] = "subscription"
+    result["monthly"]["values"][-1] |= {"clientsP10": 80, "clientsP50": 100, "clientsP90": 130}
+    result["breakEven"]["acquisitionPaybackMonths"] = 2.0
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "Clients actifs au dernier mois (P10 / P50 / P90) | 80 / 100 / 130" in text
+    assert "Durée moyenne d'un abonnement | non disponible" in text
+    assert "Remboursement du coût d'acquisition | 2,0 mois" in text
+    assert "Clients actifs au point mort" in text
+
+
 def test_report_does_not_leak_secret_or_local_path() -> None:
     text = build_markdown(ReportInput.model_validate(_payload()))
     lowered = text.lower()

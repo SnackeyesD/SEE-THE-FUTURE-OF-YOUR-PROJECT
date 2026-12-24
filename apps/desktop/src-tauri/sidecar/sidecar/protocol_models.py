@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.27.0
+# Protocol version: 1.28.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.27.0"
+PROTOCOL_VERSION = "1.28.0"
 
 RequestId = int | str
 
@@ -262,7 +262,7 @@ class Scenario(BaseModel):
 
     schemaVersion: Literal["1.0.0", "1.1.0"] | None = None
     name: str
-    model: Literal["retail_depot", "service"] | None = None
+    model: Literal["retail_depot", "service", "subscription"] | None = None
     currency: str | None = None
     horizonMonths: int | None = None
     assumptions: dict[str, Hypothesis] | None = None
@@ -326,6 +326,7 @@ class Metrics(BaseModel):
     meanUnmetDemand: float | None = None
     meanOccupancy: float | None = None
     meanCapacityMonthly: float | None = None
+    meanAcquisitionCosts: float | None = None
 
 
 class HistogramBin(BaseModel):
@@ -360,6 +361,12 @@ class MonthlyAverage(BaseModel):
     cashP10: float | None = None
     cashP50: float | None = None
     cashP90: float | None = None
+    clientsP10: float | None = None
+    clientsP50: float | None = None
+    clientsP90: float | None = None
+    recurringRevenueP10: float | None = None
+    recurringRevenueP50: float | None = None
+    recurringRevenueP90: float | None = None
     breakEvenProbability: float | None = None
     profitHistogram: list[HistogramBin] | None = None
     cashHistogram: list[HistogramBin] | None = None
@@ -395,6 +402,8 @@ class BreakEven(BaseModel):
     unitMargin: float
     breakEvenUnitsMonthly: float | None
     breakEvenRevenueMonthly: float | None
+    clientLifetimeMonths: float | None = None
+    acquisitionPaybackMonths: float | None = None
 
 
 class SimulationResult(BaseModel):
@@ -1724,9 +1733,9 @@ class GatewayToolProposeHypothesesInput(BaseModel):
 
     projectId: str
     scenarioId: str | None = None
-    model: Literal["retail_depot", "service"] | None = None
+    model: Literal["retail_depot", "service", "subscription"] | None = None
     modelReason: str | None = None
-    modelAlternative: Literal["retail_depot", "service"] | None = None
+    modelAlternative: Literal["retail_depot", "service", "subscription"] | None = None
     changes: dict[str, dict[str, Any]]
 
 
@@ -1834,7 +1843,7 @@ class GatewayApprovalRespondParams(BaseModel):
     decision: Literal["accept", "refuse", "failed"]
     remember: bool | None = None
     journey: bool | None = None
-    model: Literal["retail_depot", "service"] | None = None
+    model: Literal["retail_depot", "service", "subscription"] | None = None
 
 
 class GatewayJourney(BaseModel):
@@ -2661,9 +2670,9 @@ class ModelProposeResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["proposed", "none_fits", "unavailable"]
-    model: Literal["retail_depot", "service"] | None
+    model: Literal["retail_depot", "service", "subscription"] | None
     reason: str | None
-    alternative: Literal["retail_depot", "service"] | None
+    alternative: Literal["retail_depot", "service", "subscription"] | None
     unavailableReason: Literal[
         "no_brief",
         "no_provider",
@@ -2946,7 +2955,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "model": {
         "enum": [
           "retail_depot",
-          "service"
+          "service",
+          "subscription"
         ],
         "description": "Modèle (list_models), requis sans scénario ; en changer crée une branche."
       },
@@ -2959,7 +2969,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "modelAlternative": {
         "enum": [
           "retail_depot",
-          "service"
+          "service",
+          "subscription"
         ],
         "description": "Autre modèle possible, s'il y en a un."
       },

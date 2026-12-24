@@ -166,6 +166,7 @@ class AggregationState:
     unmet_demand: float | None = None
     occupancy: float | None = None
     capacity: float | None = None
+    acquisition_costs: float | None = None
 
     def __post_init__(self) -> None:
         self.monthly_sums = {
@@ -188,6 +189,7 @@ class AggregationState:
         self.unmet_demand = _accumulate(self.unmet_demand, batch.unmet_demand)
         self.occupancy = _accumulate(self.occupancy, batch.occupancy)
         self.capacity = _accumulate(self.capacity, batch.capacity)
+        self.acquisition_costs = _accumulate(self.acquisition_costs, batch.acquisition_costs)
 
     def monthly_mean(self, name: str, index: int, runs: int) -> float | None:
         sums = self.monthly_sums.get(name)
@@ -297,6 +299,7 @@ def build_metrics(
         mean_unmet_demand=_mean(state.unmet_demand, runs),
         mean_occupancy=_mean(state.occupancy, runs),
         mean_capacity_monthly=_mean(state.capacity, runs),
+        mean_acquisition_costs=_mean(state.acquisition_costs, runs),
     )
 
 
@@ -382,6 +385,21 @@ def build_histogram(
     )
 
 
+def _subscription_bands(sample: RunSample, limit: int) -> dict[str, np.ndarray]:
+    """Bandes des clients actifs et du revenu récurrent ; vide sans abonnés."""
+
+    if sample.clients_monthly is None:
+        return {}
+    bands: dict[str, np.ndarray] = {}
+    for name, monthly in (
+        ("clients", sample.clients_monthly),
+        ("recurring_revenue", sample.revenue_monthly),
+    ):
+        rows = np.percentile(_band_matrix(monthly, limit), [10.0, 50.0, 90.0], axis=1)
+        bands.update({f"{name}_p{q}": row for q, row in zip((10, 50, 90), rows, strict=True)})
+    return bands
+
+
 def build_monthly(
     state: AggregationState,
     runs: int,
@@ -418,6 +436,7 @@ def build_monthly(
         [10.0, 50.0, 90.0],
         axis=1,
     )
+    subscription_bands = _subscription_bands(sample, band_sample_limit)
     values = []
     for index in range(state.horizon):
         include_histograms = index + 1 in selected_months
@@ -458,6 +477,7 @@ def build_monthly(
                     if include_histograms
                     else None
                 ),
+                **{name: float(band[index]) for name, band in subscription_bands.items()},
             )
         )
     return MonthlyAverages(values=values)

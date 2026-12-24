@@ -31,7 +31,9 @@ STOCK_METRICS: tuple[str, ...] = (
 
 CAPACITY_METRICS: tuple[str, ...] = ("unmet_demand", "occupancy", "capacity")
 
-OPTIONAL_METRICS: tuple[str, ...] = STOCK_METRICS + CAPACITY_METRICS
+SUBSCRIPTION_METRICS: tuple[str, ...] = ("clients", "recurring_revenue", "acquisition_costs")
+
+OPTIONAL_METRICS: tuple[str, ...] = STOCK_METRICS + CAPACITY_METRICS + SUBSCRIPTION_METRICS
 """Métriques qu'un modèle peut ne pas produire : elles valent alors ``None``."""
 
 _MONEY_UNITS = {
@@ -64,6 +66,9 @@ class InputSpec:
     group: str = "finance"
     option: bool = False
     """Option commune : neutre par défaut, absente des résultats si elle n'est pas saisie."""
+    warn_above: float | None = None
+    """Valeur permise mais douteuse au-delà : ``warning`` est alors montré."""
+    warning: str | None = None
 
 
 COMMON_OPTIONS: tuple[InputSpec, ...] = (
@@ -204,6 +209,8 @@ class BatchResult:
     unmet_demand: np.ndarray | None = None
     occupancy: np.ndarray | None = None
     capacity: np.ndarray | None = None
+    clients_monthly: np.ndarray | None = None
+    acquisition_costs: np.ndarray | None = None
 
 
 class SimulationModel(Protocol):
