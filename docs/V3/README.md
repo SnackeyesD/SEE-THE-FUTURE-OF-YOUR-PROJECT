@@ -10,13 +10,17 @@ moteur calcule ».
 | [`V4-AGENTS.md`](V4-AGENTS.md) | Spécification produit (intentions, §0–11). |
 | [`PLAN-IMPLEMENTATION-V4.md`](PLAN-IMPLEMENTATION-V4.md) | **Document maître** : recherche et conséquences, 9 phases, graphe de dépendances, jalons, budgets, risques. |
 | [`PLAN-V4.1-V4.2.md`](PLAN-V4.1-V4.2.md) | Suite : projet de bout en bout, acteurs simulés, Excel et PowerPoint (phases 10 à 17). |
-| `01-…` à `17-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
+| [`PLAN-V4.101.md`](PLAN-V4.101.md) | Étape suivante, avant la V4.2 : modèles de calcul, choix par l'IA, cinq langues (phases 18 à 24). |
+| `01-…` à `24-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
 
 Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 (architecture) et [ADR 0023](../adr/0023-securite-agents-externes.md)
 (sécurité, permissions, validation), puis
 [ADR 0024](../adr/0024-accord-de-parcours.md) (accord de parcours) et
-[ADR 0025](../adr/0025-roles-et-acteurs-externes.md) (rôles et acteurs).
+[ADR 0025](../adr/0025-roles-et-acteurs-externes.md) (rôles et acteurs). Pour la
+V4.101 : [ADR 0026](../adr/0026-modeles-de-calcul.md) (modèles de calcul),
+[ADR 0027](../adr/0027-choix-du-modele.md) (choix du modèle) et
+[ADR 0028](../adr/0028-langues.md) (langues).
 
 ## Par où commencer
 
@@ -48,6 +52,13 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 | 15 — Acteurs simulés | à faire (V4.2) | [`README.md`](15-acteurs-simules/README.md) |
 | 16 — Export Excel | à faire (V4.2) | [`README.md`](16-export-excel/README.md) |
 | 17 — Export PowerPoint | à faire (V4.2) | [`README.md`](17-export-powerpoint/README.md) |
+| 18 — Moteur multi-modèles et devise | à faire (V4.101, avant la V4.2) | [`README.md`](18-moteur-multi-modeles/README.md) |
+| 19 — Modèle « service » | à faire (V4.101, avant la V4.2) | [`README.md`](19-modele-service/README.md) |
+| 20 — Choix du modèle | à faire (V4.101, avant la V4.2) | [`README.md`](20-choix-du-modele/README.md) |
+| 21 — Modèle « abonnement » | à faire (V4.101, avant la V4.2) | [`README.md`](21-modele-abonnement/README.md) |
+| 22 — Cinq langues | à faire (V4.101, avant la V4.2) | [`README.md`](22-cinq-langues/README.md) |
+| 23 — Production, emprunt, retards | à faire (V4.101, avant la V4.2) | [`README.md`](23-modele-production/README.md) |
+| 24 — Remarques des essais | à faire (V4.101, avant la V4.2) | [`README.md`](24-remarques-des-essais/README.md) |
 
 ## Règle d'or
 

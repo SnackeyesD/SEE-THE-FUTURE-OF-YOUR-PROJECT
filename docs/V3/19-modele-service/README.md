@@ -1,0 +1,68 @@
+# Phase 19 — Modèle « service »
+
+> **Objectif** : simuler une activité qui vend du temps ou des prestations, avec son investissement et son démarrage.
+
+**Références** : [`PLAN-V4.101.md`](../PLAN-V4.101.md) ; [ADR 0026](../../adr/0026-modeles-de-calcul.md).
+**Dépend de** : 18.
+**Débloque** : 20.
+**Profil** : senior Python ; 4–5 jours.
+
+---
+
+## 1. Contexte
+
+Une agence web, un salon, un plombier ou un pressing n'a pas de stock : ses
+ventes sont limitées par sa capacité. Le modélisateur s'arrête aujourd'hui sur
+ces projets ([phase 13](../13-roles-joues-par-l-agent/README.md)).
+
+## 2. Périmètre
+
+**Inclus** : modèle `service`, options communes « investissement » et « démarrage progressif ».
+
+**Exclu** : planning par employé ; plusieurs prestations à prix différents.
+
+## 3. Livrables
+
+- [ ] Modèle `service` dans le moteur.
+- [ ] Deux options communes, utilisables aussi par le dépôt.
+- [ ] Un projet d'exemple.
+
+## 4. Tâches détaillées
+
+### Lot A — Calcul
+
+- [ ] Capacité mensuelle = postes × prestations par poste et par jour × jours ouvrés.
+- [ ] Prestations vendues = minimum de la demande et de la capacité ; demande refusée suivie comme métrique.
+- [ ] Coûts : variable par prestation, salaires par poste, coûts fixes.
+
+### Lot B — Options communes
+
+- [ ] Investissement : sort de la trésorerie au premier mois, amorti en ligne droite dans le profit.
+- [ ] Démarrage : part de la demande au premier mois et nombre de mois pour atteindre 100 %.
+- [ ] Options vides : résultat identique au bit près.
+
+## 5. Critères d'acceptation
+
+- [ ] Le pressing resté bloqué en phase 13 aboutit à un run final expliqué.
+- [ ] Un investissement ne se compte jamais deux fois entre trésorerie et profit.
+
+## 6. Tests
+
+| Test | Attendu |
+|---|---|
+| Demande très supérieure à la capacité | Ventes égales à la capacité |
+| Cas sans aléa calculé à la main | Égalité |
+| Dépôt sans option | `golden` inchangés |
+| Amortissement plus long que l'horizon | Seule la part de l'horizon pèse sur le profit |
+
+## 7. Risques
+
+| Risque | Mitigation |
+|---|---|
+| Profit et trésorerie confondus | Deux définitions affichées, provenance de chaque chiffre |
+| Capacité théorique jamais atteinte | Taux d'occupation demandé et expliqué |
+
+## 8. Definition of Done
+
+- [ ] Tests de préfixe verts ; provenance des nouvelles métriques.
+- [ ] Guide à jour ; parcours réel avec un agent consigné.

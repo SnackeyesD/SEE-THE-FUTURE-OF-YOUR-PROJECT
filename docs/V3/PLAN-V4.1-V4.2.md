@@ -3,6 +3,8 @@
 > Suite de [`PLAN-IMPLEMENTATION-V4.md`](PLAN-IMPLEMENTATION-V4.md). Les
 > conventions, tests, budgets et règles de sécurité de la V4 s'appliquent sans
 > changement, sauf mention ici. Plan validé le 2026-12-24.
+>
+> La [V4.101](PLAN-V4.101.md) s'intercale entre la V4.1 et la V4.2.
 
 ## 0. Objet
 
