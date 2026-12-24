@@ -152,7 +152,7 @@ export function ProjectsScreen({
         <CardHeader
           eyebrow="Exemple"
           title="Partir d'un projet d'exemple"
-          description="Un dépôt de revente déjà sourcé, avec sa branche « Prix -10 % ». Idéal pour découvrir le parcours en moins de deux minutes."
+          description="Un scénario prêt à simuler, avec une variante à comparer. Idéal pour découvrir le parcours en moins de deux minutes."
         />
         {templates.length === 0 ? (
           <p className="ui-muted">Aucun modèle local disponible sur cet appareil.</p>

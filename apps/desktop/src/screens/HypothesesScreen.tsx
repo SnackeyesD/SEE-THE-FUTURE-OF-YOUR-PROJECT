@@ -21,7 +21,14 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDateTime } from "../lib/format";
 import { benchmarkLookup, ipcAvailable } from "../lib/ipc";
-import { DEFAULT_MODEL, isMoneyUnit, modelInputs, modelOf, unitLabel } from "../lib/models";
+import {
+  DEFAULT_MODEL,
+  inputLabel,
+  isMoneyUnit,
+  modelInputs,
+  modelOf,
+  unitLabel,
+} from "../lib/models";
 
 interface Props {
   project: Project;
@@ -377,12 +384,15 @@ export function HypothesesScreen({
 
   const assumptions = useMemo(() => {
     const result: Record<string, Hypothesis> = {};
+    const untouched = defaultRows(specs);
     for (const spec of specs) {
       const row = rows[spec.key];
       if (!row) continue;
       const value = parseNumber(row.value);
       if (!Number.isFinite(value)) continue;
       const saved = scenario?.scenario.assumptions?.[spec.key];
+      // Une option commune laissée telle quelle n'entre pas dans le scénario.
+      if (spec.option && !saved && sameRow(row, untouched[spec.key])) continue;
       const sameReference = applied.has(spec.key) === (saved?.provenance?.kind === "benchmark");
       if (saved && !incoming && sameReference && !isBrokenLognormal(saved)
         && sameRow(row, savedRows[spec.key])) {
@@ -436,6 +446,9 @@ export function HypothesesScreen({
       if (row.kind === "lognormal" && (!(value > 0) || parseNumber(row.spread) > 2)) {
         return `${spec.label}: une log-normale exige une valeur positive et un sigma relatif (0,1 pour environ 10 %).`;
       }
+    }
+    if (assumptions.ramp_months && !assumptions.ramp_start_share) {
+      return `${inputLabel(modelName, "ramp_start_share")}: indiquez une part inférieure à 1 pour utiliser le démarrage progressif.`;
     }
     if (!name.trim()) return "Le nom du scénario est requis.";
     return "";

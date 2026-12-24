@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.25.0
+# Protocol version: 1.26.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.25.0"
+PROTOCOL_VERSION = "1.26.0"
 
 RequestId = int | str
 
@@ -261,7 +261,7 @@ class Scenario(BaseModel):
 
     schemaVersion: Literal["1.0.0", "1.1.0"] | None = None
     name: str
-    model: Literal["retail_depot"] | None = None
+    model: Literal["retail_depot", "service"] | None = None
     currency: str | None = None
     horizonMonths: int | None = None
     assumptions: dict[str, Hypothesis] | None = None
@@ -322,6 +322,9 @@ class Metrics(BaseModel):
     breakEvenProbability: float | None = None
     medianBreakEvenMonth: int | None = None
     minCashCdf: list[CashCdfPoint] | None = None
+    meanUnmetDemand: float | None = None
+    meanOccupancy: float | None = None
+    meanCapacityMonthly: float | None = None
 
 
 class HistogramBin(BaseModel):
@@ -1720,7 +1723,7 @@ class GatewayToolProposeHypothesesInput(BaseModel):
 
     projectId: str
     scenarioId: str | None = None
-    model: Literal["retail_depot"] | None = None
+    model: Literal["retail_depot", "service"] | None = None
     changes: dict[str, dict[str, Any]]
 
 
@@ -2910,7 +2913,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       },
       "model": {
         "enum": [
-          "retail_depot"
+          "retail_depot",
+          "service"
         ],
         "description": "Modèle de calcul (list_models), requis pour un projet sans scénario."
       },

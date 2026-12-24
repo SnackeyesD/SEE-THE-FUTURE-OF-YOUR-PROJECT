@@ -3,6 +3,7 @@ import { Badge, Button, EmptyState, InlineAlert } from "@see/ui";
 import { useMemo } from "react";
 
 import { formatCurrency, formatDateTime, formatNumber, formatPercent } from "../../lib/format";
+import { modelOf } from "../../lib/models";
 import { compareMetrics } from "../../lib/scenarioDiff";
 
 export interface ComparisonViewProps {
@@ -147,6 +148,16 @@ export function ComparisonView({
           Les runs ont été calculés par des versions du moteur différentes (
           {comparison.runs[0].engineVersion} vs {comparison.runs[1].engineVersion}).
           Recalculez avec la version courante pour comparer.
+        </InlineAlert>
+      ) : null}
+
+      {comparison && comparison.runs[0].result.model !== comparison.runs[1].result.model ? (
+        <InlineAlert tone="warn" title="Modèles de calcul différents">
+          Les deux runs ne reposent pas sur le même calcul (
+          {comparison.runs
+            .map((run) => modelOf(run.result.model)?.title ?? run.result.model)
+            .join(" vs ")}
+          ). L'écart ne mesure pas seulement une différence d'hypothèses.
         </InlineAlert>
       ) : null}
 

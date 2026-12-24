@@ -18,7 +18,7 @@ import {
   formatNumber,
   formatPercent,
 } from "../lib/format";
-import { inputLabel } from "../lib/models";
+import { inputLabel, modelOf } from "../lib/models";
 import { verifyNarration } from "../lib/narration";
 
 interface Props {
@@ -69,6 +69,10 @@ export function ResultsScreen({
   }
 
   const metrics = result.metrics;
+  const soldLabel = modelOf(result.model)?.soldLabel ?? "unités";
+  const capacity = metrics.meanCapacityMonthly;
+  const beyondCapacity =
+    typeof capacity === "number" && (result.breakEven.breakEvenUnitsMonthly ?? 0) > capacity;
   return (
     <div className="screen">
       <div className="screen__heading">
@@ -126,15 +130,50 @@ export function ResultsScreen({
           value={
             result.breakEven.breakEvenUnitsMonthly === null
               ? "Non atteint"
-              : `${formatNumber(result.breakEven.breakEvenUnitsMonthly, 1)} unités/mois`
+              : `${formatNumber(result.breakEven.breakEvenUnitsMonthly, 1)} ${soldLabel}/mois`
           }
           hint={
             result.breakEven.breakEvenRevenueMonthly === null
               ? "Marge unitaire insuffisante"
-              : formatCurrency(result.breakEven.breakEvenRevenueMonthly, result.currency)
+              : beyondCapacity
+                ? `Au-dessus de la capacité (${formatNumber(capacity ?? 0, 1)})`
+                : formatCurrency(result.breakEven.breakEvenRevenueMonthly, result.currency)
           }
         />
+        {modelOf(result.model)?.metrics.includes("occupancy") ? (
+          <>
+            <Stat
+              label="Taux d'occupation moyen"
+              value={
+                typeof metrics.meanOccupancy === "number"
+                  ? formatPercent(metrics.meanOccupancy)
+                  : "Non disponible"
+              }
+              hint={
+                typeof capacity === "number"
+                  ? `Capacité vendable : ${formatNumber(capacity, 1)} ${soldLabel}/mois`
+                  : undefined
+              }
+            />
+            <Stat
+              label="Demande refusée"
+              value={
+                typeof metrics.meanUnmetDemand === "number"
+                  ? `${formatNumber(metrics.meanUnmetDemand, 1)} ${soldLabel}`
+                  : "Non disponible"
+              }
+              hint="Faute de capacité, sur tout l'horizon"
+            />
+          </>
+        ) : null}
       </div>
+
+      {result.sensitivity.some((entry) => entry.hypothesis === "investment") ? (
+        <p className="ui-muted">
+          Investissement : payé en trésorerie le premier mois, réparti dans le profit sur sa durée
+          d'amortissement. Le profit et la trésorerie ne se lisent donc pas de la même façon.
+        </p>
+      ) : null}
 
       <div className="chart-grid">
         <Card className="chart-card">
