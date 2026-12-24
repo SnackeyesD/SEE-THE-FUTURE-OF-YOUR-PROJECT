@@ -44,7 +44,7 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 | 11 — Créer et décrire | **terminée** (2026-12-24), parcours réel validé avec Claude Code | [`README.md`](11-creation-et-brief/README.md) |
 | 12 — Premières hypothèses | **terminée** (2026-12-24), parcours réel validé avec Claude Code | [`README.md`](12-premieres-hypotheses/README.md) |
 | 13 — Rôles joués par l'agent | **terminée** (2026-12-24), parcours réels avec Claude Code et OpenCode | [`README.md`](13-roles-joues-par-l-agent/README.md) |
-| 14 — Accord de parcours | à faire (V4.1), revue de sécurité | [`README.md`](14-accord-de-parcours/README.md) |
+| 14 — Accord de parcours | **terminée** (2026-12-24), parcours réel avec Claude Code ; relecture humaine de la sécurité à faire | [`README.md`](14-accord-de-parcours/README.md) |
 | 15 — Acteurs simulés | à faire (V4.2) | [`README.md`](15-acteurs-simules/README.md) |
 | 16 — Export Excel | à faire (V4.2) | [`README.md`](16-export-excel/README.md) |
 | 17 — Export PowerPoint | à faire (V4.2) | [`README.md`](17-export-powerpoint/README.md) |

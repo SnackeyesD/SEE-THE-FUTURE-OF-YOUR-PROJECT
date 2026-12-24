@@ -57,7 +57,11 @@ Un agent connecté peut **lire** : la liste et le contenu de vos projets (brief,
 hypothèses, événements, branches), les résultats des runs finaux, la
 provenance des chiffres, les référentiels et les modèles. Selon les
 permissions que vous réglez, il peut lancer des simulations et **proposer**
-des modifications ; aucune écriture n'a lieu sans votre validation dans
+des modifications ; aucune modification n'a lieu sans votre accord dans
+l'application. Vous pouvez donner cet accord pour chaque proposition, pour tous
+les appels d'un outil, ou pour un **parcours** : un seul projet, une heure et vingt
+propositions au plus, avec arrêt à tout moment. L'accord de parcours reste en
+mémoire et disparaît à la déconnexion de l'agent ou à la fermeture de
 l'application. Il ne reçoit jamais vos clés d'API, vos chemins locaux, la base
 de données ni un projet entier en un seul envoi.
 

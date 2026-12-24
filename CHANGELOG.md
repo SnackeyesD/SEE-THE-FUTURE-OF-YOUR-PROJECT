@@ -8,6 +8,11 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Agents externes, phase 14** : la fenêtre de validation propose « Autoriser ce
+  parcours pendant 1 h ». L'accord vaut pour une connexion et un projet, 1 heure et
+  20 propositions au plus, avec un bandeau et un bouton « Arrêter » ; création de
+  projet, export et brief déjà validé restent validés un par un (ADR 0024).
+  Protocole `1.24.0`.
 - **Agents externes, phase 13** : un agent peut jouer l'interviewer, le modélisateur et le
   narrateur avec les consignes de l'application, sans clé API (prompts MCP,
   `get_role_guide`, `see role`). Protocole `1.23.0`.

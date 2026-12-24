@@ -22,28 +22,28 @@ les supprime, mais sans limite de projet ni de durée.
 
 ## 3. Livrables
 
-- [ ] Accord en mémoire, vérifié à chaque écriture.
-- [ ] Option « Autoriser ce parcours pendant 1 h » dans la fenêtre de validation.
-- [ ] Bandeau avec temps restant et bouton « Arrêter ».
+- [x] Accord en mémoire, vérifié à chaque écriture.
+- [x] Option « Autoriser ce parcours pendant 1 h » dans la fenêtre de validation.
+- [x] Bandeau avec temps restant et bouton « Arrêter ».
 
 ## 4. Tâches détaillées
 
 ### Lot A — Règle
 
-- [ ] Portée : une connexion, un projet, les outils `propose_*`.
-- [ ] Fin : 1 heure, 20 écritures, arrêt, déconnexion ou fermeture de l'application.
-- [ ] Un outil `deny` reste refusé.
+- [x] Portée : une connexion, un projet, les outils `propose_*`.
+- [x] Fin : 1 heure, 20 écritures, arrêt, déconnexion ou fermeture de l'application.
+- [x] Un outil `deny` reste refusé.
 
 ### Lot B — Interface
 
-- [ ] Portée écrite en clair avant l'accord.
-- [ ] Chaque écriture faite sous accord apparaît dans le journal avec cette mention.
+- [x] Portée écrite en clair avant l'accord.
+- [x] Chaque écriture faite sous accord apparaît dans le journal avec cette mention.
 
 ## 5. Critères d'acceptation
 
-- [ ] Le parcours idée → résultats demande au plus deux validations.
-- [ ] « Arrêter » s'applique à l'appel suivant.
-- [ ] Aucun accord ne survit au redémarrage.
+- [x] Le parcours idée → résultats demande au plus deux validations.
+- [x] « Arrêter » s'applique à l'appel suivant.
+- [x] Aucun accord ne survit au redémarrage.
 
 ## 6. Tests
 
@@ -63,5 +63,33 @@ les supprime, mais sans limite de projet ni de durée.
 
 ## 8. Definition of Done
 
-- [ ] Tests de sécurité étendus ; revue faite.
-- [ ] ADR 0024 accepté ; `CLAUDE.md`, guide et politique à jour.
+- [x] Tests de sécurité étendus ; revue faite.
+- [x] ADR 0024 accepté ; `CLAUDE.md`, guide et politique à jour.
+
+## 9. État
+
+**Terminée** le 2026-12-24 (protocole `1.24.0`, `sidecar/gateway_journey.py`,
+`JourneyBanner.tsx`).
+
+Précisions décidées pendant la revue :
+
+- **Brief déjà validé** : une proposition qui le remettrait en brouillon est
+  toujours soumise à validation, même sous accord.
+- **Commande `see`** : l'option n'est pas proposée, car chaque commande ouvre
+  sa propre connexion.
+- **Deux horloges** : l'accord s'arrête à la première échue, pour couvrir la mise
+  en veille et un changement d'heure du système.
+- **20 écritures** : comptées après la proposition qui donne l'accord. Une
+  proposition admise puis rejetée par une vérification finale compte aussi.
+- **Fermeture ou révocation de la passerelle** : tous les accords sont effacés,
+  car les identifiants de connexion repartent de `c1`.
+
+Essais réels sous Linux :
+
+- Claude Code, de l'idée au run final : deux validations (projet, puis brief
+  avec accord) ; hypothèses et simulation sans autre fenêtre.
+- Client MCP scripté : écriture sous accord, « Arrêter », puis validation
+  redemandée à l'appel suivant.
+
+**Reste à faire** : relecture humaine de la sécurité avant la release ; essais
+sous Windows et macOS.
