@@ -451,17 +451,25 @@ class ScenarioRepository:
         """Branche ouverte par défaut : la plus récente non proposée par un agent.
 
         Une branche ``agent/…`` (ADR 0023) ne devient jamais la branche par
-        défaut ; elle ne l'est que si le projet n'en a pas d'autre.
+        défaut ; elle ne l'est que si le projet n'en a pas d'autre. Dans ce cas la
+        première reste la branche par défaut : les propositions suivantes ne la
+        remplacent pas.
         """
 
         row = self.conn.execute(
             """
-            SELECT * FROM scenarios WHERE project_id = ? AND archived_at IS NULL
-            ORDER BY CASE WHEN substr(branch_label, 1, ?) = ? THEN 1 ELSE 0 END,
-                     created_at DESC, rowid DESC
+            SELECT * FROM (
+                SELECT *, rowid AS position,
+                       CASE WHEN substr(branch_label, 1, ?) = ? THEN 1 ELSE 0 END AS from_agent
+                FROM scenarios WHERE project_id = ? AND archived_at IS NULL
+            )
+            ORDER BY from_agent,
+                     CASE from_agent WHEN 1 THEN created_at END,
+                     CASE from_agent WHEN 1 THEN position END,
+                     created_at DESC, position DESC
             LIMIT 1
             """,
-            (project_id, len(AGENT_BRANCH_PREFIX), AGENT_BRANCH_PREFIX),
+            (len(AGENT_BRANCH_PREFIX), AGENT_BRANCH_PREFIX, project_id),
         ).fetchone()
         return ScenarioRecord.from_row(row) if row is not None else None
 
