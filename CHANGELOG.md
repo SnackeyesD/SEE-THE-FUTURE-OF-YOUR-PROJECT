@@ -8,6 +8,13 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Cinq langues, phase 22 (premier lot)** : anglais, espagnol, français, allemand et
+  portugais du Brésil, hors ligne, au choix dans les Réglages. Écrans, dossier Markdown et
+  PDF, provenance, explication et réponses de l'IA suivent la langue ; nombres et dates
+  aussi, sans changer une valeur. Les traductions restent en « bêta » jusqu'à leur
+  relecture. Protocole `1.29.0`.
+- Le dossier affiche les libellés des hypothèses et des événements au lieu de leurs clés.
+- Corrigé : la sensibilité du cockpit affiche des pourcentages, plus des montants.
 - **Modèle « abonnement », phase 21** : activité dont les clients paient chaque mois
   (logiciel en ligne, salle de sport, newsletter), avec départs, coût d'acquisition et
   nombre maximal de clients facultatif. Clients actifs et revenu mensuel récurrent en
