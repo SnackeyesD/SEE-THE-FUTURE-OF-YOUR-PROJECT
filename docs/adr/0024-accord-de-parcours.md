@@ -37,3 +37,8 @@ projets, sans limite de durée, et selon un nom que l'agent déclare lui-même.
 - **Étendre « Toujours autoriser »** : ni projet, ni durée, ni quota.
 - **Outil MCP pour demander l'accord** : un texte piégé pourrait pousser l'agent
   à le demander en boucle.
+
+## Complément (ADR 0027)
+
+Le choix d'un modèle de calcul, premier ou nouveau, n'est jamais couvert par un accord
+de parcours et ne consomme aucune de ses écritures.

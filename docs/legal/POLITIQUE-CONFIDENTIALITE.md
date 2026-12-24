@@ -28,7 +28,7 @@ alors déterministe et produite hors ligne.
 
 Si vous configurez un fournisseur (par exemple un serveur Ollama local ou une
 API distante), les données suivantes peuvent lui être envoyées pour produire
-une explication :
+une explication ou proposer un modèle de calcul :
 
 - le brief du projet et les hypothèses nécessaires ;
 - le payload de provenance minimal (chiffres, unités, graine, version moteur) ;

@@ -8,6 +8,12 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Choix du modèle, phase 20** : l'IA propose le modèle de calcul adapté et dit
+  pourquoi ; trois questions suffisent sans IA. L'utilisateur peut choisir un autre
+  modèle dans la fenêtre de validation ou l'écran Hypothèses ; en changer crée une
+  branche et garde le scénario d'origine (ADR 0027). Protocole `1.27.0`.
+- Corrigé : une hypothèse certaine n'apparaît plus comme levier de la sensibilité ;
+  contribution affichée en pourcentage ; mois numérotés jusqu'à la fin de l'horizon.
 - **Modèle « service », phase 19** : activité qui vend des prestations, limitée par sa
   capacité, avec taux d'occupation et demande refusée. Deux options pour tous les
   modèles : investissement de départ et démarrage progressif. Nouvel exemple « Salon de
