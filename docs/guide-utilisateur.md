@@ -113,7 +113,8 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
    cours n'est jamais remplacée.
    Il peut ensuite proposer les premières hypothèses. La fenêtre les montre toutes et
    signale celles qui sont une **estimation de l'agent**, sans source : vérifiez-les
-   avant de vous fier aux résultats.
+   avant de vous fier aux résultats. Dans Claude Code, les commandes
+   `/mcp__see-the-future__interviewer`, `…__modeler` et `…__narrator` lancent chaque étape.
 
 Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
 autorisations permanentes, affiche le journal des 100 derniers appels (sans
