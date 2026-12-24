@@ -35,6 +35,7 @@ const ipc = vi.hoisted(() => ({
   restartSidecar: vi.fn(),
   onSidecarStatus: vi.fn(),
   onGatewayApproval: vi.fn(),
+  onGatewayProjectChanged: vi.fn(),
   onGatewayConnections: vi.fn(),
   getGatewayStatus: vi.fn(),
   listPendingApprovals: vi.fn(),
@@ -82,6 +83,7 @@ beforeEach(() => {
   ipc.onSimulationProgress.mockResolvedValue(() => undefined);
   ipc.onSidecarStatus.mockResolvedValue(() => undefined);
   ipc.onGatewayApproval.mockResolvedValue(() => undefined);
+  ipc.onGatewayProjectChanged.mockResolvedValue(() => undefined);
   ipc.onGatewayConnections.mockResolvedValue(() => undefined);
   ipc.getGatewayStatus.mockRejectedValue(new Error("indisponible"));
   ipc.listPendingApprovals.mockResolvedValue({ requests: [] });
@@ -101,6 +103,32 @@ beforeEach(() => {
 });
 
 describe("App — parcours critique", () => {
+  it("affiche le run final lancé par un agent externe sans recharger le projet", async () => {
+    const user = userEvent.setup();
+    let emit: (change: { projectId: string; change: string; client: string }) => void = () =>
+      undefined;
+    ipc.onGatewayProjectChanged.mockImplementation(async (handler) => {
+      emit = handler;
+      return () => undefined;
+    });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Monte Carlo local" });
+    await waitFor(() => expect(ipc.onGatewayProjectChanged).toHaveBeenCalled());
+    const calls = ipc.getProjectData.mock.calls.length;
+    ipc.getProjectData.mockResolvedValue(dataWithRun);
+
+    act(() => emit({ projectId: "autre-projet", change: "run", client: "claude-code" }));
+    expect(ipc.getProjectData).toHaveBeenCalledTimes(calls);
+
+    act(() => emit({ projectId: project.id, change: "run", client: "claude-code" }));
+    await waitFor(() => expect(ipc.getProjectData).toHaveBeenCalledTimes(calls + 1));
+    await user.click(await screen.findByRole("button", { name: "Voir les graphiques" }));
+    expect(
+      await screen.findByRole("heading", { name: "Scénario de base", level: 1 }),
+    ).toBeInTheDocument();
+    expect(ipc.simulateProject).not.toHaveBeenCalled();
+  });
+
   it("signale l'arrêt du moteur local puis son redémarrage", async () => {
     let emit: (status: { running: boolean; error: string | null }) => void = () => undefined;
     ipc.onSidecarStatus.mockImplementation(async (handler) => {

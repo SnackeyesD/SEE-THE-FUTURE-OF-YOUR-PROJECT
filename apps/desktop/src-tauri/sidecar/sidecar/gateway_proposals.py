@@ -236,6 +236,7 @@ def _propose_branch(context: CallContext, tool: str, project_id: str,
         created = with_store(apply)
     except StorageError as error:
         raise ToolError(str(error)) from error
+    context.project_changed(project_id, "scenario", scenario_id=created["id"])
     return {
         "status": "accepté",
         "branch": {"id": created["id"], "label": created.get("branchLabel")},
@@ -354,6 +355,8 @@ def create_project_from_template(arguments: dict[str, Any],
             store, {"templateId": template.id, "name": name}))
     except StorageError as error:
         raise ToolError(str(error)) from error
+    context.project_changed(created["project"]["id"], "project",
+                            scenario_id=created["scenario"]["id"])
     return {
         "status": "accepté",
         "projectId": created["project"]["id"],

@@ -11,7 +11,13 @@ from engine import Scenario
 from see_storage import ProjectStore
 from test_gateway_tools import SCENARIO, _final_run
 
-from sidecar import agent_service, gateway_compute, gateway_tools, storage_service
+from sidecar import (
+    agent_service,
+    gateway_compute,
+    gateway_tools,
+    project_service,
+    storage_service,
+)
 from sidecar.mcp_server import RATE_LIMIT_CALLS, McpServer
 
 TOOLS = gateway_tools.READ_TOOLS + gateway_compute.COMPUTE_TOOLS
@@ -72,6 +78,48 @@ def test_final_is_persisted_with_the_branch_seed(store: ProjectStore) -> None:
     assert [run.id for run in runs] == [data["run"]["runId"]]
     assert runs[0].quality == "final"
     assert "graine 42" in result["content"][0]["text"]
+
+
+def test_a_final_run_notifies_the_app_after_the_write(store: ProjectStore) -> None:
+    project_id, scenario_id = _project(store)
+    server = McpServer(tools=TOOLS)
+    seen: list[tuple[str, dict[str, Any], int]] = []
+
+    def notify(method: str, params: dict[str, Any]) -> None:
+        seen.append((method, params, len(store.runs.list(project_id))))
+        raise RuntimeError("interface fermée")
+
+    def run(**arguments: Any) -> dict[str, Any]:
+        reply = server.handle(
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "run_simulation", "arguments": {"projectId": project_id, **arguments}}},
+            client="claude-code", connection_id="c1", notify_app=notify)
+        return reply["result"]
+
+    run(quality="draft")
+    assert seen == [], "un draft n'écrit rien"
+    result = run()
+    assert result.get("isError") is not True
+    assert seen == [("gateway.project.changed", {
+        "projectId": project_id, "change": "run", "client": "claude-code",
+        "scenarioId": scenario_id, "runId": result["structuredContent"]["run"]["runId"],
+    }, 1)]
+
+
+def test_a_run_on_an_agent_branch_is_not_shown_as_the_default_branch(
+        store: ProjectStore) -> None:
+    project_id, scenario_id = _project(store)
+    server = McpServer(tools=TOOLS)
+    branch = project_service.branch_scenario(
+        store, {"projectId": project_id, "scenarioId": scenario_id, "label": "agent/test/1"}
+    )["scenario"]
+    _call(server, "run_simulation", {"projectId": project_id, "scenarioId": branch["id"]})
+    assert project_service.data(store, {"projectId": project_id})["run"] is None
+    own = _call(server, "run_simulation", {"projectId": project_id}, request_id=2)
+    _call(server, "run_simulation", {"projectId": project_id, "scenarioId": branch["id"]},
+          request_id=3)
+    shown = project_service.data(store, {"projectId": project_id})["run"]
+    assert shown["id"] == own["structuredContent"]["run"]["runId"]
 
 
 def test_a_second_external_computation_is_refused(store: ProjectStore) -> None:

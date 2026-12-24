@@ -79,6 +79,7 @@ import {
   listProjects,
   listRoles,
   listTemplates,
+  onGatewayProjectChanged,
   onSidecarStatus,
   onSimulationProgress,
   pingSidecar,
@@ -192,6 +193,9 @@ export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const activeProjectId = useRef<string | null>(null);
+  activeProjectId.current = activeProject?.id ?? null;
+  const [externalRevision, setExternalRevision] = useState(0);
   const [data, setData] = useState<ProjectDataResult | null>(null);
   /** Branche ouverte depuis l'écran Branches ; null = scénario courant du projet. */
   const [openedScenario, setOpenedScenario] = useState<
@@ -300,16 +304,37 @@ export function App() {
     return result.templates;
   }, []);
 
-  const handleProposalApplied = useCallback(
-    (projectId: string | null) => {
+  const handleProposalApplied = useCallback(() => {
+    pushLog("success", "Proposition d'un agent acceptée.");
+  }, [pushLog]);
+
+  // Un agent externe a écrit : seuls les résultats sont relus, jamais la saisie en cours.
+  useEffect(() => {
+    if (!ipcAvailable) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void onGatewayProjectChanged((change) => {
       void loadProjects().catch(() => undefined);
-      if (projectId && projectId === activeProject?.id) {
-        void refreshWorkspace(projectId).catch(() => undefined);
+      if (change.change === "run") {
+        pushLog("info", `${change.client} a enregistré un run final.`);
       }
-      pushLog("success", "Proposition d'un agent acceptée.");
-    },
-    [activeProject?.id, loadProjects, pushLog, refreshWorkspace],
-  );
+      if (change.projectId !== activeProjectId.current) return;
+      setExternalRevision((value) => value + 1);
+      void getProjectData({ projectId: change.projectId })
+        .then((next) => {
+          if (disposed || change.projectId !== activeProjectId.current) return;
+          setData((current) => (current?.scenario ? { ...current, run: next.run } : next));
+        })
+        .catch(() => undefined);
+    }).then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [loadProjects, pushLog]);
 
   const bootstrap = useCallback(async () => {
     if (!ipcAvailable) {
@@ -1041,6 +1066,7 @@ export function App() {
           activeScenarioId={openedScenario?.id ?? data?.scenario?.id ?? null}
           currency={activeProject.currency}
           onOpenBranch={openBranchFromList}
+          revision={externalRevision}
           onChanged={() => {
             void refreshWorkspace(activeProject.id).catch((reason) =>
               setError(humanize(reason)),

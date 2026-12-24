@@ -762,6 +762,19 @@ class RunRepository:
         ).fetchall()
         return [SimulationRun.from_row(row) for row in rows]
 
+    def latest(self, project_id: str, scenario_id: str | None) -> SimulationRun | None:
+        """Dernier run d'une branche ; un run ancien sans branche reste éligible."""
+
+        row = self.conn.execute(
+            """
+            SELECT * FROM simulation_runs
+            WHERE project_id = ? AND (? IS NULL OR scenario_id = ? OR scenario_id IS NULL)
+            ORDER BY created_at DESC, id DESC LIMIT 1
+            """,
+            (project_id, scenario_id, scenario_id),
+        ).fetchone()
+        return SimulationRun.from_row(row) if row is not None else None
+
     def count(self, project_id: str) -> int:
         return int(
             self.conn.execute(

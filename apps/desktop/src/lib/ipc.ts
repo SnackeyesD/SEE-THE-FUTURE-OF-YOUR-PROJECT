@@ -3,6 +3,7 @@ import type {
   AgentCancelResult,
   AgentDelta,
   GatewayApprovalClosedParams,
+  GatewayProjectChangedParams,
   GatewayJournalClearResult,
   GatewayJournalListParams,
   GatewayJournalListResult,
@@ -272,6 +273,16 @@ export function onGatewayApproval(
 ): Promise<UnlistenFn> {
   if (!ipcAvailable) return Promise.resolve(() => undefined);
   return listen<GatewayApprovalEvent>("gateway:approval", (event) => handler(event.payload));
+}
+
+/** Un agent externe a écrit dans un projet : run final, branche ou nouveau projet. */
+export function onGatewayProjectChanged(
+  handler: (change: GatewayProjectChangedParams) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<GatewayProjectChangedParams>("gateway:project", (event) =>
+    handler(event.payload),
+  );
 }
 
 export function respondToApproval(

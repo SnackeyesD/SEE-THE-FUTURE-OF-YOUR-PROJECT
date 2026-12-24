@@ -13,6 +13,7 @@ import re
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from threading import Lock
 from typing import Any, Literal
@@ -107,6 +108,20 @@ class CallContext:
         if message:
             params["message"] = message
         self.outbound({"jsonrpc": "2.0", "method": "notifications/progress", "params": params})
+
+    def project_changed(self, project_id: str, change: str, *,
+                        scenario_id: str | None = None, run_id: str | None = None) -> None:
+        """Prévient l'interface après une écriture ; un échec d'envoi ne l'annule pas."""
+
+        if self.notify_app is None:
+            return
+        params = {"projectId": project_id, "change": change, "client": self.client or "agent"}
+        if scenario_id is not None:
+            params["scenarioId"] = scenario_id
+        if run_id is not None:
+            params["runId"] = run_id
+        with suppress(Exception):
+            self.notify_app("gateway.project.changed", params)
 
 
 ToolHandler = Callable[[dict[str, Any], CallContext], dict[str, Any]]

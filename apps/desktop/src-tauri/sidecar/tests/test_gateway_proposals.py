@@ -177,7 +177,8 @@ def test_always_allow_is_remembered_and_revocable(store: ProjectStore) -> None:
                    {"projectId": project_id, "changes": {"unit_cost": {"value": 9}}}, silent,
                    request_id=2)
     assert second["isError"] is False
-    assert silent.events == []
+    assert silent.requests() == []
+    assert [method for method, _ in silent.events] == ["gateway.project.changed"]
 
     assert gateway_service.permission_revoke("Claude Code", "propose_hypotheses") == {
         "revoked": True}

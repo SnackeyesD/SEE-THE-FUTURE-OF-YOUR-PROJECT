@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -153,7 +153,8 @@
         "agent.delta",
         "gateway.event",
         "gateway.approval.request",
-        "gateway.approval.closed"
+        "gateway.approval.closed",
+        "gateway.project.changed"
       ]
     },
     "PingParams": {
@@ -2553,6 +2554,19 @@
       "properties": {
         "approvalId": { "type": "string" },
         "reason": { "enum": ["accepted", "refused", "timeout", "cancelled", "failed"] }
+      }
+    },
+    "GatewayProjectChangedParams": {
+      "description": "Un agent externe a écrit dans un projet : l'interface recharge ce qu'elle affiche. Émise après l'écriture, sans aucun chiffre.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "change", "client"],
+      "properties": {
+        "projectId": { "type": "string" },
+        "change": { "enum": ["run", "scenario", "project"] },
+        "client": { "type": "string" },
+        "scenarioId": { "type": "string" },
+        "runId": { "type": "string" }
       }
     },
     "GatewayApprovalRespondParams": {
