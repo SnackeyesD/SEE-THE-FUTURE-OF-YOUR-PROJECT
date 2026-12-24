@@ -246,4 +246,30 @@ describe("ApprovalCenter", () => {
     expect(screen.getByText(/1 hypothèse sur 2 est une estimation/)).toBeInTheDocument();
     expect(screen.getByText(/Valeurs par défaut du moteur : .*Taux de perte/)).toBeInTheDocument();
   });
+
+  it("donne un accord de parcours seulement s'il est proposé et choisi", async () => {
+    render(<ApprovalCenter />);
+    await showRequest(scenarioRequest({ journeyAvailable: true }));
+    const journey = screen.getByLabelText("Autoriser ce parcours pendant 1 h");
+    const always = screen.getByLabelText(/Toujours autoriser cet outil/);
+    await userEvent.click(always);
+    await userEvent.click(journey);
+    expect(always).not.toBeChecked();
+    expect(screen.getByText(/20 autres propositions sur ce projet/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Accepter" }));
+    await waitFor(() =>
+      expect(ipc.respondToApproval).toHaveBeenCalledWith({
+        approvalId: "a1",
+        decision: "accept",
+        remember: false,
+        journey: true,
+      }),
+    );
+  });
+
+  it("ne propose pas de parcours pour une création de projet", async () => {
+    render(<ApprovalCenter />);
+    await showRequest(scenarioRequest({ kind: "project", before: undefined, after: undefined }));
+    expect(screen.queryByLabelText(/Autoriser ce parcours/)).not.toBeInTheDocument();
+  });
 });

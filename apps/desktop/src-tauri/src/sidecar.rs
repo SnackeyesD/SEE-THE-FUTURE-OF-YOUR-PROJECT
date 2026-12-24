@@ -36,6 +36,7 @@ const SIMULATION_EVENT: &str = "simulation:event";
 const AGENT_EVENT: &str = "agent:event";
 const APPROVAL_EVENT: &str = "gateway:approval";
 const PROJECT_CHANGED_EVENT: &str = "gateway:project";
+const JOURNEY_EVENT: &str = "gateway:journey";
 const LEGACY_PROGRESS_EVENT: &str = "simulation:progress";
 
 #[derive(Debug, Clone, Serialize)]
@@ -195,6 +196,13 @@ impl Dispatcher {
         if method == "gateway.project.changed" {
             let _ = app.emit(
                 PROJECT_CHANGED_EVENT,
+                message.get("params").cloned().unwrap_or(Value::Null),
+            );
+            return;
+        }
+        if method == "gateway.journey.changed" {
+            let _ = app.emit(
+                JOURNEY_EVENT,
                 message.get("params").cloned().unwrap_or(Value::Null),
             );
             return;
@@ -785,7 +793,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.23.0"));
+        assert_eq!(result["protocolVersion"], json!("1.24.0"));
         manager.shutdown();
     }
 

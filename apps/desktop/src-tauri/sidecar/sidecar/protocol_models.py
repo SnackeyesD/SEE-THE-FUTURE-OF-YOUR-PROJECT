@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.23.0
+# Protocol version: 1.24.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.23.0"
+PROTOCOL_VERSION = "1.24.0"
 
 RequestId = int | str
 
@@ -123,6 +123,8 @@ MethodName = Literal[
     "gateway.disconnect",
     "gateway.approval.respond",
     "gateway.approval.pending",
+    "gateway.journey.list",
+    "gateway.journey.stop",
     "gateway.permission.list",
     "gateway.permission.revoke",
     "gateway.permission.set",
@@ -148,6 +150,7 @@ NotificationName = Literal[
     "gateway.event",
     "gateway.approval.request",
     "gateway.approval.closed",
+    "gateway.journey.changed",
     "gateway.project.changed",
 ]
 
@@ -1781,6 +1784,7 @@ class GatewayApprovalRequestParams(BaseModel):
     kind: Literal["scenario", "project", "brief", "export"]
     title: str
     expiresInMs: int
+    journeyAvailable: bool | None = None
     projectId: str | None = None
     projectName: str | None = None
     sourceBranch: str | None = None
@@ -1822,6 +1826,36 @@ class GatewayApprovalRespondParams(BaseModel):
     approvalId: str
     decision: Literal["accept", "refuse", "failed"]
     remember: bool | None = None
+    journey: bool | None = None
+
+
+class GatewayJourney(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    journeyId: str
+    client: str
+    projectId: str
+    projectName: str
+    remainingMs: int
+    writesLeft: int
+
+
+class GatewayJourneyListResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    journeys: list[GatewayJourney]
+
+
+class GatewayJourneyStopParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    journeyId: str | None = None
+
+
+class GatewayJourneyStopResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stopped: int
 
 
 class GatewayApprovalRespondResult(BaseModel):

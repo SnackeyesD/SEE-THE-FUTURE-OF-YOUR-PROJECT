@@ -30,6 +30,9 @@ export function gatewayToolLabel(tool: string): string {
   return GATEWAY_TOOL_LABELS[tool] ?? tool;
 }
 
+/** Portée de l'accord : cette fois, ce parcours (ADR 0024) ou toujours cet outil. */
+type ApprovalScope = "once" | "journey" | "always";
+
 interface Pending {
   request: GatewayApprovalRequestParams;
   deadline: number;
@@ -52,7 +55,7 @@ function secondsLeft(deadline: number, now: number): number {
  */
 export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
   const [pending, setPending] = useState<Pending[]>([]);
-  const [remember, setRemember] = useState<Record<string, boolean>>({});
+  const [scopes, setScopes] = useState<Record<string, ApprovalScope>>({});
   const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [clock, setClock] = useState(now());
@@ -129,7 +132,10 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
       const result = await respondToApproval({
         approvalId: request.approvalId,
         decision,
-        remember: decision === "accept" && remember[request.approvalId] === true,
+        remember: decision === "accept" && scopes[request.approvalId] === "always",
+        ...(decision === "accept" && scopes[request.approvalId] === "journey"
+          ? { journey: true }
+          : {}),
       });
       if (!result.recorded) setError("Cette proposition a expiré : l'agent devra la renvoyer.");
       else if (decision === "accept" && request.kind !== "export") {
@@ -158,9 +164,9 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
           request={request}
           seconds={secondsLeft(deadline, clock)}
           busy={working === request.approvalId}
-          remember={remember[request.approvalId] === true}
-          onRemember={(value) =>
-            setRemember((current) => ({ ...current, [request.approvalId]: value }))
+          scope={scopes[request.approvalId] ?? "once"}
+          onScope={(value) =>
+            setScopes((current) => ({ ...current, [request.approvalId]: value }))
           }
           onAccept={() => void decide(request, true)}
           onRefuse={() => void decide(request, false)}
@@ -174,16 +180,16 @@ function ApprovalCard({
   request,
   seconds,
   busy,
-  remember,
-  onRemember,
+  scope,
+  onScope,
   onAccept,
   onRefuse,
 }: {
   request: GatewayApprovalRequestParams;
   seconds: number;
   busy: boolean;
-  remember: boolean;
-  onRemember: (value: boolean) => void;
+  scope: ApprovalScope;
+  onScope: (value: ApprovalScope) => void;
   onAccept: () => void;
   onRefuse: () => void;
 }) {
@@ -267,11 +273,29 @@ function ApprovalCard({
         </p>
       ) : null}
       <footer className="approval-card__footer">
+        {request.journeyAvailable ? (
+          <label className="approval-card__remember">
+            <input
+              type="checkbox"
+              checked={scope === "journey"}
+              onChange={(event) => onScope(event.target.checked ? "journey" : "once")}
+              disabled={busy}
+            />
+            Autoriser ce parcours pendant 1 h
+          </label>
+        ) : null}
+        {scope === "journey" ? (
+          <p className="ui-muted">
+            {request.client} pourra faire 20 autres propositions sur ce projet (brief en
+            brouillon, hypothèses, événements) sans vous redemander. Un brief déjà validé, un
+            nouveau projet et un export resteront à valider. Vous pouvez arrêter à tout moment.
+          </p>
+        ) : null}
         <label className="approval-card__remember">
           <input
             type="checkbox"
-            checked={remember}
-            onChange={(event) => onRemember(event.target.checked)}
+            checked={scope === "always"}
+            onChange={(event) => onScope(event.target.checked ? "always" : "once")}
             disabled={busy}
           />
           Toujours autoriser cet outil pour {request.client}

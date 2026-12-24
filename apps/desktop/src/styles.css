@@ -2599,6 +2599,30 @@ textarea:focus {
   gap: var(--sp-2);
 }
 
+.journey-banner {
+  position: sticky;
+  top: var(--sp-2);
+  z-index: 20;
+  display: grid;
+  gap: var(--sp-2);
+  margin-block: var(--sp-3);
+}
+
+.journey-banner__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+}
+
+.journey-banner__item p {
+  margin: 0;
+}
+
 .external-agents__rules {
   display: grid;
   gap: var(--sp-1);

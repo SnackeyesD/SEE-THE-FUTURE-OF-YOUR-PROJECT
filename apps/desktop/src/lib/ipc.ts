@@ -5,6 +5,8 @@ import type {
   GatewayApprovalClosedParams,
   GatewayProjectChangedParams,
   GatewayJournalClearResult,
+  GatewayJourneyListResult,
+  GatewayJourneyStopResult,
   GatewayJournalListParams,
   GatewayJournalListResult,
   GatewayPermissionEntry,
@@ -283,6 +285,23 @@ export function onGatewayProjectChanged(
   return listen<GatewayProjectChangedParams>("gateway:project", (event) =>
     handler(event.payload),
   );
+}
+
+/** Accords de parcours en cours (ADR 0024). */
+export function onGatewayJourneys(
+  handler: (state: GatewayJourneyListResult) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<GatewayJourneyListResult>("gateway:journey", (event) => handler(event.payload));
+}
+
+export function listGatewayJourneys(): Promise<GatewayJourneyListResult> {
+  if (!ipcAvailable) return Promise.resolve({ journeys: [] });
+  return invoke<GatewayJourneyListResult>("gateway_journey_list");
+}
+
+export function stopGatewayJourney(journeyId: string): Promise<GatewayJourneyStopResult> {
+  return invoke<GatewayJourneyStopResult>("gateway_journey_stop", { params: { journeyId } });
 }
 
 export function respondToApproval(

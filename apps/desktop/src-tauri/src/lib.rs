@@ -321,6 +321,16 @@ async fn gateway_approval_pending(state: ManagerState<'_>) -> Result<Value, IpcE
 }
 
 #[tauri::command]
+async fn gateway_journey_list(state: ManagerState<'_>) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.journey.list", json!({})).await
+}
+
+#[tauri::command]
+async fn gateway_journey_stop(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "gateway.journey.stop", params).await
+}
+
+#[tauri::command]
 async fn gateway_permission_list(state: ManagerState<'_>) -> Result<Value, IpcError> {
     sidecar_request(&state, "gateway.permission.list", json!({})).await
 }
@@ -727,6 +737,14 @@ fn start_gateway(app: &tauri::AppHandle) -> Result<(), IpcError> {
     Ok(())
 }
 
+/// Les identifiants de connexion repartent à `c1` à chaque ouverture de la
+/// passerelle : aucun accord de parcours ne doit survivre à sa fermeture.
+fn stop_journeys(app: &tauri::AppHandle) {
+    if let Ok(handle) = sidecar_handle(&app.state::<Mutex<SidecarManager>>()) {
+        let _ = handle.request("gateway.journey.stop", json!({}));
+    }
+}
+
 fn stop_gateway(app: &tauri::AppHandle) {
     let state = app.state::<GatewayState>();
     let taken = state.0.lock().ok().and_then(|mut server| server.take());
@@ -737,6 +755,7 @@ fn stop_gateway(app: &tauri::AppHandle) {
         server.stop();
         applog::write("gateway", "INFO", "passerelle agents désactivée");
     }
+    stop_journeys(app);
     let _ = app.emit(CONNECTIONS_EVENT, json!({ "clients": [] }));
 }
 
@@ -883,6 +902,7 @@ async fn gateway_revoke(app: tauri::AppHandle) -> Result<Value, IpcError> {
                 server.rotate_token(token);
             }
         }
+        stop_journeys(&app);
         applog::write("gateway", "INFO", "accès des agents révoqué");
         gateway_status_value(&app)
     })
@@ -1000,6 +1020,8 @@ pub fn run() {
             gateway_revoke,
             gateway_approval_respond,
             gateway_approval_pending,
+            gateway_journey_list,
+            gateway_journey_stop,
             gateway_permission_list,
             gateway_permission_revoke,
             gateway_permission_set,

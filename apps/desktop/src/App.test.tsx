@@ -37,6 +37,8 @@ const ipc = vi.hoisted(() => ({
   onGatewayApproval: vi.fn(),
   onGatewayProjectChanged: vi.fn(),
   onGatewayConnections: vi.fn(),
+  onGatewayJourneys: vi.fn(),
+  listGatewayJourneys: vi.fn(),
   getGatewayStatus: vi.fn(),
   listPendingApprovals: vi.fn(),
   onAgentDelta: vi.fn(),
@@ -84,6 +86,8 @@ beforeEach(() => {
   ipc.onSidecarStatus.mockResolvedValue(() => undefined);
   ipc.onGatewayApproval.mockResolvedValue(() => undefined);
   ipc.onGatewayProjectChanged.mockResolvedValue(() => undefined);
+  ipc.onGatewayJourneys.mockResolvedValue(() => undefined);
+  ipc.listGatewayJourneys.mockResolvedValue({ journeys: [] });
   ipc.onGatewayConnections.mockResolvedValue(() => undefined);
   ipc.getGatewayStatus.mockRejectedValue(new Error("indisponible"));
   ipc.listPendingApprovals.mockResolvedValue({ requests: [] });
