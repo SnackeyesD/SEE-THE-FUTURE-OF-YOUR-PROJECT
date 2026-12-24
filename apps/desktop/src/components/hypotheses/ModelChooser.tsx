@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { ModelProposeResult, ProviderProfile } from "@see/protocol";
 import { Badge, Button, Card, CardHeader, InlineAlert, SelectField } from "@see/ui";
 import { useEffect, useRef, useState } from "react";
@@ -17,12 +18,12 @@ interface Props {
 }
 
 const UNAVAILABLE: Record<NonNullable<ModelProposeResult["unavailableReason"]>, string> = {
-  no_brief: "Le brief est vide : l'IA n'a rien pour choisir.",
-  no_provider: "Aucune IA n'est configurée pour ce projet.",
-  invalid_output: "L'IA n'a pas donné de réponse utilisable.",
-  timeout: "L'IA n'a pas répondu à temps.",
-  budget_exceeded: "Le plafond de dépense du projet est atteint.",
-  provider_error: "Le fournisseur IA est injoignable.",
+  get no_brief() { return t("Le brief est vide : l'IA n'a rien pour choisir."); },
+  get no_provider() { return t("Aucune IA n'est configurée pour ce projet."); },
+  get invalid_output() { return t("L'IA n'a pas donné de réponse utilisable."); },
+  get timeout() { return t("L'IA n'a pas répondu à temps."); },
+  get budget_exceeded() { return t("Le plafond de dépense du projet est atteint."); },
+  get provider_error() { return t("Le fournisseur IA est injoignable."); },
 };
 
 /** L'IA ou trois questions proposent un modèle ; l'utilisateur décide (ADR 0027). */
@@ -85,12 +86,12 @@ export function ModelChooser({ projectId, current, disabled, onChoose, onCancel 
   return (
     <Card>
       <CardHeader
-        eyebrow="Modèle de calcul"
-        title={current ? "Changer de modèle" : "Quel modèle décrit votre activité ?"}
+        eyebrow={t("Modèle de calcul")}
+        title={current ? t("Changer de modèle") : t("Quel modèle décrit votre activité ?")}
         description={
           current
-            ? "Une nouvelle branche sera créée à l'enregistrement. Votre scénario actuel et ses résultats ne changent pas."
-            : "Le modèle fixe ce qui limite vos ventes et les hypothèses à remplir. Vous pourrez en changer."
+            ? t("Une nouvelle branche sera créée à l'enregistrement. Votre scénario actuel et ses résultats ne changent pas.")
+            : t("Le modèle fixe ce qui limite vos ventes et les hypothèses à remplir. Vous pourrez en changer.")
         }
         action={
           <div className="ui-actions">
@@ -101,12 +102,12 @@ export function ModelChooser({ projectId, current, disabled, onChoose, onCancel 
                 onClick={() => void ask()}
                 disabled={disabled || asking}
               >
-                {asking ? "L'IA lit le brief…" : "Demander à l'IA"}
+                {asking ? t("L'IA lit le brief…") : t("Demander à l'IA")}
               </Button>
             ) : null}
             {onCancel ? (
               <Button variant="ghost" size="small" onClick={onCancel}>
-                Annuler
+                {t("Annuler")}
               </Button>
             ) : null}
           </div>
@@ -114,25 +115,24 @@ export function ModelChooser({ projectId, current, disabled, onChoose, onCancel 
       />
 
       <div aria-live="polite">
-        {error ? <InlineAlert tone="danger" title="Proposition impossible">{error}</InlineAlert> : null}
+        {error ? <InlineAlert tone="danger" title={t("Proposition impossible")}>{error}</InlineAlert> : null}
         {proposal?.status === "proposed" ? (
-          <InlineAlert tone="ok" title={`L'IA propose : ${modelOf(proposal.model)?.title}`}>
+          <InlineAlert tone="ok" title={t("L'IA propose : {title}", { title: modelOf(proposal.model)?.title })}>
             <p>{proposal.reason}</p>
             {proposal.alternative ? (
-              <p>Autre choix possible : {modelOf(proposal.alternative)?.title}.</p>
+              <p>{t("Autre choix possible : {title}.", { title: modelOf(proposal.alternative)?.title })}</p>
             ) : null}
           </InlineAlert>
         ) : null}
         {proposal?.status === "none_fits" ? (
-          <InlineAlert tone="warn" title="Selon l'IA, aucun modèle ne convient">
+          <InlineAlert tone="warn" title={t("Selon l'IA, aucun modèle ne convient")}>
             <p>{proposal.reason}</p>
           </InlineAlert>
         ) : null}
         {proposal?.status === "unavailable" ? (
-          <InlineAlert tone="warn" title="Pas de proposition de l'IA">
+          <InlineAlert tone="warn" title={t("Pas de proposition de l'IA")}>
             <p>
-              {proposal.unavailableReason ? UNAVAILABLE[proposal.unavailableReason] : ""} Répondez
-              aux trois questions pour choisir.
+              {t("{UNAVAILABLE} Répondez aux trois questions pour choisir.", { UNAVAILABLE: proposal.unavailableReason ? UNAVAILABLE[proposal.unavailableReason] : "" })}
             </p>
           </InlineAlert>
         ) : null}
@@ -148,7 +148,7 @@ export function ModelChooser({ projectId, current, disabled, onChoose, onCancel 
               setAnswers((known) => ({ ...known, [question.id]: event.target.value }))
             }
           >
-            <option value="">Choisir…</option>
+            <option value="">{t("Choisir…")}</option>
             {question.options.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
@@ -159,10 +159,9 @@ export function ModelChooser({ projectId, current, disabled, onChoose, onCancel 
       </div>
       <div aria-live="polite">
         {fitting?.length === 0 ? (
-          <InlineAlert tone="warn" title="Aucun modèle ne correspond à vos réponses">
+          <InlineAlert tone="warn" title={t("Aucun modèle ne correspond à vos réponses")}>
             <p>
-              Un modèle qui ne correspond pas donnerait des chiffres trompeurs. Si vous en
-              choisissez un quand même, lisez bien sa limite.
+              {t("Un modèle qui ne correspond pas donnerait des chiffres trompeurs. Si vous en choisissez un quand même, lisez bien sa limite.")}
             </p>
           </InlineAlert>
         ) : null}
@@ -173,19 +172,19 @@ export function ModelChooser({ projectId, current, disabled, onChoose, onCancel 
           <div className="model-option" key={model.name}>
             <div>
               <strong>{model.title}</strong>
-              {suggested.has(model.name) ? <Badge tone="ok">Proposé</Badge> : null}
-              {model.name === current ? <Badge>Actuel</Badge> : null}
+              {suggested.has(model.name) ? <Badge tone="ok">{t("Proposé")}</Badge> : null}
+              {model.name === current ? <Badge>{t("Actuel")}</Badge> : null}
               <p className="ui-muted">{model.summary}</p>
-              <p className="ui-muted">Limite : {model.limitation}</p>
+              <p className="ui-muted">{t("Limite : {limitation}", { limitation: model.limitation })}</p>
             </div>
             <Button
               variant={suggested.has(model.name) ? "primary" : "secondary"}
               size="small"
               onClick={() => onChoose(model.name as ModelName)}
               disabled={disabled || model.name === current}
-              aria-label={`Choisir ${model.title}`}
+              aria-label={t("Choisir {title}", { title: model.title })}
             >
-              Choisir
+              {t("Choisir")}
             </Button>
           </div>
         ))}

@@ -5,6 +5,7 @@
   "description": "Application desktop local-first « bring your own AI » pour simuler son idée de business.",
   "workspaces": [
     "apps/desktop",
+    "packages/i18n",
     "packages/protocol",
     "packages/sandbox",
     "packages/ui"
@@ -20,6 +21,7 @@
     "test": "npm run test --workspaces --if-present",
     "protocol:generate": "npm run generate -w @see/protocol",
     "protocol:check": "npm run check -w @see/protocol",
+    "i18n:check": "npm run check -w @see/i18n",
     "secrets:check": "node scripts/check-secrets.mjs",
     "catalog:generate": "uv run --project packages/engine python packages/engine/scripts/export_events.py --write",
     "catalog:check": "uv run --project packages/engine python packages/engine/scripts/export_events.py --check",

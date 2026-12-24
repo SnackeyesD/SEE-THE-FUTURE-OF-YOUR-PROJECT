@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { domainWithZero, leftPadFor, niceTicks, scale, serieStyle } from "./scale";
 
 export type BarCategory = {
@@ -30,7 +31,7 @@ export function BarChart({
   ariaLabel?: string;
 }) {
   if (categories.length === 0) {
-    return <p className="ui-muted">Aucune comparaison disponible.</p>;
+    return <p className="ui-muted">{t("Aucune comparaison disponible.")}</p>;
   }
   const values = categories.map((category) => category.value);
   const domain = domainWithZero(values);

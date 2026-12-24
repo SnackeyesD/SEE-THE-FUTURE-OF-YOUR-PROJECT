@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 import { useRef } from "react";
 
@@ -22,22 +23,22 @@ export function ShortcutsHelp({ onClose }: { onClose: () => void }) {
       >
         <div className="cockpit-dialog__head">
           <div>
-            <h2 id="shortcuts-title">Raccourcis clavier</h2>
+            <h2 id="shortcuts-title">{t("Raccourcis clavier")}</h2>
             <p className="ui-muted">
-              Les champs de saisie et les curseurs gardent leurs flèches natives.
+              {t("Les champs de saisie et les curseurs gardent leurs flèches natives.")}
             </p>
           </div>
           <Button variant="ghost" size="small" onClick={onClose}>
-            Fermer
+            {t("Fermer")}
           </Button>
         </div>
         <table className="cockpit-shortcuts">
-          <caption className="ui-visually-hidden">Liste des raccourcis clavier</caption>
+          <caption className="ui-visually-hidden">{t("Liste des raccourcis clavier")}</caption>
           <thead>
             <tr>
-              <th scope="col">Touches</th>
-              <th scope="col">Action</th>
-              <th scope="col">Contexte</th>
+              <th scope="col">{t("Touches")}</th>
+              <th scope="col">{t("Action")}</th>
+              <th scope="col">{t("Contexte")}</th>
             </tr>
           </thead>
           <tbody>

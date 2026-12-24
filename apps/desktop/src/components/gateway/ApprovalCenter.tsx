@@ -1,3 +1,4 @@
+import { plural, t } from "@see/i18n";
 import type { GatewayApprovalRequestParams, Scenario } from "@see/protocol";
 import { Badge, Button, SelectField } from "@see/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -19,12 +20,12 @@ import { diffScenarios } from "../../lib/scenarioDiff";
 import { BranchDiff } from "../branches/BranchDiff";
 
 export const GATEWAY_TOOL_LABELS: Record<string, string> = {
-  propose_hypotheses: "Proposer des hypothèses",
-  propose_events: "Proposer des événements",
-  create_project: "Créer un projet",
-  propose_brief: "Proposer le brief",
-  create_project_from_template: "Créer un projet depuis un modèle",
-  export_report: "Exporter le dossier",
+  get propose_hypotheses() { return t("Proposer des hypothèses"); },
+  get propose_events() { return t("Proposer des événements"); },
+  get create_project() { return t("Créer un projet"); },
+  get propose_brief() { return t("Proposer le brief"); },
+  get create_project_from_template() { return t("Créer un projet depuis un modèle"); },
+  get export_report() { return t("Exporter le dossier"); },
 };
 
 export function gatewayToolLabel(tool: string): string {
@@ -127,7 +128,7 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
     try {
       if (accept && request.kind === "export" && !(await exportReport(request))) {
         decision = "failed";
-        setError("Le téléchargement du dossier n'est pas disponible dans cet environnement.");
+        setError(t("Le téléchargement du dossier n'est pas disponible dans cet environnement."));
       }
     } catch (reason) {
       decision = "failed";
@@ -143,7 +144,7 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
           : {}),
         ...(decision === "refuse" && model ? { model } : {}),
       });
-      if (!result.recorded) setError("Cette proposition a expiré : l'agent devra la renvoyer.");
+      if (!result.recorded) setError(t("Cette proposition a expiré : l'agent devra la renvoyer."));
       else if (decision === "accept" && request.kind !== "export") {
         onApplied?.(request.projectId ?? null);
       }
@@ -158,7 +159,7 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
   if (pending.length === 0 && !error) return null;
 
   return (
-    <section className="approval-center" aria-label="Propositions d'agents externes">
+    <section className="approval-center" aria-label={t("Propositions d'agents externes")}>
       {error ? (
         <p className="approval-center__error" role="alert">
           {error}
@@ -222,8 +223,8 @@ function ApprovalCard({
   return (
     <article className="approval-card" aria-labelledby={titleId}>
       <header className="approval-card__head">
-        <Badge tone="warn">Proposée par {request.client}</Badge>
-        <span className="ui-muted" aria-label="Temps restant">
+        <Badge tone="warn">{t("Proposée par {client}", { client: request.client })}</Badge>
+        <span className="ui-muted" aria-label={t("Temps restant")}>
           {seconds} s
         </span>
       </header>
@@ -235,14 +236,14 @@ function ApprovalCard({
       {choice ? (
         <div className="approval-brief">
           <p>
-            <strong>Modèle proposé : {modelOf(choice.model)?.title}.</strong>{" "}
+            <strong>{t("Modèle proposé : {title}.", { title: modelOf(choice.model)?.title })}</strong>{" "}
             {modelOf(choice.model)?.limitation}
           </p>
           <p>
-            Raison donnée par {request.client} : {choice.reason}
+            {t("Raison donnée par {client} : {reason}", { client: request.client, reason: choice.reason })}
           </p>
           <SelectField
-            label="Modèle de calcul"
+            label={t("Modèle de calcul")}
             value={model}
             onChange={(event) => setModel(event.target.value as ModelName)}
             disabled={busy}
@@ -250,14 +251,13 @@ function ApprovalCard({
             {MODELS.map((item) => (
               <option key={item.name} value={item.name}>
                 {item.title}
-                {item.name === choice.alternative ? " (autre choix possible)" : ""}
+                {item.name === choice.alternative ? t(" (autre choix possible)") : ""}
               </option>
             ))}
           </SelectField>
           {otherModel ? (
             <p>
-              {modelOf(otherModel)?.limitation} Rien ne sera écrit : {request.client} devra
-              proposer les hypothèses de ce modèle.
+              {t("{limitation} Rien ne sera écrit : {client} devra proposer les hypothèses de ce modèle.", { limitation: modelOf(otherModel)?.limitation, client: request.client })}
             </p>
           ) : null}
         </div>
@@ -268,20 +268,20 @@ function ApprovalCard({
       {!otherModel && request.kind === "scenario" && request.before ? (
         <>
           <p>
-            Acceptée, elle crée une nouvelle branche ; votre branche active ne change pas.
+            {t("Acceptée, elle crée une nouvelle branche ; votre branche active ne change pas.")}
           </p>
-          <BranchDiff entries={entries} leftLabel="Branche source" rightLabel="Proposition" />
+          <BranchDiff entries={entries} leftLabel={t("Branche source")} rightLabel={t("Proposition")} />
         </>
       ) : null}
       {request.kind === "project" ? (
         <>
-          <p>Un nouveau projet sera créé ; vos projets existants ne changent pas.</p>
+          <p>{t("Un nouveau projet sera créé ; vos projets existants ne changent pas.")}</p>
           {request.currency || request.sector || request.description ? (
             <dl className="approval-brief">
-              {request.currency ? <BriefLine label="Devise" after={request.currency} /> : null}
-              {request.sector ? <BriefLine label="Secteur" after={request.sector} /> : null}
+              {request.currency ? <BriefLine label={t("Devise")} after={request.currency} /> : null}
+              {request.sector ? <BriefLine label={t("Secteur")} after={request.sector} /> : null}
               {request.description ? (
-                <BriefLine label="Description" after={request.description} />
+                <BriefLine label={t("Description")} after={request.description} />
               ) : null}
             </dl>
           ) : null}
@@ -289,11 +289,10 @@ function ApprovalCard({
       ) : null}
       {request.kind === "brief" ? (
         <>
-          <p>Accepté, il est enregistré en brouillon ; vous seul pouvez valider le brief.</p>
+          <p>{t("Accepté, il est enregistré en brouillon ; vous seul pouvez valider le brief.")}</p>
           {request.briefWasValidated ? (
             <p>
-              <strong>Votre brief validé repassera en brouillon.</strong> La version actuelle
-              reste enregistrée.
+              <strong>{t("Votre brief validé repassera en brouillon.")}</strong>{" "}{t("La version actuelle reste enregistrée.")}
             </p>
           ) : null}
           <dl className="approval-brief">
@@ -310,8 +309,7 @@ function ApprovalCard({
       ) : null}
       {request.kind === "export" ? (
         <p>
-          Vous choisissez l'emplacement du fichier. L'agent saura seulement que le dossier a
-          été exporté.
+          {t("Vous choisissez l'emplacement du fichier. L'agent saura seulement que le dossier a été exporté.")}
         </p>
       ) : null}
       <footer className="approval-card__footer">
@@ -323,15 +321,12 @@ function ApprovalCard({
               onChange={(event) => onScope(event.target.checked ? "journey" : "once")}
               disabled={busy}
             />
-            Autoriser ce parcours pendant 1 h
+            {t("Autoriser ce parcours pendant 1 h")}
           </label>
         ) : null}
         {scope === "journey" && !otherModel ? (
           <p className="ui-muted">
-            {request.client} pourra faire 20 autres propositions sur ce projet (brief en
-            brouillon, hypothèses, événements) sans vous redemander. Un brief déjà validé, un
-            nouveau projet, un changement de modèle et un export resteront à valider. Vous
-            pouvez arrêter à tout moment.
+            {t("{client} pourra faire 20 autres propositions sur ce projet (brief en brouillon, hypothèses, événements) sans vous redemander. Un brief déjà validé, un nouveau projet, un changement de modèle et un export resteront à valider. Vous pouvez arrêter à tout moment.", { client: request.client })}
           </p>
         ) : null}
         {otherModel ? null : (
@@ -342,21 +337,21 @@ function ApprovalCard({
               onChange={(event) => onScope(event.target.checked ? "always" : "once")}
               disabled={busy}
             />
-            Toujours autoriser cet outil pour {request.client}
+            {t("Toujours autoriser cet outil pour {client}", { client: request.client })}
           </label>
         )}
         <div className="ui-actions">
           {otherModel ? (
             <Button onClick={() => onOtherModel(otherModel)} disabled={busy}>
-              Demander ce modèle
+              {t("Demander ce modèle")}
             </Button>
           ) : (
             <Button onClick={onAccept} disabled={busy}>
-              Accepter
+              {t("Accepter")}
             </Button>
           )}
           <Button variant="ghost" onClick={onRefuse} disabled={busy}>
-            Refuser
+            {t("Refuser")}
           </Button>
         </div>
       </footer>
@@ -371,12 +366,9 @@ function FirstScenario({ scenario }: { scenario: Scenario }) {
   return (
     <>
       <p>
-        Accepté, ce sera le premier scénario du projet, sur {scenario.horizonMonths} mois.
-        {estimated > 0
-          ? ` ${estimated} hypothèse${estimated > 1 ? "s" : ""} sur ${hypotheses.length} ${
-              estimated > 1 ? "sont des estimations" : "est une estimation"
-            } de l'agent, sans source.`
-          : ""}
+        {t("Accepté, ce sera le premier scénario du projet, sur {horizonMonths} mois.{value}", { horizonMonths: scenario.horizonMonths, value: estimated > 0
+          ? plural(estimated, " {count} hypothèse sur {total} est une estimation de l'agent, sans source.", " {count} hypothèses sur {total} sont des estimations de l'agent, sans source.", { total: hypotheses.length })
+          : "" })}
       </p>
       <dl className="approval-brief">
         {hypotheses.map((item) => (
@@ -385,13 +377,13 @@ function FirstScenario({ scenario }: { scenario: Scenario }) {
             <dd>{item.value}</dd>
             <dd className="ui-muted">{item.law}</dd>
             <dd className="ui-muted">
-              {item.estimated ? "Estimation de l'agent" : `Source citée par l'agent : ${item.source}`}
+              {item.estimated ? t("Estimation de l'agent") : t("Source citée par l'agent : {source}", { source: item.source })}
             </dd>
           </div>
         ))}
       </dl>
       {defaults.length > 0 ? (
-        <p className="ui-muted">Valeurs par défaut du moteur : {defaults.join(", ")}.</p>
+        <p className="ui-muted">{t("Valeurs par défaut du moteur : {join}.", { join: defaults.join(", ") })}</p>
       ) : null}
     </>
   );
@@ -411,10 +403,10 @@ function BriefLine({
       <dt>{label}</dt>
       {before ? (
         <dd className="ui-muted">
-          Avant : {before}
+          {t("Avant : {before}", { before })}
         </dd>
       ) : null}
-      <dd>{after ?? "Champ vidé"}</dd>
+      <dd>{after ?? t("Champ vidé")}</dd>
     </div>
   );
 }

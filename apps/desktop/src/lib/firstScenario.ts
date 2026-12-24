@@ -1,9 +1,17 @@
+import { t } from "@see/i18n";
 import type { Hypothesis, Scenario } from "@see/protocol";
 
+import { formatNumber } from "./format";
 import { modelInput, modelInputs, unitLabel } from "./models";
 
 /** Source posée par la passerelle quand l'agent n'en cite aucune. */
 export const AGENT_ESTIMATE = "estimation de l'agent";
+
+/** Deux origines sont écrites par l'application ; les autres viennent de l'utilisateur. */
+export function sourceLabel(source: string): string {
+  if (source === AGENT_ESTIMATE) return t("estimation de l'agent");
+  return source === "utilisateur" ? t("utilisateur") : source;
+}
 
 export interface FirstHypothesis {
   key: string;
@@ -14,27 +22,25 @@ export interface FirstHypothesis {
   source: string;
 }
 
-const NUMBER = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 4 });
-
 function lawText(hypothesis: Hypothesis): string {
   const law = hypothesis.distribution;
   const show = (value: number | undefined) =>
-    value === undefined ? "non disponible" : NUMBER.format(value);
+    value === undefined ? t("non disponible") : formatNumber(value, 4);
   switch (law?.kind) {
     case undefined:
-      return "Donnée comme certaine";
+      return t("Donnée comme certaine");
     case "triangular":
-      return `Entre ${show(law.low)} et ${show(law.high)}, le plus probable ${show(law.mode)}`;
+      return t("Entre {low} et {high}, le plus probable {mode}", { low: show(law.low), high: show(law.high), mode: show(law.mode) });
     case "uniform":
-      return `Entre ${show(law.low)} et ${show(law.high)}, sans valeur préférée`;
+      return t("Entre {low} et {high}, sans valeur préférée", { low: show(law.low), high: show(law.high) });
     case "normal":
-      return `Loi normale, écart-type ${show(law.std)}`;
+      return t("Loi normale, écart-type {std}", { std: show(law.std) });
     case "lognormal":
-      return `Loi log-normale, sigma ${show(law.sigma)}`;
+      return t("Loi log-normale, sigma {sigma}", { sigma: show(law.sigma) });
     case "poisson":
-      return "Loi de Poisson";
+      return t("Loi de Poisson");
     default:
-      return "Valeurs observées";
+      return t("Valeurs observées");
   }
 }
 
@@ -50,7 +56,7 @@ export function firstHypotheses(scenario: Scenario): FirstHypothesis[] {
     return {
       key,
       label: spec?.label ?? key,
-      value: `${NUMBER.format(hypothesis.value)} ${unit}`.trim(),
+      value: `${formatNumber(hypothesis.value, 4)} ${unit}`.trim(),
       law: lawText(hypothesis),
       estimated: !hypothesis.source || hypothesis.source === AGENT_ESTIMATE,
       source: hypothesis.source ?? AGENT_ESTIMATE,

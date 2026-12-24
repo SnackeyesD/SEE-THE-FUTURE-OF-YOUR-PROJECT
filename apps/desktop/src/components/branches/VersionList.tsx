@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { ScenarioVersionRef } from "@see/protocol";
 import { Badge, Button, EmptyState, InlineAlert } from "@see/ui";
 import { useState } from "react";
@@ -42,23 +43,23 @@ export function VersionList({
         }}
       >
         <label className="ui-field">
-          <span>Enregistrer une version</span>
+          <span>{t("Enregistrer une version")}</span>
           <input
             value={label}
-            placeholder={suggestedLabel || "Ex. Avant hausse du prix"}
+            placeholder={suggestedLabel || t("Ex. Avant hausse du prix")}
             onChange={(event) => setLabel(event.target.value)}
-            aria-label="Libellé de la nouvelle version"
+            aria-label={t("Libellé de la nouvelle version")}
           />
         </label>
         <Button type="submit" size="small" disabled={busy || !label.trim()}>
-          Enregistrer
+          {t("Enregistrer")}
         </Button>
       </form>
 
       {versions.length === 0 ? (
         <EmptyState
-          title="Aucune version enregistrée"
-          description="Une version fige les hypothèses et une graine. Elle ne sera jamais modifiée."
+          title={t("Aucune version enregistrée")}
+          description={t("Une version fige les hypothèses et une graine. Elle ne sera jamais modifiée.")}
         />
       ) : (
         <ul className="version-list__items">
@@ -66,13 +67,13 @@ export function VersionList({
             <li key={version.id} className="version-list__item">
               <div>
                 <strong>{version.label}</strong>
-                <Badge tone="neutral">immuable</Badge>
+                <Badge tone="neutral">{t("immuable")}</Badge>
                 <div className="ui-muted">
                   {formatDateTime(version.createdAt)} ·{" "}
                   {version.seed === null
-                    ? "graine non figée"
-                    : `graine ${formatNumber(version.seed)}`}
-                  {version.engineVersion ? ` · moteur ${version.engineVersion}` : ""}
+                    ? t("graine non figée")
+                    : t("graine {seed}", { seed: formatNumber(version.seed) })}
+                  {version.engineVersion ? ` · ${t("moteur {version}", { version: version.engineVersion })}` : ""}
                 </div>
               </div>
               <div className="ui-actions">
@@ -82,7 +83,7 @@ export function VersionList({
                   disabled={busy}
                   onClick={() => onRestore(version)}
                 >
-                  Restaurer en branche
+                  {t("Restaurer en branche")}
                 </Button>
                 <Button
                   variant="danger"
@@ -90,12 +91,12 @@ export function VersionList({
                   disabled={busy}
                   onClick={() => setDeleting(version.id)}
                 >
-                  Supprimer
+                  {t("Supprimer")}
                 </Button>
               </div>
               {deleting === version.id ? (
-                <InlineAlert tone="warn" title="Supprimer cette version ?">
-                  Cette action est définitive et ne peut pas être annulée.
+                <InlineAlert tone="warn" title={t("Supprimer cette version ?")}>
+                  {t("Cette action est définitive et ne peut pas être annulée.")}
                   <div className="ui-actions">
                     <Button
                       variant="danger"
@@ -106,14 +107,14 @@ export function VersionList({
                         setDeleting(null);
                       }}
                     >
-                      Confirmer la suppression
+                      {t("Confirmer la suppression")}
                     </Button>
                     <Button
                       variant="ghost"
                       size="small"
                       onClick={() => setDeleting(null)}
                     >
-                      Annuler
+                      {t("Annuler")}
                     </Button>
                   </div>
                 </InlineAlert>

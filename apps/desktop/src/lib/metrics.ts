@@ -1,6 +1,7 @@
+import { getLocale, t } from "@see/i18n";
 import type { SurfaceMetric } from "@see/protocol";
 
-import { formatCurrency, formatNumber, formatProbability } from "./format";
+import { formatCurrency, formatMonths, formatNumber, formatPercent, formatProbability } from "./format";
 
 export type SurfaceMetricFormat = "currency" | "months" | "probability";
 
@@ -21,42 +22,42 @@ export interface SurfaceMetricSpec {
 export const SURFACE_METRICS: SurfaceMetricSpec[] = [
   {
     key: "profit_p50",
-    label: "Profit médian",
+    get label() { return t("Profit médian"); },
     unit: "currency",
     format: "currency",
     lowerIsBetter: false,
   },
   {
     key: "profit_p10",
-    label: "Profit P10 (pessimiste)",
+    get label() { return t("Profit P10 (pessimiste)"); },
     unit: "currency",
     format: "currency",
     lowerIsBetter: false,
   },
   {
     key: "profit_p90",
-    label: "Profit P90 (optimiste)",
+    get label() { return t("Profit P90 (optimiste)"); },
     unit: "currency",
     format: "currency",
     lowerIsBetter: false,
   },
   {
     key: "break_even_months_p50",
-    label: "Point mort médian",
+    get label() { return t("Point mort médian"); },
     unit: "mois",
     format: "months",
     lowerIsBetter: true,
   },
   {
     key: "financing_need_p90",
-    label: "Besoin de financement P90",
+    get label() { return t("Besoin de financement P90"); },
     unit: "currency",
     format: "currency",
     lowerIsBetter: true,
   },
   {
     key: "loss_probability",
-    label: "Probabilité de perte",
+    get label() { return t("Probabilité de perte"); },
     unit: "%",
     format: "probability",
     lowerIsBetter: true,
@@ -80,9 +81,8 @@ export function formatMetricValue(
   const spec = surfaceMetricSpec(key);
   if (spec.format === "probability") return formatProbability(value);
   if (spec.format === "months") {
-    if (!Number.isFinite(value)) return "non atteint";
-    const rounded = Number.isInteger(value) ? value : value.toFixed(1);
-    return `${rounded} mois`;
+    if (!Number.isFinite(value)) return t("non atteint");
+    return formatMonths(value);
   }
   return formatCurrency(value, currency, { compact: Math.abs(value) >= 100_000 });
 }
@@ -90,9 +90,9 @@ export function formatMetricValue(
 /** Pourcentage court, sans le préfixe « ≥ » des probabilités bornées. */
 export function formatMetricAxis(key: SurfaceMetric, value: number): string {
   const spec = surfaceMetricSpec(key);
-  if (spec.format === "probability") return formatNumber(value * 100, 0) + " %";
-  if (spec.format === "months") return `${formatNumber(value, 0)} m`;
-  return new Intl.NumberFormat("fr-FR", {
+  if (spec.format === "probability") return formatPercent(value, 0);
+  if (spec.format === "months") return t("{months} m", { months: formatNumber(value, 0) });
+  return new Intl.NumberFormat(getLocale(), {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(value);

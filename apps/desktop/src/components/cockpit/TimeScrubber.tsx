@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 
 const QUARTER = 3;
@@ -45,14 +46,13 @@ export function TimeScrubber({
           aria-pressed={playing}
           onClick={onTogglePlay}
           disabled={disabled || horizon <= 0}
-          title="Lecture mois par mois (Espace)"
+          title={t("Lecture mois par mois (Espace)")}
         >
-          {playing ? "Pause" : "Lecture"}
+          {playing ? t("Pause") : t("Lecture")}
         </Button>
         <output className="cockpit-scrubber__value" htmlFor="cockpit-month">
-          Mois {current > 0 ? current : "—"}
-          {horizon > 0 ? ` / ${horizon}` : ""}
-          {calendarMonth ? <span className="ui-muted"> · M{calendarMonth} de l'année</span> : null}
+          {t("Mois {current}{value}", { current: current > 0 ? current : "—", value: horizon > 0 ? ` / ${horizon}` : "" })}
+          {calendarMonth ? <span className="ui-muted">{" "}{t("· M{calendarMonth} de l'année", { calendarMonth })}</span> : null}
         </output>
       </div>
 
@@ -65,12 +65,12 @@ export function TimeScrubber({
         step={1}
         value={Math.max(1, current)}
         disabled={disabled || horizon <= 0}
-        aria-label="Mois sélectionné"
-        aria-valuetext={current > 0 ? `Mois ${current} sur ${horizon}` : "Aucun résultat"}
+        aria-label={t("Mois sélectionné")}
+        aria-valuetext={current > 0 ? t("Mois {current} sur {horizon}", { current, horizon }) : t("Aucun résultat")}
         onChange={(event) => onMonthChange(Number(event.target.value))}
       />
 
-      <div className="cockpit-scrubber__ticks" role="group" aria-label="Jalons trimestriels">
+      <div className="cockpit-scrubber__ticks" role="group" aria-label={t("Jalons trimestriels")}>
         {ticks.map((tick) => (
           <button
             key={tick}
@@ -79,7 +79,7 @@ export function TimeScrubber({
             aria-pressed={tick === current}
             disabled={disabled}
             onClick={() => onMonthChange(tick)}
-            title={`Aller au mois ${tick}`}
+            title={t("Aller au mois {tick}", { tick })}
           >
             {tick}
           </button>

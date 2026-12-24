@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { ReactNode } from "react";
 import { cx } from "../cx";
 
@@ -25,7 +26,7 @@ export function Table<Row>({
   columns,
   rows,
   rowKey,
-  empty = "Aucune donnée.",
+  empty = t("Aucune donnée."),
   className,
 }: {
   columns: Array<TableColumn<Row>>;

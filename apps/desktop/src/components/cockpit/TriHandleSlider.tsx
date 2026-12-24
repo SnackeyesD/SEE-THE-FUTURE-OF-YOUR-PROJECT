@@ -1,3 +1,4 @@
+import { inputNumber, parseNumber, t } from "@see/i18n";
 import {
   useRef,
   useState,
@@ -158,12 +159,12 @@ export function TriHandleSlider({
   const openEditor = (key: TriHandle): void => {
     if (disabled) return;
     setEditing(key);
-    setDraft(String(value[key]));
+    setDraft(inputNumber(value[key]));
   };
 
   const commitEditor = (): void => {
     if (!editing) return;
-    const parsed = Number(draft.replace(",", "."));
+    const parsed = parseNumber(draft);
     if (Number.isFinite(parsed)) {
       onChange(nextValue(editing, parsed, value), true);
     }
@@ -249,7 +250,7 @@ export function TriHandleSlider({
       {editing ? (
         <input
           className="tri-slider__editor"
-          aria-label={`${label} — ${HANDLE_LABELS[editing]} (saisie)`}
+          aria-label={t("{name} — {bound} (saisie)", { name: label, bound: HANDLE_LABELS[editing] })}
           inputMode="decimal"
           value={draft}
           autoFocus

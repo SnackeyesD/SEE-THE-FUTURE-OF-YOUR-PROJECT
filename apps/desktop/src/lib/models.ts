@@ -1,13 +1,39 @@
+import { t } from "@see/i18n";
 import {
-  EVENT_CATALOG,
-  FIT_QUESTIONS,
-  INPUT_GROUPS,
-  MODEL_CATALOG,
+  EVENT_CATALOG as RAW_EVENTS,
+  FIT_QUESTIONS as RAW_QUESTIONS,
+  INPUT_GROUPS as RAW_GROUPS,
+  MODEL_CATALOG as RAW_MODELS,
   type EventCatalogEntry,
   type ModelDeclaration,
   type ModelInput,
   type Scenario,
 } from "@see/protocol";
+
+const TEXT_FIELDS = new Set(["label", "title", "description", "limitation", "warning", "targetLabel", "summary", "soldLabel"]);
+
+/** Copie du catalogue dont les textes se traduisent au moment où ils sont lus. */
+function localized<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(localized) as T;
+  if (typeof value !== "object" || value === null) return value;
+  const copy: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string" && TEXT_FIELDS.has(key)) {
+      Object.defineProperty(copy, key, { enumerable: true, get: () => t(item) });
+    } else {
+      copy[key] = localized(item);
+    }
+  }
+  return copy as T;
+}
+
+const MODEL_CATALOG = localized(RAW_MODELS);
+const EVENT_CATALOG = localized(RAW_EVENTS);
+export const FIT_QUESTIONS = localized(RAW_QUESTIONS);
+export const INPUT_GROUPS = localized(RAW_GROUPS);
+export const EVENT_CATALOG_BY_TYPE: Record<string, EventCatalogEntry> = Object.fromEntries(
+  EVENT_CATALOG.map((entry) => [entry.type, entry]),
+);
 
 /**
  * Modèles de calcul déclarés par le moteur (`catalog.generated.ts`). Les bornes
@@ -18,8 +44,6 @@ export const DEFAULT_MODEL = MODEL_CATALOG[0].name as "retail_depot";
 export type ModelName = NonNullable<Scenario["model"]>;
 
 export const MODELS = MODEL_CATALOG;
-
-export { FIT_QUESTIONS, INPUT_GROUPS };
 
 const BY_NAME = new Map(MODEL_CATALOG.map((model) => [model.name, model]));
 
@@ -63,10 +87,10 @@ export function unitLabel(unit: string, currency: string): string {
     case "currency":
       return currency;
     case "currency/unit":
-      return `${currency}/unité`;
+      return t("{currency}/unité", { currency });
     case "currency/month":
-      return `${currency}/mois`;
+      return t("{currency}/mois", { currency });
     default:
-      return unit;
+      return t(unit);
   }
 }

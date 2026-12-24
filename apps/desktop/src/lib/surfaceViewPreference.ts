@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { WebGLStatus } from "./webgl";
 
 export type SurfaceViewMode = "2d" | "3d";
@@ -57,7 +58,7 @@ export function resolveSurfaceView(
     view: "2d",
     notice:
       status.reason === "context_lost"
-        ? "Le contexte WebGL a été perdu : retour automatique à la carte 2D."
-        : "WebGL n'est pas disponible sur cette machine : la carte 2D reste la référence.",
+        ? t("Le contexte WebGL a été perdu : retour automatique à la carte 2D.")
+        : t("WebGL n'est pas disponible sur cette machine : la carte 2D reste la référence."),
   };
 }

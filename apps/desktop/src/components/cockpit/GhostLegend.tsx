@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { serieStyle } from "@see/ui";
 
 export interface GhostItem {
@@ -21,13 +22,13 @@ export function GhostLegend({
   if (ghosts.length === 0) {
     return (
       <p className="cockpit-ghosts__empty ui-muted">
-        Épinglez un run pour le comparer en fantôme (maximum 3).
+        {t("Épinglez un run pour le comparer en fantôme (maximum 3).")}
       </p>
     );
   }
 
   return (
-    <ul className="cockpit-ghosts" aria-label="Runs épinglés">
+    <ul className="cockpit-ghosts" aria-label={t("Runs épinglés")}>
       {ghosts.map((ghost, index) => (
         <li key={ghost.runId} className="cockpit-ghosts__item">
           <span
@@ -36,16 +37,16 @@ export function GhostLegend({
             aria-hidden="true"
           />
           <span className="cockpit-ghosts__label">{ghost.label}</span>
-          <span className="cockpit-ghosts__seed">graine {ghost.seed}</span>
-          {ghost.stale ? <span className="cockpit-ghosts__stale">périmé</span> : null}
+          <span className="cockpit-ghosts__seed">{t("graine {seed}", { seed: ghost.seed })}</span>
+          {ghost.stale ? <span className="cockpit-ghosts__stale">{t("périmé")}</span> : null}
           {onUnpin ? (
             <button
               type="button"
               className="cockpit-ghosts__unpin"
-              aria-label={`Désépingler ${ghost.label}`}
+              aria-label={t("Désépingler {label}", { label: ghost.label })}
               onClick={() => onUnpin(ghost.runId)}
             >
-              Retirer
+              {t("Retirer")}
             </button>
           ) : null}
         </li>

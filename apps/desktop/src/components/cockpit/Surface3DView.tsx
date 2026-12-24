@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type {
   SimulationRunParamsResult,
   SimulationTrajectoriesResult,
@@ -77,11 +78,11 @@ function hoverLabel(
   currency: string,
 ): string {
   const breakEven =
-    point.breakEvenMonth === null ? "point mort non atteint" : `point mort ${point.breakEvenMonth} mois`;
-  return `Run ${point.index + 1} · ${breakEven} · profit final ${formatCurrency(
+    point.breakEvenMonth === null ? t("point mort non atteint") : t("point mort {breakEvenMonth} mois", { breakEvenMonth: point.breakEvenMonth });
+  return t("Run {index} · {breakEven} · profit final {finalProfit}", { index: point.index + 1, breakEven, finalProfit: formatCurrency(
     point.finalProfit,
     currency,
-  )}`;
+  ) });
 }
 
 /**
@@ -212,10 +213,10 @@ export function Surface3DView({
 
   if (!status.supported) {
     return (
-      <InlineAlert tone="neutral" title="Vue 3D indisponible">
+      <InlineAlert tone="neutral" title={t("Vue 3D indisponible")}>
         {status.reason === "context_lost"
-          ? "Le contexte WebGL a été perdu : la carte 2D prend le relais."
-          : "WebGL n'est pas disponible sur cette machine : la carte 2D et son tableau restent la référence."}
+          ? t("Le contexte WebGL a été perdu : la carte 2D prend le relais.")
+          : t("WebGL n'est pas disponible sur cette machine : la carte 2D et son tableau restent la référence.")}
       </InlineAlert>
     );
   }
@@ -233,16 +234,16 @@ export function Surface3DView({
       : null;
 
   return (
-    <figure className="surface3d" aria-label={`Vue 3D — ${spec.label} selon ${xLabel} et ${yLabel}`}>
+    <figure className="surface3d" aria-label={t("Vue 3D — {label} selon {xLabel} et {yLabel}", { label: spec.label, xLabel, yLabel })}>
       <div className="surface3d__toolbar">
-        <div className="surface3d__modes" role="group" aria-label="Vue 3D">
+        <div className="surface3d__modes" role="group" aria-label={t("Vue 3D")}>
           <Button
             size="small"
             variant={mode === "surface" ? "secondary" : "ghost"}
             aria-pressed={mode === "surface"}
             onClick={() => setMode("surface")}
           >
-            Surface 3D
+            {t("Surface 3D")}
           </Button>
           <Button
             size="small"
@@ -251,17 +252,17 @@ export function Surface3DView({
             disabled={cloudUnavailable}
             title={
               cloudUnavailable
-                ? "Lancez un calcul final pour explorer les runs."
+                ? t("Lancez un calcul final pour explorer les runs.")
                 : undefined
             }
             onClick={() => setMode("cloud")}
           >
-            Nuage Monte Carlo
+            {t("Nuage Monte Carlo")}
           </Button>
         </div>
         <div className="surface3d__camera">
           <Button size="small" variant="ghost" onClick={() => setResetToken((value) => value + 1)}>
-            Réinitialiser
+            {t("Réinitialiser")}
           </Button>
           <Button
             size="small"
@@ -269,27 +270,26 @@ export function Surface3DView({
             aria-pressed={topDown}
             onClick={() => setTopDown((value) => !value)}
           >
-            Vue du dessus
+            {t("Vue du dessus")}
           </Button>
           <Button size="small" variant="ghost" onClick={() => onFallback("slow")}>
-            Revenir à la carte 2D
+            {t("Revenir à la carte 2D")}
           </Button>
         </div>
       </div>
 
       {slow ? (
-        <InlineAlert tone="warn" title="Rendu 3D lent">
-          {`Médiane mesurée : ${formatNumber(frameRate ?? 0, 0)} fps. Vous pouvez rester en 3D ou revenir à la carte 2D ; le repli n'est jamais imposé.`}{" "}
+        <InlineAlert tone="warn" title={t("Rendu 3D lent")}>
+          {t("Médiane mesurée : {frameRate} fps. Vous pouvez rester en 3D ou revenir à la carte 2D ; le repli n'est jamais imposé.", { frameRate: formatNumber(frameRate ?? 0, 0) })}{" "}
           <Button size="small" variant="ghost" onClick={() => setSlowDismissed(true)}>
-            Continuer en 3D
+            {t("Continuer en 3D")}
           </Button>
         </InlineAlert>
       ) : null}
 
       {cloudUnavailable && mode === "cloud" ? (
-        <InlineAlert tone="neutral" title="Nuage indisponible">
-          Aucun run final n'est disponible dans cette session. Lancez un calcul final
-          pour explorer les trajectoires ; aucun nuage n'est inventé.
+        <InlineAlert tone="neutral" title={t("Nuage indisponible")}>
+          {t("Aucun run final n'est disponible dans cette session. Lancez un calcul final pour explorer les trajectoires ; aucun nuage n'est inventé.")}
         </InlineAlert>
       ) : null}
 
@@ -302,7 +302,7 @@ export function Surface3DView({
           <Suspense
             fallback={
               <p className="ui-muted" role="status">
-                Chargement du moteur 3D…
+                {t("Chargement du moteur 3D…")}
               </p>
             }
           >
@@ -325,7 +325,7 @@ export function Surface3DView({
           </Suspense>
         ) : (
           <p className="ui-muted">
-            Rendu 3D suspendu : le panneau n'est pas visible à l'écran.
+            {t("Rendu 3D suspendu : le panneau n'est pas visible à l'écran.")}
           </p>
         )}
 
@@ -352,42 +352,38 @@ export function Surface3DView({
       <figcaption className="surface3d__caption">
         {mode === "surface" ? (
           <span>
-            {`${geometry.renderedCellCount} cellule(s) affichée(s) sur ${geometry.cellCount}. Cliquez la surface pour appliquer ${xLabel} et ${yLabel} au scénario.`}
+            {t("Cellules affichées : {renderedCellCount} sur {cellCount}. Cliquez la surface pour appliquer {xLabel} et {yLabel} au scénario.", { renderedCellCount: geometry.renderedCellCount, cellCount: geometry.cellCount, xLabel, yLabel })}
           </span>
         ) : (
           <span>
             {trajectories.status === "ready"
-              ? `${trajectories.data.trajectories.length} trajectoire(s) sur ${formatNumber(
-                  trajectories.data.runs,
-                )} runs ; ${formatNumber(trajectories.data.runsRetained)} retenue(s).`
-              : "Chargement des trajectoires du run final…"}
+              ? t("Trajectoires affichées : {shown} sur {runs} runs (retenues : {retained}).", { shown: trajectories.data.trajectories.length, runs: formatNumber(trajectories.data.runs), retained: formatNumber(trajectories.data.runsRetained) })
+              : t("Chargement des trajectoires du run final…")}
           </span>
         )}{" "}
         <span className="ui-muted">
-          La carte 2D et son tableau restent disponibles à tout moment.
+          {t("La carte 2D et son tableau restent disponibles à tout moment.")}
         </span>
       </figcaption>
 
       {trajectories.status === "loading" ? (
         <p className="ui-muted" role="status">
-          Lecture des trajectoires via le moteur…
+          {t("Lecture des trajectoires via le moteur…")}
         </p>
       ) : null}
       {trajectories.status === "error" ? (
-        <InlineAlert tone="danger" title="Trajectoires indisponibles">
+        <InlineAlert tone="danger" title={t("Trajectoires indisponibles")}>
           {trajectories.message}
         </InlineAlert>
       ) : null}
       {trajectories.status === "ready" && trajectories.data.truncated ? (
         <p className="ui-muted">
-          Échantillon borné à {trajectories.data.trajectories.length} trajectoires (phase 12) :
-          le nuage ne prétend pas représenter chaque run.
+          {t("Échantillon borné à {length} trajectoires (phase 12) : le nuage ne prétend pas représenter chaque run.", { length: trajectories.data.trajectories.length })}
         </p>
       ) : null}
       {mode === "cloud" && trajectories.status === "ready" ? (
         <p className="ui-muted">
-          Axes : X = besoin de financement (trésorerie minimale), Y = mois de point
-          mort, Z = profit final cumulé. Valeurs dérivées des trajectoires du moteur.
+          {t("Axes : X = besoin de financement (trésorerie minimale), Y = mois de point mort, Z = profit final cumulé. Valeurs dérivées des trajectoires du moteur.")}
         </p>
       ) : null}
 
@@ -400,19 +396,19 @@ export function Surface3DView({
               )} · ${spec.label} = ${
                 typeof hoveredCell.value === "number"
                   ? formatMetricValue(metric, hoveredCell.value, currency)
-                  : "en attente"
+                  : t("en attente")
               }`
-            : "Survolez la surface pour lire les valeurs."
+            : t("Survolez la surface pour lire les valeurs.")
           : hoveredPoint
             ? hoverLabel(hoveredPoint, currency)
-            : "Survolez un point pour lire le run ; cliquez pour ses paramètres."}
+            : t("Survolez un point pour lire le run ; cliquez pour ses paramètres.")}
       </p>
 
       {selectedIndex !== null && cloud ? (
-        <section className="surface3d__selection" aria-label="Run sélectionné">
-          <h3>Run sélectionné</h3>
+        <section className="surface3d__selection" aria-label={t("Run sélectionné")}>
+          <h3>{t("Run sélectionné")}</h3>
           {paramsError ? (
-            <InlineAlert tone="danger" title="Paramètres indisponibles">
+            <InlineAlert tone="danger" title={t("Paramètres indisponibles")}>
               {paramsError}
             </InlineAlert>
           ) : params ? (
@@ -426,19 +422,17 @@ export function Surface3DView({
             </dl>
           ) : (
             <p className="ui-muted" role="status">
-              Lecture des paramètres du run…
+              {t("Lecture des paramètres du run…")}
             </p>
           )}
           <p className="ui-muted">
-            {hoverLabel(cloud.points[selectedIndex], currency)} · run #
-            {params?.index ?? cloud.points[selectedIndex]?.index}
+            {t("{points} · run #{index}", { points: hoverLabel(cloud.points[selectedIndex], currency), index: params?.index ?? cloud.points[selectedIndex]?.index })}
           </p>
         </section>
       ) : null}
 
       <p className="ui-muted">
-        Graine et version moteur sont affichées dans la comparaison ; la 3D ne
-        modifie aucune valeur sans votre clic.
+        {t("Graine et version moteur sont affichées dans la comparaison ; la 3D ne modifie aucune valeur sans votre clic.")}
       </p>
     </figure>
   );

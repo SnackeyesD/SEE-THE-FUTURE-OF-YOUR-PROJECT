@@ -1,3 +1,4 @@
+import { inputNumber, parseNumber, t } from "@see/i18n";
 import type {
   GoalComparator,
   GoalLever,
@@ -75,8 +76,8 @@ function defaultBounds(
   const lower = spec?.minimum ?? hypothesis?.min ?? 0;
   const upper = spec?.maximum ?? hypothesis?.max ?? Math.max(value * 2, 1);
   return {
-    min: String(lower),
-    max: String(upper),
+    min: inputNumber(lower),
+    max: inputNumber(upper),
   };
 }
 
@@ -84,10 +85,10 @@ function formatGap(metric: SurfaceMetric, gap: number, currency: string): string
   const sign = gap > 0 ? "+" : "";
   const spec = surfaceMetricSpec(metric);
   if (spec.format === "probability") {
-    return `${sign}${formatNumber(gap * 100, 1)} pts`;
+    return t("{gap} pts", { gap: `${sign}${formatNumber(gap * 100, 1)}` });
   }
   if (spec.format === "months") {
-    return `${sign}${formatNumber(gap, 1)} mois`;
+    return t("{months} mois", { months: `${sign}${formatNumber(gap, 1)}` });
   }
   const formatted = formatMetricValue(metric, Math.abs(gap), currency);
   return gap < 0 ? `−${formatted.replace(/^-/, "")}` : `${sign}${formatted}`;
@@ -201,29 +202,27 @@ export function GoalSeekPanel({
 
   const submit = () => {
     setFormError(null);
-    const parsedTarget = Number(target.replace(",", "."));
+    const parsedTarget = parseNumber(target);
     if (!Number.isFinite(parsedTarget)) {
-      setFormError("La cible doit être un nombre.");
+      setFormError(t("La cible doit être un nombre."));
       return;
     }
     if (activeSelected.length === 0) {
-      setFormError("Choisissez au moins un levier non verrouillé.");
+      setFormError(t("Choisissez au moins un levier non verrouillé."));
       return;
     }
     const levers: GoalLever[] = [];
     for (const key of activeSelected) {
       const current = bounds[key];
-      const minimum = Number((current?.min ?? "").replace(",", "."));
-      const maximum = Number((current?.max ?? "").replace(",", "."));
+      const minimum = parseNumber(current?.min ?? "");
+      const maximum = parseNumber(current?.max ?? "");
       if (!Number.isFinite(minimum) || !Number.isFinite(maximum)) {
-        setFormError(`Bornes invalides pour ${inputLabel(scenario.model, key)}.`);
+        setFormError(t("Bornes invalides pour {model}.", { model: inputLabel(scenario.model, key) }));
         return;
       }
       if (minimum >= maximum) {
         setFormError(
-          `Le minimum doit être inférieur au maximum pour ${
-            inputLabel(scenario.model, key)
-          }.`,
+          t("Le minimum doit être inférieur au maximum pour {model}.", { model: inputLabel(scenario.model, key) }),
         );
         return;
       }
@@ -231,22 +230,22 @@ export function GoalSeekPanel({
     }
     const budget = Number(maxEvaluations);
     if (!Number.isInteger(budget) || budget < 1 || budget > 500) {
-      setFormError("Le budget d'évaluations doit être un entier entre 1 et 500.");
+      setFormError(t("Le budget d'évaluations doit être un entier entre 1 et 500."));
       return;
     }
     const draftRuns = Number(runs);
     if (!Number.isInteger(draftRuns) || draftRuns < 1) {
-      setFormError("Le nombre de runs doit être un entier positif.");
+      setFormError(t("Le nombre de runs doit être un entier positif."));
       return;
     }
     const parsedTolerance = tolerance.trim()
-      ? Number(tolerance.replace(",", "."))
+      ? parseNumber(tolerance)
       : undefined;
     if (
       parsedTolerance !== undefined &&
       (!Number.isFinite(parsedTolerance) || parsedTolerance < 0)
     ) {
-      setFormError("La tolérance doit être un nombre positif ou vide.");
+      setFormError(t("La tolérance doit être un nombre positif ou vide."));
       return;
     }
 
@@ -266,17 +265,15 @@ export function GoalSeekPanel({
 
   const apply = () => {
     if (!result) return;
-    const label = `Objectif ${resultSpec.label} ${
-      result.feasible ? "atteint" : "compromis"
-    } · ${formatMetricValue(resultMetric, result.achieved, currency)}`;
+    const label = t("Objectif {label} {value} · {resultMetric}", { label: resultSpec.label, value: result.feasible ? t("atteint") : t("compromis"), resultMetric: formatMetricValue(resultMetric, result.achieved, currency) });
     onApply(result, label);
   };
 
   return (
-    <section className="goal-seek" aria-label="Recherche d'objectif">
+    <section className="goal-seek" aria-label={t("Recherche d'objectif")}>
       <div className="goal-seek__grid">
         <SelectField
-          label="Métrique"
+          label={t("Métrique")}
           value={metric}
           disabled={running || disabled}
           onChange={(event) => {
@@ -293,36 +290,36 @@ export function GoalSeekPanel({
         </SelectField>
 
         <SelectField
-          label="Sens"
+          label={t("Sens")}
           value={comparator}
           disabled={running || disabled}
           onChange={(event) => setComparator(event.target.value as GoalComparator)}
         >
-          <option value=">=">Au moins (≥)</option>
-          <option value="<=">Au plus (≤)</option>
+          <option value=">=">{t("Au moins (≥)")}</option>
+          <option value="<=">{t("Au plus (≤)")}</option>
         </SelectField>
 
         <Field
-          label={`Cible (${unitLabel(spec.unit, currency)})`}
+          label={t("Cible ({unit})", { unit: unitLabel(spec.unit, currency) })}
           inputMode="decimal"
           value={target}
           disabled={running || disabled}
           onChange={(event) => setTarget(event.target.value)}
-          hint="Valeur demandée, lue dans le moteur."
+          hint={t("Valeur demandée, lue dans le moteur.")}
         />
 
         <Field
-          label={`Tolérance (${unitLabel(spec.unit, currency)})`}
+          label={t("Tolérance ({unit})", { unit: unitLabel(spec.unit, currency) })}
           inputMode="decimal"
           value={tolerance}
           disabled={running || disabled}
           onChange={(event) => setTolerance(event.target.value)}
-          hint="Optionnelle ; 0 par défaut."
+          hint={t("Optionnelle ; 0 par défaut.")}
         />
       </div>
 
       <fieldset className="goal-seek__levers" disabled={running || disabled}>
-        <legend>Leviers (1 à 3)</legend>
+        <legend>{t("Leviers (1 à 3)")}</legend>
         <div className="goal-seek__levers-list">
           {assumptionKeys.map((key) => {
             const hypothesis = scenario.assumptions?.[key];
@@ -339,24 +336,23 @@ export function GoalSeekPanel({
                     disabled={isLocked || (!checked && activeSelected.length >= 3)}
                   />
                   <span>{leverSpec?.label ?? key}</span>
-                  {isLocked ? <span className="ui-muted">verrouillé</span> : null}
+                  {isLocked ? <span className="ui-muted">{t("verrouillé")}</span> : null}
                   {hypothesis ? (
                     <span className="ui-muted">
-                      actuel {formatNumber(hypothesis.value, 4)}
-                      {leverSpec?.unit ? ` ${unitLabel(leverSpec.unit, currency)}` : ""}
+                      {t("actuel {value}{value2}", { value: formatNumber(hypothesis.value, 4), value2: leverSpec?.unit ? ` ${unitLabel(leverSpec.unit, currency)}` : "" })}
                     </span>
                   ) : null}
                 </label>
                 {checked ? (
                   <div className="goal-seek__bounds">
                     <Field
-                      label="Minimum"
+                      label={t("Minimum")}
                       inputMode="decimal"
                       value={bounds[key]?.min ?? ""}
                       onChange={(event) => updateBound(key, "min", event.target.value)}
                     />
                     <Field
-                      label="Maximum"
+                      label={t("Maximum")}
                       inputMode="decimal"
                       value={bounds[key]?.max ?? ""}
                       onChange={(event) => updateBound(key, "max", event.target.value)}
@@ -371,20 +367,20 @@ export function GoalSeekPanel({
 
       <div className="goal-seek__grid">
         <Field
-          label="Budget d'évaluations"
+          label={t("Budget d'évaluations")}
           inputMode="numeric"
           value={maxEvaluations}
           disabled={running || disabled}
           onChange={(event) => setMaxEvaluations(event.target.value)}
-          hint="Chaque évaluation est une simulation complète."
+          hint={t("Chaque évaluation est une simulation complète.")}
         />
         <Field
-          label="Runs par évaluation"
+          label={t("Runs par évaluation")}
           inputMode="numeric"
           value={runs}
           disabled={running || disabled}
           onChange={(event) => setRuns(event.target.value)}
-          hint="Qualité brouillon pendant la recherche."
+          hint={t("Qualité brouillon pendant la recherche.")}
         />
         <label className="goal-seek__confirm">
           <input
@@ -393,32 +389,30 @@ export function GoalSeekPanel({
             disabled={running || disabled}
             onChange={(event) => setConfirm(event.target.checked)}
           />
-          <span>Confirmer le meilleur point en qualité finale</span>
+          <span>{t("Confirmer le meilleur point en qualité finale")}</span>
         </label>
       </div>
 
       <p className="goal-seek__cost">
-        Coût maximal :{" "}
-        {formatNumber(
+        {t("Coût maximal : {maxEvaluations} runs (budget × runs) · graine {seed}.", { maxEvaluations: formatNumber(
           (Number.isInteger(Number(maxEvaluations)) ? Number(maxEvaluations) : 0) *
             (Number.isInteger(Number(runs)) ? Number(runs) : 0),
-        )}{" "}
-        runs (budget × runs) · graine {seed}.
+        ), seed })}
       </p>
 
       {formError ? (
-        <InlineAlert tone="danger" title="Formulaire incomplet">
+        <InlineAlert tone="danger" title={t("Formulaire incomplet")}>
           {formError}
         </InlineAlert>
       ) : null}
 
       <div className="goal-seek__actions">
         <Button onClick={submit} disabled={running || disabled || assumptionKeys.length === 0}>
-          Chercher l'objectif
+          {t("Chercher l'objectif")}
         </Button>
         {running ? (
           <Button variant="ghost" onClick={onCancel}>
-            Annuler l'analyse
+            {t("Annuler l'analyse")}
           </Button>
         ) : null}
       </div>
@@ -426,20 +420,20 @@ export function GoalSeekPanel({
       {running ? (
         <ProgressBar
           value={state.fraction}
-          label={`Recherche — ${state.completed} / ${state.total} évaluations`}
+          label={t("Recherche — {completed} / {total} évaluations", { completed: state.completed, total: state.total })}
         />
       ) : null}
 
       {state.status === "cancelling" ? (
         <p className="ui-muted" role="status">
-          Annulation demandée…
+          {t("Annulation demandée…")}
         </p>
       ) : null}
 
       {state.error ? (
         <InlineAlert
           tone={state.status === "cancelled" ? "neutral" : "danger"}
-          title={state.status === "cancelled" ? "Recherche annulée" : "Recherche impossible"}
+          title={state.status === "cancelled" ? t("Recherche annulée") : t("Recherche impossible")}
         >
           {state.error}
         </InlineAlert>
@@ -451,37 +445,37 @@ export function GoalSeekPanel({
             tone={result.feasible ? "ok" : result.budgetExhausted ? "warn" : "danger"}
             title={
               result.feasible
-                ? "Objectif atteint"
+                ? t("Objectif atteint")
                 : result.budgetExhausted
-                  ? "Budget épuisé — meilleur compromis"
-                  : "Cible non atteinte"
+                  ? t("Budget épuisé — meilleur compromis")
+                  : t("Cible non atteinte")
             }
           >
             {result.message}
           </InlineAlert>
           <dl className="goal-seek__figures">
             <div>
-              <dt>Valeur atteinte</dt>
+              <dt>{t("Valeur atteinte")}</dt>
               <dd>{formatMetricValue(resultMetric, result.achieved, currency)}</dd>
             </div>
             <div>
-              <dt>Cible</dt>
+              <dt>{t("Cible")}</dt>
               <dd>{formatMetricValue(resultMetric, result.target, currency)}</dd>
             </div>
             <div>
-              <dt>Écart signé</dt>
+              <dt>{t("Écart signé")}</dt>
               <dd>{formatGap(resultMetric, result.gap, currency)}</dd>
             </div>
             <div>
-              <dt>Évaluations</dt>
+              <dt>{t("Évaluations")}</dt>
               <dd>
                 {result.evaluations}
-                {result.budgetExhausted ? " (budget épuisé)" : ""}
+                {result.budgetExhausted ? t(" (budget épuisé)") : ""}
               </dd>
             </div>
           </dl>
           <div className="goal-seek__best">
-            <strong>Meilleur point</strong>
+            <strong>{t("Meilleur point")}</strong>
             <ul>
               {Object.entries(result.best).map(([key, value]) => (
                 <li key={key}>
@@ -492,13 +486,13 @@ export function GoalSeekPanel({
             </ul>
           </div>
           <details className="goal-seek__trace">
-            <summary>Voir les {result.trace.length} évaluations moteur</summary>
+            <summary>{t("Voir les {length} évaluations moteur", { length: result.trace.length })}</summary>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Point</th>
-                  <th scope="col">Valeur</th>
-                  <th scope="col">Faisable</th>
+                  <th scope="col">{t("Point")}</th>
+                  <th scope="col">{t("Valeur")}</th>
+                  <th scope="col">{t("Faisable")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -516,7 +510,7 @@ export function GoalSeekPanel({
                         .join(" · ")}
                     </td>
                     <td>{formatMetricValue(resultMetric, entry.value, currency)}</td>
-                    <td>{entry.feasible ? "oui" : "non"}</td>
+                    <td>{entry.feasible ? t("oui") : t("non")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -529,15 +523,15 @@ export function GoalSeekPanel({
               disabled={applyState.status === "running" || disabled}
             >
               {result.feasible
-                ? "Créer une branche et lancer le calcul final"
-                : "Créer une branche avec le meilleur compromis"}
+                ? t("Créer une branche et lancer le calcul final")
+                : t("Créer une branche avec le meilleur compromis")}
             </Button>
           </div>
 
           {applyState.message ? (
             <InlineAlert
               tone={applyState.status === "error" ? "danger" : "neutral"}
-              title={applyState.status === "error" ? "Application impossible" : "Branche"}
+              title={applyState.status === "error" ? t("Application impossible") : t("Branche")}
             >
               {applyState.message}
             </InlineAlert>

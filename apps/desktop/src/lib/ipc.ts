@@ -6,6 +6,8 @@ import type {
   GatewayProjectChangedParams,
   GatewayJournalClearResult,
   GatewayJourneyListResult,
+  AppLanguage,
+  AppSetLanguageResult,
   GatewayJourneyStopResult,
   GatewayJournalListParams,
   GatewayJournalListResult,
@@ -296,6 +298,12 @@ export function onGatewayJourneys(
 ): Promise<UnlistenFn> {
   if (!ipcAvailable) return Promise.resolve(() => undefined);
   return listen<GatewayJourneyListResult>("gateway:journey", (event) => handler(event.payload));
+}
+
+/** Langue des rapports, des explications et des réponses de l'IA. */
+export function setAppLanguage(language: AppLanguage): Promise<AppSetLanguageResult> {
+  if (!ipcAvailable) return Promise.resolve({ language });
+  return invoke<AppSetLanguageResult>("app_set_language", { params: { language } });
 }
 
 export function listGatewayJourneys(): Promise<GatewayJourneyListResult> {

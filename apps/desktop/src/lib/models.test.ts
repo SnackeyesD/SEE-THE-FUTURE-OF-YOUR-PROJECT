@@ -1,10 +1,9 @@
-import { MODEL_CATALOG } from "@see/protocol";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { inputLabel, modelEvents, modelInputs, unitLabel } from "./models";
+import { inputLabel, MODELS, modelEvents, modelInputs, unitLabel } from "./models";
 
 describe("modèles déclarés par le moteur", () => {
-  const depot = MODEL_CATALOG[0];
+  const depot = MODELS[0];
   const targets = [...depot.eventTargets];
   afterEach(() => {
     depot.eventTargets = [...targets];

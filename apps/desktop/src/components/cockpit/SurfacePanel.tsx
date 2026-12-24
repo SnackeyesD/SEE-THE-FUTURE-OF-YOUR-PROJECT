@@ -1,3 +1,4 @@
+import { inputNumber, parseNumber, t } from "@see/i18n";
 import type { Scenario, SurfaceAxis, SurfaceMetric } from "@see/protocol";
 import { Button, Field, InlineAlert, ProgressBar, SelectField } from "@see/ui";
 import { useMemo, useState } from "react";
@@ -62,8 +63,8 @@ function axisForm(key: string, scenario: Scenario): AxisForm {
   const bounds = numericBounds(key, scenario);
   return {
     key,
-    min: String(bounds.minimum),
-    max: String(bounds.maximum),
+    min: inputNumber(bounds.minimum),
+    max: inputNumber(bounds.maximum),
   };
 }
 
@@ -134,23 +135,23 @@ export function SurfacePanel({
   const submit = () => {
     setFormError(null);
     if (!xAxis.key || !yAxis.key) {
-      setFormError("Choisissez deux hypothèses.");
+      setFormError(t("Choisissez deux hypothèses."));
       return;
     }
     if (xAxis.key === yAxis.key) {
-      setFormError("Les deux axes doivent porter sur des hypothèses différentes.");
+      setFormError(t("Les deux axes doivent porter sur des hypothèses différentes."));
       return;
     }
-    const minimumX = Number(xAxis.min.replace(",", "."));
-    const maximumX = Number(xAxis.max.replace(",", "."));
-    const minimumY = Number(yAxis.min.replace(",", "."));
-    const maximumY = Number(yAxis.max.replace(",", "."));
+    const minimumX = parseNumber(xAxis.min);
+    const maximumX = parseNumber(xAxis.max);
+    const minimumY = parseNumber(yAxis.min);
+    const maximumY = parseNumber(yAxis.max);
     if (
       !Number.isFinite(minimumX) ||
       !Number.isFinite(maximumX) ||
       !(minimumX < maximumX)
     ) {
-      setFormError("L'axe X doit avoir un minimum strictement inférieur au maximum.");
+      setFormError(t("L'axe X doit avoir un minimum strictement inférieur au maximum."));
       return;
     }
     if (
@@ -158,11 +159,11 @@ export function SurfacePanel({
       !Number.isFinite(maximumY) ||
       !(minimumY < maximumY)
     ) {
-      setFormError("L'axe Y doit avoir un minimum strictement inférieur au maximum.");
+      setFormError(t("L'axe Y doit avoir un minimum strictement inférieur au maximum."));
       return;
     }
     if (!Number.isInteger(runsNumber) || runsNumber < 1) {
-      setFormError("Le nombre de runs doit être un entier positif.");
+      setFormError(t("Le nombre de runs doit être un entier positif."));
       return;
     }
     onRun({
@@ -203,20 +204,20 @@ export function SurfacePanel({
 
   const fallbackNotice =
     fallbackReason === "slow"
-      ? "Le rendu 3D a été signalé comme lent : la carte 2D reprend la main. Vous pouvez réessayer quand vous voulez."
+      ? t("Le rendu 3D a été signalé comme lent : la carte 2D reprend la main. Vous pouvez réessayer quand vous voulez.")
       : fallbackReason === "context_lost"
-        ? "Le contexte WebGL a été perdu : retour automatique à la carte 2D."
+        ? t("Le contexte WebGL a été perdu : retour automatique à la carte 2D.")
         : fallbackReason === "no_context"
-          ? "WebGL n'est pas disponible sur cette machine : la carte 2D reste la référence."
+          ? t("WebGL n'est pas disponible sur cette machine : la carte 2D reste la référence.")
           : decision.notice;
   const show3D = decision.view === "3d" && state.result !== null;
   const showCloud = finalRunId !== null;
 
   return (
-    <section className="surface-panel" aria-label="Surface 2D">
+    <section className="surface-panel" aria-label={t("Surface 2D")}>
       <div className="surface-panel__grid">
         <SelectField
-          label="Axe X (colonnes)"
+          label={t("Axe X (colonnes)")}
           value={xAxis.key}
           disabled={running || disabled}
           onChange={(event) => updateAxis("x", axisForm(event.target.value, scenario))}
@@ -228,14 +229,14 @@ export function SurfacePanel({
           ))}
         </SelectField>
         <Field
-          label="Minimum X"
+          label={t("Minimum X")}
           inputMode="decimal"
           value={xAxis.min}
           disabled={running || disabled}
           onChange={(event) => updateAxis("x", { min: event.target.value })}
         />
         <Field
-          label="Maximum X"
+          label={t("Maximum X")}
           inputMode="decimal"
           value={xAxis.max}
           disabled={running || disabled}
@@ -243,7 +244,7 @@ export function SurfacePanel({
         />
 
         <SelectField
-          label="Axe Y (lignes)"
+          label={t("Axe Y (lignes)")}
           value={yAxis.key}
           disabled={running || disabled}
           onChange={(event) => updateAxis("y", axisForm(event.target.value, scenario))}
@@ -255,14 +256,14 @@ export function SurfacePanel({
           ))}
         </SelectField>
         <Field
-          label="Minimum Y"
+          label={t("Minimum Y")}
           inputMode="decimal"
           value={yAxis.min}
           disabled={running || disabled}
           onChange={(event) => updateAxis("y", { min: event.target.value })}
         />
         <Field
-          label="Maximum Y"
+          label={t("Maximum Y")}
           inputMode="decimal"
           value={yAxis.max}
           disabled={running || disabled}
@@ -270,7 +271,7 @@ export function SurfacePanel({
         />
 
         <SelectField
-          label="Métrique"
+          label={t("Métrique")}
           value={metric}
           disabled={running || disabled}
           onChange={(event) => setMetric(event.target.value as SurfaceMetric)}
@@ -282,7 +283,7 @@ export function SurfacePanel({
           ))}
         </SelectField>
         <SelectField
-          label="Grille"
+          label={t("Grille")}
           value={String(gridSize)}
           disabled={running || disabled}
           onChange={(event) => setGridSize(Number(event.target.value))}
@@ -294,23 +295,22 @@ export function SurfacePanel({
           ))}
         </SelectField>
         <Field
-          label="Runs par point"
+          label={t("Runs par point")}
           inputMode="numeric"
           value={runs}
           disabled={running || disabled}
           onChange={(event) => setRuns(event.target.value)}
-          hint="Qualité brouillon, même graine partout."
+          hint={t("Qualité brouillon, même graine partout.")}
         />
       </div>
 
       <p className="surface-panel__cost">
-        Coût : {gridSize * gridSize} points ×{" "}
-        {Number.isInteger(runsNumber) ? runsNumber : 0} runs ={" "}
-        <strong>{formatNumber(cost)} runs</strong> · graine {seed}
+        {t("Coût : {gridSize} points × {runsNumber} runs =", { gridSize: gridSize * gridSize, runsNumber: Number.isInteger(runsNumber) ? runsNumber : 0 })}
+        <strong>{t("{cost} runs", { cost: formatNumber(cost) })}</strong>{" "}{t("· graine {seed}", { seed })}
       </p>
 
       {formError ? (
-        <InlineAlert tone="danger" title="Surface incomplète">
+        <InlineAlert tone="danger" title={t("Surface incomplète")}>
           {formError}
         </InlineAlert>
       ) : null}
@@ -320,11 +320,11 @@ export function SurfacePanel({
           onClick={submit}
           disabled={running || disabled || assumptionKeys.length < 2}
         >
-          Calculer la surface
+          {t("Calculer la surface")}
         </Button>
         {running ? (
           <Button variant="ghost" onClick={onCancel}>
-            Annuler la surface
+            {t("Annuler la surface")}
           </Button>
         ) : null}
       </div>
@@ -332,20 +332,20 @@ export function SurfacePanel({
       {running ? (
         <ProgressBar
           value={state.fraction}
-          label={`Surface — ${state.completedPoints} / ${state.totalPoints} points`}
+          label={t("Surface — {completedPoints} / {totalPoints} points", { completedPoints: state.completedPoints, totalPoints: state.totalPoints })}
         />
       ) : null}
 
       {state.status === "cancelling" ? (
         <p className="ui-muted" role="status">
-          Annulation demandée…
+          {t("Annulation demandée…")}
         </p>
       ) : null}
 
       {state.error ? (
         <InlineAlert
           tone={state.status === "cancelled" ? "neutral" : "danger"}
-          title={state.status === "cancelled" ? "Surface annulée" : "Surface impossible"}
+          title={state.status === "cancelled" ? t("Surface annulée") : t("Surface impossible")}
         >
           {state.error}
         </InlineAlert>
@@ -353,34 +353,34 @@ export function SurfacePanel({
 
       {state.rows.length > 0 ? (
         <div className="surface-panel__result">
-          <div className="surface-panel__view-toggle" role="group" aria-label="Vue de la surface">
+          <div className="surface-panel__view-toggle" role="group" aria-label={t("Vue de la surface")}>
             <Button
               size="small"
               variant={!show3D ? "secondary" : "ghost"}
               aria-pressed={!show3D}
               onClick={() => chooseView("2d")}
             >
-              Carte 2D
+              {t("Carte 2D")}
             </Button>
             <Button
               size="small"
               variant={show3D ? "secondary" : "ghost"}
               aria-pressed={show3D}
               disabled={!state.result}
-              title={!state.result ? "La vue 3D attend la fin du calcul." : undefined}
+              title={!state.result ? t("La vue 3D attend la fin du calcul.") : undefined}
               onClick={() => chooseView("3d")}
             >
-              Vue 3D
+              {t("Vue 3D")}
             </Button>
             {show3D ? (
               <span className="ui-muted">
-                Nuage {showCloud ? "disponible" : "indisponible sans run final"}.
+                {t("Nuage {value}.", { value: showCloud ? t("disponible") : t("indisponible sans run final") })}
               </span>
             ) : null}
           </div>
 
           {fallbackNotice ? (
-            <InlineAlert tone="neutral" title="Vue 3D">
+            <InlineAlert tone="neutral" title={t("Vue 3D")}>
               {fallbackNotice}
             </InlineAlert>
           ) : null}
@@ -414,22 +414,19 @@ export function SurfacePanel({
                   ? (x, y) => onApplyPoint({ [xAxis.key]: x, [yAxis.key]: y })
                   : undefined
               }
-              applyLabel="Appliquer au scénario"
+              applyLabel={t("Appliquer au scénario")}
             />
           )}
         </div>
       ) : (
         <p className="ui-muted">
-          Lancez une surface pour afficher la carte de chaleur. Chaque cellule sera un
-          résultat moteur complet.
+          {t("Lancez une surface pour afficher la carte de chaleur. Chaque cellule sera un résultat moteur complet.")}
         </p>
       )}
 
       {state.result ? (
         <p className="ui-muted">
-          Point courant : {xLabel} = {formatNumber(state.result.current[0] ?? 0, 4)},{" "}
-          {yLabel} = {formatNumber(state.result.current[1] ?? 0, 4)} · durée moteur{" "}
-          {formatNumber(state.result.durationMs, 0)} ms.
+          {t("Point courant : {xLabel} = {current}, {yLabel} = {current2} · durée moteur {durationMs} ms.", { xLabel, current: formatNumber(state.result.current[0] ?? 0, 4), yLabel, current2: formatNumber(state.result.current[1] ?? 0, 4), durationMs: formatNumber(state.result.durationMs, 0) })}
         </p>
       ) : null}
     </section>

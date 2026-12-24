@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",
+    "@see/i18n": "*",
     "@see/protocol": "*",
     "@see/sandbox": "*",
     "@see/ui": "*",

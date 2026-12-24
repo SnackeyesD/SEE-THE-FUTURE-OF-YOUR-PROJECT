@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { MonthlyAverage } from "@see/protocol";
 import {
   FanChart,
@@ -13,16 +14,16 @@ import { formatCurrency, formatNumber, formatProbability } from "../../lib/forma
 export type FanMode = "cash" | "profit" | "clients";
 
 const MODES = [
-  { id: "cash", label: "Trésorerie" },
-  { id: "profit", label: "Profit" },
+  { id: "cash", get label() { return t("Trésorerie"); } },
+  { id: "profit", get label() { return t("Profit"); } },
 ];
 
-const CLIENTS_MODE = { id: "clients", label: "Clients" };
+const CLIENTS_MODE = { id: "clients", get label() { return t("Clients"); } };
 
 const TITLES: Record<FanMode, string> = {
-  cash: "Trésorerie par mois",
-  profit: "Profit par mois",
-  clients: "Clients actifs par mois",
+  get cash() { return t("Trésorerie par mois"); },
+  get profit() { return t("Profit par mois"); },
+  get clients() { return t("Clients actifs par mois"); },
 };
 
 /** Convertit les bandes mensuelles du moteur en points d'éventail. */
@@ -86,17 +87,17 @@ export function FanChartPanel({
   const points = useMemo(() => fanPointsFromMonthly(monthly, mode), [monthly, mode]);
 
   return (
-    <section className="cockpit-fan" aria-label="Éventail des résultats">
+    <section className="cockpit-fan" aria-label={t("Éventail des résultats")}>
       <Tabs
         items={clients.length > 0 ? [...MODES, CLIENTS_MODE] : MODES}
         value={mode}
         onChange={(id) => onModeChange(id as FanMode)}
-        ariaLabel="Mesure affichée dans l'éventail"
+        ariaLabel={t("Mesure affichée dans l'éventail")}
       />
 
       {points.length === 0 ? (
         <p className="ui-muted">
-          Bandes P10–P90 non disponibles pour cette mesure : lancez un calcul pour les obtenir.
+          {t("Bandes P10–P90 non disponibles pour cette mesure : lancez un calcul pour les obtenir.")}
         </p>
       ) : (
         <FanChart
@@ -106,7 +107,7 @@ export function FanChartPanel({
             mode === "cash"
               ? {
                   value: threshold,
-                  label: "Trésorerie minimale",
+                  label: t("Trésorerie minimale"),
                   cdf,
                   onChange: (value) => onThresholdChange(value, false),
                   onCommit: (value) => onThresholdChange(value, true),
@@ -125,17 +126,17 @@ export function FanChartPanel({
           title={TITLES[mode]}
           description={
             mode === "cash"
-              ? "Bande P10–P90 de la trésorerie mensuelle. Le seuil interroge la CDF du moteur."
+              ? t("Bande P10–P90 de la trésorerie mensuelle. Le seuil interroge la CDF du moteur.")
               : mode === "profit"
-                ? "Bande P10–P90 du profit mensuel, tous runs retenus."
-                : "Bande P10–P90 des clients actifs : clients restés, plus les nouveaux."
+                ? t("Bande P10–P90 du profit mensuel, tous runs retenus.")
+                : t("Bande P10–P90 des clients actifs : clients restés, plus les nouveaux.")
           }
           ariaLabel={
             mode === "cash"
-              ? "Éventail de trésorerie avec bande P10–P90, seuil de trésorerie minimale et fantômes"
+              ? t("Éventail de trésorerie avec bande P10–P90, seuil de trésorerie minimale et fantômes")
               : mode === "profit"
-                ? "Éventail de profit avec bande P10–P90"
-                : "Éventail des clients actifs avec bande P10–P90"
+                ? t("Éventail de profit avec bande P10–P90")
+                : t("Éventail des clients actifs avec bande P10–P90")
           }
         />
       )}

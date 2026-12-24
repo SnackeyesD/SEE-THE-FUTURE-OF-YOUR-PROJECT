@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Badge } from "@see/ui";
 import { useEffect, useState } from "react";
 
@@ -6,8 +7,8 @@ import { getGatewayStatus, ipcAvailable, onGatewayConnections } from "../../lib/
 export function activityLabel(clients: readonly string[]): string {
   const names = [...new Set(clients)].join(", ");
   return clients.length === 1
-    ? `Un agent consulte vos projets (${names})`
-    : `${clients.length} agents consultent vos projets (${names})`;
+    ? t("Un agent consulte vos projets ({names})", { names })
+    : t("{length} agents consultent vos projets ({names})", { length: clients.length, names });
 }
 
 /** Indicateur visible tant qu'un agent externe est connecté (ADR 0023). */

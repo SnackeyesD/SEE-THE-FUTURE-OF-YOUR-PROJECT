@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 
 export function randomSeed(): number {
@@ -22,7 +23,7 @@ export function SeedControl({
   return (
     <div className="seed-control">
       <label className="seed-control__label" htmlFor="cockpit-seed">
-        Graine
+        {t("Graine")}
       </label>
       <input
         id="cockpit-seed"
@@ -42,7 +43,7 @@ export function SeedControl({
         disabled={disabled}
         onClick={onReroll ?? (() => onChange(randomSeed()))}
       >
-        Autre graine
+        {t("Autre graine")}
       </Button>
     </div>
   );

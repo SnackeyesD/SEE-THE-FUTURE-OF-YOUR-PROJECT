@@ -1,8 +1,10 @@
+import { plural, t } from "@see/i18n";
 import type { Hypothesis, Scenario } from "@see/protocol";
 import { Badge, EmptyState } from "@see/ui";
 import { useEffect, useRef } from "react";
 
 import { formatNumber, formatPercent } from "../../lib/format";
+import { sourceLabel } from "../../lib/firstScenario";
 import { INPUT_GROUPS, modelInput, unitLabel } from "../../lib/models";
 import { TriHandleSlider, type TriValue } from "./TriHandleSlider";
 
@@ -108,8 +110,8 @@ export function HypothesesPanel({
   if (keys.length === 0) {
     return (
       <EmptyState
-        title="Aucune hypothèse"
-        description="Enregistrez un scénario dans l'écran Hypothèses pour voir les curseurs du cockpit."
+        title={t("Aucune hypothèse")}
+        description={t("Enregistrez un scénario dans l'écran Hypothèses pour voir les curseurs du cockpit.")}
       />
     );
   }
@@ -125,17 +127,17 @@ export function HypothesesPanel({
     })),
     {
       id: "autres",
-      label: "Autres",
+      label: t("Autres"),
       keys: keys.filter((key) => groupOf(key) === "autres"),
     },
   ].filter((group) => group.keys.length > 0);
 
   return (
-    <section className="cockpit-hypotheses" aria-label="Hypothèses">
+    <section className="cockpit-hypotheses" aria-label={t("Hypothèses")}>
       <header className="cockpit-hypotheses__head">
-        <strong>Hypothèses</strong>
+        <strong>{t("Hypothèses")}</strong>
         <span className="ui-muted">
-          {keys.length} paramètre{keys.length > 1 ? "s" : ""}
+          {plural(keys.length, "{count} paramètre", "{count} paramètres")}
         </span>
       </header>
 
@@ -182,30 +184,30 @@ export function HypothesesPanel({
 
                 <div className="cockpit-hypothesis__meta">
                   {provenance?.kind === "benchmark" ? (
-                    <Badge tone="accent">Benchmark · {provenance.label}</Badge>
+                    <Badge tone="accent">{t("Benchmark · {label}", { label: provenance.label })}</Badge>
                   ) : hypothesis.source ? (
-                    <Badge tone="neutral">{hypothesis.source}</Badge>
+                    <Badge tone="neutral">{sourceLabel(hypothesis.source)}</Badge>
                   ) : null}
                   {hypothesis.confidence !== undefined ? (
                     <Badge tone="neutral">
-                      Confiance {formatPercent(hypothesis.confidence)}
+                      {t("Confiance {confidence}", { confidence: formatPercent(hypothesis.confidence) })}
                     </Badge>
                   ) : null}
                   <button
                     type="button"
                     className="cockpit-hypothesis__lock"
                     aria-pressed={locked}
-                    aria-label={`${locked ? "Déverrouiller" : "Verrouiller"} ${label}`}
+                    aria-label={`${locked ? t("Déverrouiller") : t("Verrouiller")} ${label}`}
                     onClick={() => onToggleLock(key)}
                   >
-                    {locked ? "Verrouillé" : "Verrou"}
+                    {locked ? t("Verrouillé") : t("Verrou")}
                   </button>
                 </div>
 
                 {reference ? (
                   <div className="cockpit-hypothesis__benchmark">
                     <span className="ui-muted">
-                      Référence : {reference.label} · {formatNumber(reference.value, 4)}
+                      {t("Référence : {label} · {value}", { label: reference.label, value: formatNumber(reference.value, 4) })}
                     </span>
                     {onResetToBenchmark ? (
                       <button
@@ -213,7 +215,7 @@ export function HypothesesPanel({
                         className="cockpit-hypothesis__reset"
                         onClick={() => onResetToBenchmark(key, reference)}
                       >
-                        Revenir au benchmark
+                        {t("Revenir au benchmark")}
                       </button>
                     ) : null}
                   </div>

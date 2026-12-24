@@ -1,3 +1,4 @@
+import { getLocale, plural, t } from "@see/i18n";
 import { leftPadFor, niceTicks, scale } from "./scale";
 
 export type VizBin = {
@@ -43,7 +44,7 @@ export function Histogram({
   ariaLabel?: string;
 }) {
   if (bins.length === 0) {
-    return <p className="ui-muted">Aucune distribution disponible.</p>;
+    return <p className="ui-muted">{t("Aucune distribution disponible.")}</p>;
   }
   const maxCount = Math.max(...bins.map((bin) => bin.count), 1);
   const xMin = bins[0].lower;
@@ -86,7 +87,10 @@ export function Histogram({
           const tooltip =
             formatTooltip ??
             ((b: VizBin) =>
-              `${formatX(b.lower)} → ${formatX(b.upper)} : ${b.count} runs${b.probability !== undefined ? ` (${(b.probability * 100).toFixed(1)} %)` : ""}`);
+              t("{label} : {value}", {
+                label: `${formatX(b.lower)} → ${formatX(b.upper)}`,
+                value: `${plural(b.count, "{count} run", "{count} runs")}${b.probability !== undefined ? ` (${new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(b.probability)})` : ""}`,
+              }));
           return (
             <rect
               key={`${bin.lower}-${index}`}

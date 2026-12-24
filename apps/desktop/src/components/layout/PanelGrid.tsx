@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { useCallback, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import {
@@ -127,7 +128,7 @@ export function PanelGrid({
 
   return (
     <div className="panel-grid" data-preset={layout.preset}>
-      <div className="panel-grid__toolbar" role="toolbar" aria-label="Disposition">
+      <div className="panel-grid__toolbar" role="toolbar" aria-label={t("Disposition")}>
         {PRESET_NAMES.map((name) => (
           <button
             key={name}
@@ -136,7 +137,7 @@ export function PanelGrid({
             aria-pressed={layout.preset === name}
             onClick={() => preset(name)}
           >
-            Disposition {PRESET_LABELS[name]}
+            {t("Disposition {PRESET_LABELS}", { PRESET_LABELS: PRESET_LABELS[name] })}
           </button>
         ))}
         <button
@@ -145,7 +146,7 @@ export function PanelGrid({
           aria-pressed={layout.fullscreen === "main"}
           onClick={() => fullscreen(layout.fullscreen === "main" ? null : "main")}
         >
-          Plein écran principal
+          {t("Plein écran principal")}
         </button>
         <button
           type="button"
@@ -153,7 +154,7 @@ export function PanelGrid({
           aria-pressed={layout.fullscreen === "secondary"}
           onClick={() => fullscreen(layout.fullscreen === "secondary" ? null : "secondary")}
         >
-          Plein écran secondaire
+          {t("Plein écran secondaire")}
         </button>
       </div>
 
@@ -166,14 +167,14 @@ export function PanelGrid({
             className="panel-grid__exit"
             onClick={() => fullscreen(null)}
           >
-            Quitter le plein écran
+            {t("Quitter le plein écran")}
           </button>
           {layout.fullscreen === "main" ? (
-            <section className="panel-grid__panel" aria-label="Principal">
+            <section className="panel-grid__panel" aria-label={t("Principal")}>
               {main}
             </section>
           ) : (
-            <section className="panel-grid__panel" aria-label="Secondaire">
+            <section className="panel-grid__panel" aria-label={t("Secondaire")}>
               {right}
             </section>
           )}
@@ -186,31 +187,31 @@ export function PanelGrid({
             gridTemplateColumns: `${fractions.left}fr 10px ${fractions.main}fr 10px ${fractions.right}fr`,
           }}
         >
-          <section className="panel-grid__panel" aria-label="Hypothèses">
+          <section className="panel-grid__panel" aria-label={t("Hypothèses")}>
             {left}
           </section>
           <div
             className="panel-grid__handle"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Redimensionner les hypothèses"
+            aria-label={t("Redimensionner les hypothèses")}
             tabIndex={0}
             onPointerDown={startDrag("left")}
             onKeyDown={resizeWithKeyboard("left")}
           />
-          <section className="panel-grid__panel" aria-label="Principal">
+          <section className="panel-grid__panel" aria-label={t("Principal")}>
             {main}
           </section>
           <div
             className="panel-grid__handle"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Redimensionner le panneau secondaire"
+            aria-label={t("Redimensionner le panneau secondaire")}
             tabIndex={0}
             onPointerDown={startDrag("right")}
             onKeyDown={resizeWithKeyboard("right")}
           />
-          <section className="panel-grid__panel" aria-label="Secondaire">
+          <section className="panel-grid__panel" aria-label={t("Secondaire")}>
             {right}
           </section>
         </div>

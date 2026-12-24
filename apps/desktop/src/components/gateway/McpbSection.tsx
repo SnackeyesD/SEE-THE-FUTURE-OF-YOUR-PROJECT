@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 import { useState } from "react";
 
@@ -28,20 +29,18 @@ export function McpbSection({ disabled, onError }: Props) {
 
   return (
     <div className="external-agents__section">
-      <h3>Claude Desktop</h3>
+      <h3>{t("Claude Desktop")}</h3>
       <p>
-        Installe See The Future comme extension de Claude Desktop : un paquet .mcpb est créé sur
-        cet ordinateur (il pointe vers l'application installée et ne contient aucun secret), puis
-        ouvert avec Claude Desktop qui demande confirmation.
+        {t("Installe See The Future comme extension de Claude Desktop : un paquet .mcpb est créé sur cet ordinateur (il pointe vers l'application installée et ne contient aucun secret), puis ouvert avec Claude Desktop qui demande confirmation.")}
       </p>
       {prepared?.command ? (
         <>
-          <p>Commande qui sera exécutée :</p>
-          <pre className="sandbox-logs" aria-label="Commande d'installation Claude Desktop">
+          <p>{t("Commande qui sera exécutée :")}</p>
+          <pre className="sandbox-logs" aria-label={t("Commande d'installation Claude Desktop")}>
             {prepared.command}
           </pre>
           {opened ? (
-            <p>Paquet ouvert : confirmez l'installation dans Claude Desktop.</p>
+            <p>{t("Paquet ouvert : confirmez l'installation dans Claude Desktop.")}</p>
           ) : null}
         </>
       ) : null}
@@ -51,11 +50,11 @@ export function McpbSection({ disabled, onError }: Props) {
             onClick={() => void run(openMcpb, () => setOpened(true))}
             disabled={disabled || busy}
           >
-            Ouvrir avec Claude Desktop
+            {t("Ouvrir avec Claude Desktop")}
           </Button>
         ) : (
           <Button onClick={() => void run(prepareMcpb, setPrepared)} disabled={disabled || busy}>
-            Installer dans Claude Desktop
+            {t("Installer dans Claude Desktop")}
           </Button>
         )}
       </div>

@@ -1,3 +1,5 @@
+import { t } from "@see/i18n";
+import { formatNumber } from "../../lib/format";
 import type { ConvergenceState } from "@see/protocol";
 import { Badge } from "@see/ui";
 
@@ -15,18 +17,16 @@ export function ConvergenceBadge({
   status?: SessionStatus;
 }) {
   if (!convergence) {
-    return <Badge tone="neutral">Convergence inconnue</Badge>;
+    return <Badge tone="neutral">{t("Convergence inconnue")}</Badge>;
   }
   const stability = Math.round(convergence.stability * 100);
   const label = convergence.converged
-    ? "Convergé"
+    ? t("Convergé")
     : status === "drafting" || status === "finalizing"
-      ? `Stabilisation ${stability} %`
-      : `Stabilité ${stability} %`;
+      ? t("Stabilisation {stability} %", { stability })
+      : t("Stabilité {stability} %", { stability });
   const tone = convergence.converged ? "ok" : stability >= 60 ? "warn" : "neutral";
-  const detail = `Variation relative max ${(convergence.maxRelativeChange * 100).toFixed(
-    1,
-  )} % · ${convergence.stableBlocks} blocs stables`;
+  const detail = t("Variation relative max {toFixed} % · {stableBlocks} blocs stables", { toFixed: formatNumber(convergence.maxRelativeChange * 100, 1), stableBlocks: convergence.stableBlocks });
   return (
     <span title={detail}>
       <Badge tone={tone}>{label}</Badge>

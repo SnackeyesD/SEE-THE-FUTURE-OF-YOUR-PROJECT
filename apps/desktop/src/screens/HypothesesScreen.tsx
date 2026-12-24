@@ -1,3 +1,4 @@
+import { inputNumber, msg, parseNumber, t } from "@see/i18n";
 import type {
   BenchmarkProvenance,
   BenchmarkRecord,
@@ -20,7 +21,7 @@ import {
 } from "@see/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ModelChooser } from "../components/hypotheses/ModelChooser";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, formatNumber } from "../lib/format";
 import { benchmarkLookup, ipcAvailable } from "../lib/ipc";
 import { changeModel } from "../lib/modelChoice";
 import {
@@ -46,12 +47,12 @@ interface Props {
 }
 
 const DISTRIBUTIONS = [
-  ["none", "Valeur fixe"],
-  ["normal", "Normale"],
-  ["lognormal", "Log-normale"],
-  ["triangular", "Triangulaire"],
-  ["uniform", "Uniforme"],
-  ["poisson", "Poisson"],
+  ["none", msg("Valeur fixe")],
+  ["normal", msg("Normale")],
+  ["lognormal", msg("Log-normale")],
+  ["triangular", msg("Triangulaire")],
+  ["uniform", msg("Uniforme")],
+  ["poisson", msg("Poisson")],
 ] as const;
 
 interface Row {
@@ -64,12 +65,16 @@ interface Row {
 
 type Rows = Record<string, Row>;
 
+function fieldText(value: number | string): string {
+  return typeof value === "string" ? value : inputNumber(value);
+}
+
 function bounds(value: number): Pick<Row, "low" | "high" | "spread"> {
   if (!Number.isFinite(value)) return { low: "", high: "", spread: "" };
   return {
-    low: String(Number((value * 0.8).toFixed(4))),
-    high: String(Number((value * 1.2).toFixed(4))),
-    spread: String(Number((value * 0.1).toFixed(4))),
+    low: inputNumber(Number((value * 0.8).toFixed(4))),
+    high: inputNumber(Number((value * 1.2).toFixed(4))),
+    spread: inputNumber(Number((value * 0.1).toFixed(4))),
   };
 }
 
@@ -79,7 +84,7 @@ function defaultRows(specs: ModelInput[]): Rows {
   for (const spec of specs) {
     const value = spec.default ?? Number.NaN;
     rows[spec.key] = {
-      value: spec.default === null ? "" : String(spec.default),
+      value: spec.default === null ? "" : inputNumber(spec.default),
       kind: "none",
       ...bounds(value),
     };
@@ -129,11 +134,11 @@ function rowsFromScenario(scenario: Scenario | null, model?: ModelName): Rows {
     const distribution = hypothesis.distribution;
     const usual = bounds(hypothesis.value);
     rows[spec.key] = {
-      value: String(hypothesis.value),
+      value: inputNumber(hypothesis.value),
       kind: distribution?.kind ?? "none",
-      low: String(distribution?.low ?? hypothesis.min ?? usual.low),
-      high: String(distribution?.high ?? hypothesis.max ?? usual.high),
-      spread: String(
+      low: fieldText(distribution?.low ?? hypothesis.min ?? usual.low),
+      high: fieldText(distribution?.high ?? hypothesis.max ?? usual.high),
+      spread: fieldText(
         isBrokenLognormal(hypothesis)
           ? Number(((distribution?.sigma ?? 0) / hypothesis.value).toFixed(4))
           : (distribution?.std ?? distribution?.sigma ?? usual.spread),
@@ -141,10 +146,6 @@ function rowsFromScenario(scenario: Scenario | null, model?: ModelName): Rows {
     };
   }
   return rows;
-}
-
-function parseNumber(raw: string): number {
-  return raw.trim() ? Number(raw.replace(",", ".")) : Number.NaN;
 }
 
 const RELIABILITY_CONFIDENCE: Record<BenchmarkRecord["reliability"], number> = {
@@ -400,7 +401,7 @@ export function HypothesesScreen({
     if (!record) return;
     setRows((current) => ({
       ...current,
-      [key]: { ...current[key], value: String(record.value) },
+      [key]: { ...current[key], value: inputNumber(record.value) },
     }));
     setApplied((current) => new Set(current).add(key));
   };
@@ -409,7 +410,7 @@ export function HypothesesScreen({
     setRows((current) => {
       const next = { ...current };
       for (const [key, record] of Object.entries(benchmarks)) {
-        next[key] = { ...next[key], value: String(record.value) };
+        next[key] = { ...next[key], value: inputNumber(record.value) };
       }
       return next;
     });
@@ -463,30 +464,30 @@ export function HypothesesScreen({
       const row = rows[spec.key];
       if (!row) continue;
       const value = parseNumber(row.value);
-      if (!Number.isFinite(value)) return `${spec.label}: valeur numérique requise.`;
-      if (value < spec.minimum) return `${spec.label}: minimum ${spec.minimum}.`;
-      if (spec.maximum !== null && value > spec.maximum) return `${spec.label}: maximum ${spec.maximum}.`;
+      if (!Number.isFinite(value)) return t("{label}: valeur numérique requise.", { label: spec.label });
+      if (value < spec.minimum) return t("{label}: minimum {minimum}.", { label: spec.label, minimum: formatNumber(spec.minimum, 4) });
+      if (spec.maximum !== null && value > spec.maximum) return t("{label}: maximum {maximum}.", { label: spec.label, maximum: formatNumber(spec.maximum, 4) });
       if (row.kind === "uniform" || row.kind === "triangular") {
         const low = parseNumber(row.low);
         const high = parseNumber(row.high);
         if (!Number.isFinite(low) || !Number.isFinite(high) || low >= high) {
-          return `${spec.label}: les bornes basse et haute sont invalides.`;
+          return t("{label}: les bornes basse et haute sont invalides.", { label: spec.label });
         }
         if (row.kind === "triangular" && (value < low || value > high)) {
-          return `${spec.label}: le mode doit rester entre les bornes.`;
+          return t("{label}: le mode doit rester entre les bornes.", { label: spec.label });
         }
       }
       if ((row.kind === "normal" || row.kind === "lognormal") && !(parseNumber(row.spread) > 0)) {
-        return `${spec.label}: l'écart-type doit être strictement positif.`;
+        return t("{label}: l'écart-type doit être strictement positif.", { label: spec.label });
       }
       if (row.kind === "lognormal" && (!(value > 0) || parseNumber(row.spread) > 2)) {
-        return `${spec.label}: une log-normale exige une valeur positive et un sigma relatif (0,1 pour environ 10 %).`;
+        return t("{label}: une log-normale exige une valeur positive et un sigma relatif (0,1 pour environ 10 %).", { label: spec.label });
       }
     }
     if (assumptions.ramp_months && !assumptions.ramp_start_share) {
-      return `${inputLabel(modelName, "ramp_start_share")}: indiquez une part inférieure à 1 pour utiliser le démarrage progressif.`;
+      return t("{modelName}: indiquez une part inférieure à 1 pour utiliser le démarrage progressif.", { modelName: inputLabel(modelName, "ramp_start_share") });
     }
-    if (!name.trim()) return "Le nom du scénario est requis.";
+    if (!name.trim()) return t("Le nom du scénario est requis.");
     return "";
   };
 
@@ -510,7 +511,7 @@ export function HypothesesScreen({
       assumptions,
       events,
       seasonality: existing?.seasonality ?? null,
-      notes: existing?.notes ?? "Hypothèses saisies dans l'interface.",
+      notes: existing?.notes ?? t("Hypothèses saisies dans l'interface."),
     };
     return change && scenario
       ? onSave(name.trim(), content, scenario.id)
@@ -526,29 +527,28 @@ export function HypothesesScreen({
     <div className="screen">
       <div className="screen__heading">
         <div>
-          <p className="ui-eyebrow">Hypothèses</p>
-          <h1>Cadrez l'incertitude</h1>
+          <p className="ui-eyebrow">{t("Hypothèses")}</p>
+          <h1>{t("Cadrez l'incertitude")}</h1>
           <p className="ui-muted">
-            Une valeur centrale suffit pour démarrer. Ajoutez une distribution pour simuler la
-            variabilité.
+            {t("Une valeur centrale suffit pour démarrer. Ajoutez une distribution pour simuler la variabilité.")}
           </p>
         </div>
         <div className="ui-actions">
-          {scenario ? <Badge tone="ok">Enregistré</Badge> : <Badge tone="warn">À définir</Badge>}
+          {scenario ? <Badge tone="ok">{t("Enregistré")}</Badge> : <Badge tone="warn">{t("À définir")}</Badge>}
           {scenario ? <Badge>{formatDateTime(scenario.updatedAt)}</Badge> : null}
         </div>
       </div>
 
       {incoming ? (
-        <InlineAlert tone="warn" title="Un autre scénario vient d'arriver">
-          <p>Votre saisie est conservée. Le charger remplacera ce que vous avez modifié.</p>
+        <InlineAlert tone="warn" title={t("Un autre scénario vient d'arriver")}>
+          <p>{t("Votre saisie est conservée. Le charger remplacera ce que vous avez modifié.")}</p>
           <Button variant="ghost" size="small" onClick={load}>
-            Charger le nouveau scénario
+            {t("Charger le nouveau scénario")}
           </Button>
         </InlineAlert>
       ) : null}
 
-      {message ? <InlineAlert tone="danger" title="Action impossible">{message}</InlineAlert> : null}
+      {message ? <InlineAlert tone="danger" title={t("Action impossible")}>{message}</InlineAlert> : null}
 
       {showChooser ? (
         <ModelChooser
@@ -561,29 +561,28 @@ export function HypothesesScreen({
       ) : (
         <>
           {change ? (
-            <InlineAlert tone="warn" title={`Nouvelle branche avec le modèle « ${model?.title} »`}>
+            <InlineAlert tone="warn" title={t("Nouvelle branche avec le modèle « {title} »", { title: model?.title })}>
               <p>
                 {change.kept.length > 0
-                  ? `Hypothèses reprises : ${change.kept.map((key) => inputLabel(modelName, key)).join(", ")}.`
-                  : "Aucune hypothèse n'a le même sens dans ce modèle."}{" "}
-                Complétez les autres. Votre scénario actuel ne change pas.
+                  ? t("Hypothèses reprises : {join}.", { join: change.kept.map((key) => inputLabel(modelName, key)).join(", ") })
+                  : t("Aucune hypothèse n'a le même sens dans ce modèle.")}{" "}{t("Complétez les autres. Votre scénario actuel ne change pas.")}
               </p>
               {change.droppedEvents > 0 ? (
                 <p>
-                  Événements sans équivalent dans ce modèle, non repris : {change.droppedEvents}.
+                  {t("Événements sans équivalent dans ce modèle, non repris : {droppedEvents}.", { droppedEvents: change.droppedEvents })}
                 </p>
               ) : null}
               <Button variant="ghost" size="small" onClick={load} disabled={busy}>
-                Garder le modèle actuel
+                {t("Garder le modèle actuel")}
               </Button>
             </InlineAlert>
           ) : null}
 
           <Card>
             <CardHeader
-              eyebrow="Scénario"
-              title="Nom et périmètre"
-              description={`${model?.summary ?? ""} Horizon : ${scope.horizonMonths} mois.`}
+              eyebrow={t("Scénario")}
+              title={t("Nom et périmètre")}
+              description={t("{summary} Horizon : {horizonMonths} mois.", { summary: model?.summary ?? "", horizonMonths: scope.horizonMonths })}
               action={
                 <Button
                   variant="ghost"
@@ -591,20 +590,20 @@ export function HypothesesScreen({
                   onClick={() => setChoosing(true)}
                   disabled={busy}
                 >
-                  Changer de modèle
+                  {t("Changer de modèle")}
                 </Button>
               }
             />
             <div className="ui-field-grid">
-              <Field label="Nom du scénario" value={name} onChange={(event) => setName(event.target.value)} />
-              <Field label="Modèle" value={model?.title ?? modelName} readOnly />
+              <Field label={t("Nom du scénario")} value={name} onChange={(event) => setName(event.target.value)} />
+              <Field label={t("Modèle")} value={model?.title ?? modelName} readOnly />
             </div>
           </Card>
 
           <Card>
             <CardHeader
-              eyebrow="Variables"
-              title="Hypothèses du moteur"
+              eyebrow={t("Variables")}
+              title={t("Hypothèses du moteur")}
               action={
                 <div className="ui-actions">
                   <Button
@@ -613,10 +612,10 @@ export function HypothesesScreen({
                     onClick={applyAllBenchmarks}
                     disabled={!hasBenchmarks}
                   >
-                    Appliquer les références
+                    {t("Appliquer les références")}
                   </Button>
                   <Button variant="ghost" size="small" onClick={() => setShowOptional((value) => !value)}>
-                    {showOptional ? "Masquer les options" : "Afficher les options"}
+                    {showOptional ? t("Masquer les options") : t("Afficher les options")}
                   </Button>
                 </div>
               }
@@ -631,36 +630,36 @@ export function HypothesesScreen({
                   <div className="assumption-row" key={spec.key}>
                     <div className="assumption-row__label">
                       <strong>{spec.label}</strong>
-                      <span className="ui-muted">{unitLabel(spec.unit, scope.currency)}{spec.required ? " · requis" : ""}</span>
+                      <span className="ui-muted">{unitLabel(spec.unit, scope.currency)}{spec.required ? t(" · requis") : ""}</span>
                       {record ? (
                         <div className="ui-actions">
-                          <Badge tone="accent">référence signée</Badge>
+                          <Badge tone="accent">{t("référence signée")}</Badge>
                           <span className="ui-muted">
                             {record.reliability} · {record.freshness} · {record.sourceDate}
                           </span>
                           {record.fallback !== "none" ? (
-                            <Badge tone="warn">fallback {record.fallback}</Badge>
+                            <Badge tone="warn">{t("fallback {fallback}", { fallback: record.fallback })}</Badge>
                           ) : null}
                           <Button
                             variant="ghost"
                             size="small"
                             onClick={() => applyBenchmark(spec.key)}
                           >
-                            {isApplied ? "Appliquée" : "Utiliser"}
+                            {isApplied ? t("Appliquée") : t("Utiliser")}
                           </Button>
                         </div>
                       ) : isApplied && savedProvenance[spec.key] ? (
-                        <Badge tone="accent">référence enregistrée</Badge>
+                        <Badge tone="accent">{t("référence enregistrée")}</Badge>
                       ) : null}
                     </div>
                     <Field
-                      label="Valeur"
+                      label={t("Valeur")}
                       value={row.value}
                       inputMode="decimal"
                       onChange={(event) => update(spec.key, { value: event.target.value })}
                     />
                     <SelectField
-                      label="Distribution"
+                      label={t("Distribution")}
                       value={row.kind}
                       onChange={(event) => {
                         const kind = event.target.value;
@@ -668,7 +667,7 @@ export function HypothesesScreen({
                           kind === "lognormal"
                             ? { spread: "0.1" }
                             : kind === "normal" && row.kind === "lognormal"
-                              ? { spread: String(Number((parseNumber(row.value) * 0.1).toFixed(4))) }
+                              ? { spread: inputNumber(Number((parseNumber(row.value) * 0.1).toFixed(4))) }
                               : {};
                         const usual = bounds(parseNumber(row.value));
                         update(spec.key, {
@@ -682,20 +681,20 @@ export function HypothesesScreen({
                     >
                       {DISTRIBUTIONS.map(([value, label]) => (
                         <option key={value} value={value}>
-                          {label}
+                          {t(label)}
                         </option>
                       ))}
                     </SelectField>
                     {row.kind === "uniform" || row.kind === "triangular" ? (
                       <>
                         <Field
-                          label="Borne basse"
+                          label={t("Borne basse")}
                           value={row.low}
                           inputMode="decimal"
                           onChange={(event) => update(spec.key, { low: event.target.value })}
                         />
                         <Field
-                          label="Borne haute"
+                          label={t("Borne haute")}
                           value={row.high}
                           inputMode="decimal"
                           onChange={(event) => update(spec.key, { high: event.target.value })}
@@ -705,13 +704,13 @@ export function HypothesesScreen({
                     {spec.warning !== null &&
                     spec.warnAbove !== null &&
                     parseNumber(row.value) > spec.warnAbove ? (
-                      <InlineAlert tone="warn" title="Valeur élevée">
+                      <InlineAlert tone="warn" title={t("Valeur élevée")}>
                         {spec.warning}
                       </InlineAlert>
                     ) : null}
                     {row.kind === "normal" || row.kind === "lognormal" ? (
                       <Field
-                        label={row.kind === "normal" ? "Écart-type" : "Sigma (0,1 ≈ 10 %)"}
+                        label={row.kind === "normal" ? t("Écart-type") : t("Sigma (0,1 ≈ 10 %)")}
                         value={row.spread}
                         inputMode="decimal"
                         onChange={(event) => update(spec.key, { spread: event.target.value })}
@@ -726,16 +725,16 @@ export function HypothesesScreen({
           <Card>
             <div className="ui-actions ui-actions--end">
               <Button variant="ghost" onClick={onBack} disabled={busy}>
-                Retour au brief
+                {t("Retour au brief")}
               </Button>
               <Button variant="secondary" onClick={() => void save()} disabled={busy}>
-                Enregistrer le scénario
+                {t("Enregistrer le scénario")}
               </Button>
               <Button
                 onClick={() => void save().then((saved) => (saved ? onNext() : undefined))}
                 disabled={busy}
               >
-                Enregistrer et simuler
+                {t("Enregistrer et simuler")}
               </Button>
             </div>
           </Card>

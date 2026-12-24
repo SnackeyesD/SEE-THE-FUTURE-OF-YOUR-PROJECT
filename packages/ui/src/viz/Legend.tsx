@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { serieStyle } from "./scale";
 
 export type LegendItem = {
@@ -22,7 +23,7 @@ export function Legend({
   onToggle: (id: string) => void;
 }) {
   return (
-    <div className="viz__legend" role="group" aria-label="Séries du graphique">
+    <div className="viz__legend" role="group" aria-label={t("Séries du graphique")}>
       {items.map((item) => {
         const off = hidden.has(item.id);
         return (

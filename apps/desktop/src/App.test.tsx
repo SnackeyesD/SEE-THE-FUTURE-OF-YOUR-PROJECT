@@ -36,6 +36,7 @@ const ipc = vi.hoisted(() => ({
   pingSidecar: vi.fn(),
   restartSidecar: vi.fn(),
   onSidecarStatus: vi.fn(),
+  setAppLanguage: vi.fn(),
   onGatewayApproval: vi.fn(),
   onGatewayProjectChanged: vi.fn(),
   onGatewayConnections: vi.fn(),
@@ -87,6 +88,7 @@ beforeEach(() => {
   ipc.listProfiles.mockResolvedValue({ profiles: [] });
   ipc.onSimulationProgress.mockResolvedValue(() => undefined);
   ipc.onSidecarStatus.mockResolvedValue(() => undefined);
+  ipc.setAppLanguage.mockResolvedValue({ language: "fr" });
   ipc.onGatewayApproval.mockResolvedValue(() => undefined);
   ipc.onGatewayProjectChanged.mockResolvedValue(() => undefined);
   ipc.onGatewayJourneys.mockResolvedValue(() => undefined);

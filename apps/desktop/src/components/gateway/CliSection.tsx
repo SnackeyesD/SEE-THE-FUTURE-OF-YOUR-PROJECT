@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 import { useEffect, useState } from "react";
 
@@ -41,26 +42,24 @@ export function CliSection({ disabled, onError }: Props) {
   if (!status) return null;
   return (
     <div className="external-agents__section">
-      <h3>Terminal : commande see</h3>
+      <h3>{t("Terminal : commande see")}</h3>
       <p>
-        Pour les agents qui exécutent des commandes (Claude Code, Codex, Gemini CLI) : une commande
-        sobre, branchée sur les mêmes outils et les mêmes permissions que le serveur MCP.
+        {t("Pour les agents qui exécutent des commandes (Claude Code, Codex, Gemini CLI) : une commande sobre, branchée sur les mêmes outils et les mêmes permissions que le serveur MCP.")}
       </p>
       {status.installed ? (
         <p>
-          Installée : <code>{status.path}</code>
+          {t("Installée :")}{" "}<code>{status.path}</code>
           {status.onPath
             ? null
-            : ` — ajoutez ${status.directory} à votre PATH pour l'appeler par « see ».`}
+            : t(" — ajoutez {directory} à votre PATH pour l'appeler par « see ».", { directory: status.directory })}
         </p>
       ) : status.occupied ? (
         <p>
-          {status.path} existe déjà et n'appartient pas à See The Future : il n'est pas modifié.
-          Utilisez « see-the-future cli … » à la place.
+          {t("{path} existe déjà et n'appartient pas à See The Future : il n'est pas modifié. Utilisez « see-the-future cli … » à la place.", { path: status.path })}
         </p>
       ) : (
         <p>
-          Crée un lien dans <code>{status.directory}</code>, sans droits administrateur. Réversible.
+          {t("Crée un lien dans")}{" "}<code>{status.directory}</code>{t(", sans droits administrateur. Réversible.")}
         </p>
       )}
       <div className="ui-actions">
@@ -70,24 +69,23 @@ export function CliSection({ disabled, onError }: Props) {
             onClick={() => void run(uninstallCli)}
             disabled={disabled || busy}
           >
-            Retirer la commande see
+            {t("Retirer la commande see")}
           </Button>
         ) : (
           <Button
             onClick={() => void run(installCli)}
             disabled={disabled || busy || status.occupied}
           >
-            Installer la commande see
+            {t("Installer la commande see")}
           </Button>
         )}
       </div>
       {status.skill ? (
         <>
           <p>
-            Skill à copier dans le dossier de Skills de votre agent (par exemple
-            ~/.claude/skills/see-the-future/SKILL.md pour Claude Code) :
+            {t("Skill à copier dans le dossier de Skills de votre agent (par exemple ~/.claude/skills/see-the-future/SKILL.md pour Claude Code) :")}
           </p>
-          <pre className="sandbox-logs" aria-label="Skill see-the-future">
+          <pre className="sandbox-logs" aria-label={t("Skill see-the-future")}>
             {status.skill}
           </pre>
         </>
