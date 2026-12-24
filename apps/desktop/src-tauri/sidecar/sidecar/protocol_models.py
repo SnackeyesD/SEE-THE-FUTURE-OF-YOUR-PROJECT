@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.22.0
+# Protocol version: 1.23.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.22.0"
+PROTOCOL_VERSION = "1.23.0"
 
 RequestId = int | str
 
@@ -1986,6 +1986,12 @@ class GatewayToolLookupBenchmarkInput(BaseModel):
 GatewayToolListModelsInput = dict[str, Any]
 
 
+class GatewayToolGetRoleGuideInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["interviewer", "modeler", "narrator"]
+
+
 GatewayToolListTemplatesInput = dict[str, Any]
 
 
@@ -3414,6 +3420,24 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     "type": "object",
     "additionalProperties": false,
     "properties": {}
+  },
+  "GatewayToolGetRoleGuideInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0025).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "role"
+    ],
+    "properties": {
+      "role": {
+        "enum": [
+          "interviewer",
+          "modeler",
+          "narrator"
+        ],
+        "description": "interviewer (décrire), modeler (chiffrer) ou narrator (expliquer)."
+      }
+    }
   },
   "GatewayToolListTemplatesInput": {
     "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",

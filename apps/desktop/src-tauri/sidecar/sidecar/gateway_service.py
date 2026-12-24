@@ -39,9 +39,10 @@ def catalog() -> tuple[Tool, ...]:
 
     from .gateway_compute import COMPUTE_TOOLS
     from .gateway_proposals import PROPOSAL_TOOLS
+    from .gateway_roles import ROLE_TOOLS
     from .gateway_tools import READ_TOOLS
 
-    return READ_TOOLS + COMPUTE_TOOLS + PROPOSAL_TOOLS
+    return READ_TOOLS + ROLE_TOOLS + COMPUTE_TOOLS + PROPOSAL_TOOLS
 
 
 def _stored_permission(tool: str, client: str) -> Permission | None:
@@ -66,12 +67,15 @@ def _persist_journal(entry: JournalEntry) -> None:
 def server() -> McpServer:
     global _server
     if _server is None:
+        from .gateway_roles import role_prompts
+
         _server = McpServer(
             tools=catalog(),
             version=__version__,
             permission_for=_stored_permission,
             journal_sink=_persist_journal,
             ui_resources=ui_resources(),
+            prompts=role_prompts(),
         )
     return _server
 

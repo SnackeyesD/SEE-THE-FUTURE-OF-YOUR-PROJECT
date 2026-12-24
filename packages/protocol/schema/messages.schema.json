@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -2831,6 +2831,15 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {}
+    },
+    "GatewayToolGetRoleGuideInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0025).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "properties": {
+        "role": { "enum": ["interviewer", "modeler", "narrator"], "description": "interviewer (décrire), modeler (chiffrer) ou narrator (expliquer)." }
+      }
     },
     "GatewayToolListTemplatesInput": {
       "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",

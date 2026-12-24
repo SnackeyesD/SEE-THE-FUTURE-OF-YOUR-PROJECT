@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.22.0
+// Protocol version: 1.23.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.22.0";
+export const PROTOCOL_VERSION = "1.23.0";
 
 export type RequestId = number | string;
 
@@ -1391,6 +1391,10 @@ export interface GatewayToolLookupBenchmarkInput {
 }
 
 export type GatewayToolListModelsInput = Record<string, unknown>;
+
+export interface GatewayToolGetRoleGuideInput {
+  role: "interviewer" | "modeler" | "narrator";
+}
 
 export type GatewayToolListTemplatesInput = Record<string, unknown>;
 
