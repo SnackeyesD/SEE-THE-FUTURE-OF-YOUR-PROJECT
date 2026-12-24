@@ -8,6 +8,12 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Modèle « service », phase 19** : activité qui vend des prestations, limitée par sa
+  capacité, avec taux d'occupation et demande refusée. Deux options pour tous les
+  modèles : investissement de départ et démarrage progressif. Nouvel exemple « Salon de
+  coiffure — Toronto ». Moteur `0.5.0`, protocole `1.26.0`.
+- Comparer deux runs de modèles différents affiche un avertissement ; un agent externe
+  reçoit le motif d'un calcul refusé au lieu d'une « erreur interne ».
 - **Moteur multi-modèles, phase 18** : un modèle de calcul déclare ses hypothèses, ses
   événements et ses métriques ; les écrans, le rapport et les outils des agents lisent
   cette déclaration (ADR 0026). Protocole `1.25.0`.

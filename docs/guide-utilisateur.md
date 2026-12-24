@@ -37,6 +37,24 @@ pour l'explication en langage naturel.
 Le panneau **« D'où vient ce chiffre ? »** montre la provenance et les bornes.
 Une valeur absente s'affiche « non disponible », jamais `0`.
 
+### Modèles de calcul
+
+| Modèle | Pour | Ce qui limite les ventes |
+|---|---|---|
+| **Dépôt de revente** | boutique, négoce, revente en ligne | le stock disponible |
+| **Service** | agence, salon, artisan, conseil | la capacité : postes, prestations par jour, jours ouvrés, taux d'occupation |
+
+Deux options existent pour les deux modèles (**Afficher les options**) :
+
+- **Investissement de départ** : il sort de la trésorerie le premier mois et se
+  répartit dans le profit sur sa durée d'amortissement. La trésorerie initiale est
+  donc le montant **avant** cet achat.
+- **Démarrage progressif** : part de la demande atteinte le premier mois, et mois où
+  elle atteint 100 %.
+
+Pour l'instant, un projet « Service » se crée avec l'exemple **Salon de coiffure —
+Toronto** ou avec un agent IA.
+
 ## 4. Explorer sans casser la référence
 
 - **Cockpit** : modifiez les hypothèses au curseur ; les drafts sont réactifs,
