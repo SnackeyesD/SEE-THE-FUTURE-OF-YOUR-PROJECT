@@ -12,7 +12,13 @@ from see_storage import AGENT_BRANCH_PREFIX, ProjectStore
 from test_gateway_compute import _project
 from test_gateway_tools import _final_run
 
-from sidecar import agent_service, gateway_proposals, gateway_service, storage_service
+from sidecar import (
+    agent_service,
+    gateway_proposals,
+    gateway_service,
+    project_service,
+    storage_service,
+)
 from sidecar.mcp_server import McpServer, ToolError
 
 UNTOUCHED_TABLES = {"gateway_journal", "schema_migrations", "sqlite_sequence"}
@@ -239,6 +245,69 @@ def test_create_project_from_template(store: ProjectStore) -> None:
     assert app.requests()[0]["kind"] == "project"
 
 
+def test_an_idea_becomes_a_project_with_a_draft_brief(store: ProjectStore) -> None:
+    app = App("accept")
+    created = _call(_server(), "create_project",
+                    {"name": " Dépôt de boissons ", "currency": "XOF", "sector": "retail"}, app)
+    project_id = created["structuredContent"]["projectId"]
+    project = store.projects.require(project_id)
+    assert (project.name, project.currency, project.sector) == (
+        "Dépôt de boissons", "XOF", "retail")
+    assert store.scenarios.list(project_id) == []
+    assert app.requests()[0]["kind"] == "project"
+    assert ("gateway.project.changed", {"projectId": project_id, "change": "project",
+                                        "client": "Claude Code"}) in app.events
+
+    app = App("accept")
+    first = _call(_server(), "propose_brief", {
+        "projectId": project_id, "problem": "Clé sk-test-1234567890abcdef dans le texte",
+        "geography": "Abidjan", "keyAssumptions": ["Demande stable", "  "]}, app, request_id=2)
+    data = first["structuredContent"]
+    assert (data["briefStatus"], data["briefVersion"]) == ("draft", 1)
+    assert data["missingFields"] == ["customer", "valueProposition", "revenueModel",
+                                     "costStructure"]
+    brief = store.briefs.latest(project_id)
+    assert brief is not None and brief.status == "draft"
+    assert "sk-test" not in str(brief.content)
+    assert brief.content["keyAssumptions"] == ["Demande stable"]
+    assert app.requests()[0]["briefBefore"] == {}
+
+
+def test_brief_proposal_merges_and_keeps_the_validated_version(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    fields = {key: "ok" for key in ("problem", "customer", "valueProposition", "revenueModel",
+                                    "costStructure", "geography", "notes")}
+    project_service.save_brief(
+        store, {"projectId": project_id, "content": fields, "status": "validated"})
+    app = App("accept")
+    _call(_server(), "propose_brief", {"projectId": project_id, "customer": "Restaurants",
+                                       "notes": ""}, app)
+    assert app.requests()[0]["briefWasValidated"] is True
+    latest, validated = store.briefs.list(project_id)
+    assert (latest.status, validated.status) == ("draft", "validated")
+    assert latest.content["customer"] == "Restaurants" and latest.content["problem"] == "ok"
+    assert "notes" not in latest.content and validated.content["notes"] == "ok"
+
+
+def test_brief_proposal_rejects_bad_or_stale_input(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    for arguments in ({}, {"unknown": "x"}, {"geography": "x" * 201}, {"currency": "euro"},
+                      {"notes": ""}):
+        app = App("accept")
+        result = _call(_server(), "propose_brief", {"projectId": project_id, **arguments}, app)
+        assert result["isError"] is True and app.requests() == [], arguments
+
+    def edit() -> None:
+        project_service.save_brief(store, {"projectId": project_id, "status": "draft",
+                                           "content": {"problem": "Saisi dans l'app"}})
+
+    stale = _call(_server(), "propose_brief", {"projectId": project_id, "problem": "Agent"},
+                  App("accept", during=edit), request_id=2)
+    assert stale["isError"] is True
+    brief = store.briefs.latest(project_id)
+    assert brief is not None and brief.content["problem"] == "Saisi dans l'app"
+
+
 def test_export_report_never_returns_a_path_or_content(store: ProjectStore) -> None:
     project_id, _ = _project(store)
     app = App("accept")
@@ -280,7 +349,8 @@ def test_proposal_tools_ask_and_are_not_destructive() -> None:
     described = McpServer(tools=gateway_proposals.PROPOSAL_TOOLS).handle(
         {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
     assert [tool["name"] for tool in described] == [
-        "propose_hypotheses", "propose_events", "create_project_from_template", "export_report"]
+        "propose_hypotheses", "propose_events", "create_project", "propose_brief",
+        "create_project_from_template", "export_report"]
     for tool in described:
         assert tool["annotations"]["destructiveHint"] is False
         assert tool["annotations"]["readOnlyHint"] is False

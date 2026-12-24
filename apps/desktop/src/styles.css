@@ -2555,6 +2555,22 @@ textarea:focus {
   gap: var(--sp-2);
 }
 
+.approval-brief {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.approval-brief dt {
+  font-weight: 600;
+}
+
+.approval-brief dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* Accepter et Refuser restent visibles même quand le détail est long. */
 .approval-card__footer {
   position: sticky;

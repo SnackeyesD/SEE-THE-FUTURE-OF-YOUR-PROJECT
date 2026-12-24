@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.20.0
+// Protocol version: 1.21.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.20.0";
+export const PROTOCOL_VERSION = "1.21.0";
 
 export type RequestId = number | string;
 
@@ -1199,6 +1199,29 @@ export interface GatewayToolCreateProjectFromTemplateInput {
   name?: string;
 }
 
+export interface GatewayToolCreateProjectInput {
+  name: string;
+  currency: string;
+  description?: string;
+  sector?: string;
+}
+
+export interface GatewayToolProposeBriefInput {
+  projectId: string;
+  problem?: string;
+  customer?: string;
+  valueProposition?: string;
+  revenueModel?: string;
+  costStructure?: string;
+  geography?: string;
+  competitors?: string;
+  constraints?: string;
+  notes?: string;
+  keyAssumptions?: string[];
+  currency?: string;
+  horizonMonths?: number;
+}
+
 export interface GatewayToolExportReportInput {
   projectId: string;
   format?: "markdown" | "pdf";
@@ -1209,7 +1232,7 @@ export interface GatewayApprovalRequestParams {
   approvalId: string;
   client: string;
   tool: string;
-  kind: "scenario" | "project" | "export";
+  kind: "scenario" | "project" | "brief" | "export";
   title: string;
   expiresInMs: number;
   projectId?: string;
@@ -1218,6 +1241,12 @@ export interface GatewayApprovalRequestParams {
   branchLabel?: string;
   before?: Scenario;
   after?: Scenario;
+  briefBefore?: Record<string, unknown>;
+  briefWasValidated?: boolean;
+  briefAfter?: Record<string, unknown>;
+  description?: string;
+  currency?: string;
+  sector?: string;
   templateId?: string;
   templateName?: string;
   format?: "markdown" | "pdf";
@@ -1231,7 +1260,7 @@ export interface GatewayApprovalClosedParams {
 
 export interface GatewayProjectChangedParams {
   projectId: string;
-  change: "run" | "scenario" | "project";
+  change: "run" | "scenario" | "brief" | "project";
   client: string;
   scenarioId?: string;
   runId?: string;

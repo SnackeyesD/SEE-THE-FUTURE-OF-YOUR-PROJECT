@@ -323,7 +323,16 @@ export function App() {
       void getProjectData({ projectId: change.projectId })
         .then((next) => {
           if (disposed || change.projectId !== activeProjectId.current) return;
-          setData((current) => (current?.scenario ? { ...current, run: next.run } : next));
+          setData((current) =>
+            current
+              ? {
+                  ...current,
+                  run: next.run,
+                  scenario: current.scenario ?? next.scenario,
+                  brief: current.brief?.id === next.brief?.id ? current.brief : next.brief,
+                }
+              : next,
+          );
         })
         .catch(() => undefined);
     }).then((stop) => {

@@ -12,7 +12,8 @@ from engine import Scenario, SimulationConfig, simulate
 from see_storage import ProjectStore
 
 from sidecar import gateway_tools, project_service, storage_service
-from sidecar.mcp_server import MAX_RESPONSE_BYTES, McpServer
+from sidecar.mcp_server import MAX_RESPONSE_BYTES, McpServer, ToolError
+from sidecar.protocol_models import GATEWAY_TOOL_SCHEMAS, GatewayToolListRunsInput
 
 SCENARIO: dict[str, Any] = {
     "name": "Boutique",
@@ -218,3 +219,20 @@ def test_denied_read_tool_is_refused_and_journaled(store: ProjectStore) -> None:
                           client="codex")
     assert reply["result"]["isError"] is True
     assert server.journal()[0]["decision"] == "deny"
+
+
+@pytest.mark.parametrize(("tool", "arguments"), [
+    ("sensitivity", {"grid": 10_000}),
+    ("sensitivity", {"runs": 10_000_000}),
+    ("goal_seek", {"maxEvaluations": 1_000_000}),
+    ("list_runs", {"projectId": "x" * 65}),
+    ("list_runs", {"projectId": "p", "cursor": "abc"}),
+])
+def test_published_limits_are_enforced(tool: str, arguments: dict[str, Any]) -> None:
+    name = "GatewayTool" + "".join(part.title() for part in tool.split("_")) + "Input"
+    assert gateway_tools._violations(GATEWAY_TOOL_SCHEMAS[name], arguments) != []
+
+
+def test_limits_are_checked_on_every_call(store: ProjectStore) -> None:
+    with pytest.raises(ToolError, match="projectId"):
+        gateway_tools._parse(GatewayToolListRunsInput, {"projectId": "x" * 65})

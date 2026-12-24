@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.20.0
+# Protocol version: 1.21.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.20.0"
+PROTOCOL_VERSION = "1.21.0"
 
 RequestId = int | str
 
@@ -1736,6 +1736,33 @@ class GatewayToolCreateProjectFromTemplateInput(BaseModel):
     name: str | None = None
 
 
+class GatewayToolCreateProjectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    currency: str
+    description: str | None = None
+    sector: str | None = None
+
+
+class GatewayToolProposeBriefInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    problem: str | None = None
+    customer: str | None = None
+    valueProposition: str | None = None
+    revenueModel: str | None = None
+    costStructure: str | None = None
+    geography: str | None = None
+    competitors: str | None = None
+    constraints: str | None = None
+    notes: str | None = None
+    keyAssumptions: list[str] | None = None
+    currency: str | None = None
+    horizonMonths: int | None = None
+
+
 class GatewayToolExportReportInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1750,7 +1777,7 @@ class GatewayApprovalRequestParams(BaseModel):
     approvalId: str
     client: str
     tool: str
-    kind: Literal["scenario", "project", "export"]
+    kind: Literal["scenario", "project", "brief", "export"]
     title: str
     expiresInMs: int
     projectId: str | None = None
@@ -1759,6 +1786,12 @@ class GatewayApprovalRequestParams(BaseModel):
     branchLabel: str | None = None
     before: Scenario | None = None
     after: Scenario | None = None
+    briefBefore: dict[str, Any] | None = None
+    briefWasValidated: bool | None = None
+    briefAfter: dict[str, Any] | None = None
+    description: str | None = None
+    currency: str | None = None
+    sector: str | None = None
     templateId: str | None = None
     templateName: str | None = None
     format: Literal["markdown", "pdf"] | None = None
@@ -1776,7 +1809,7 @@ class GatewayProjectChangedParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     projectId: str
-    change: Literal["run", "scenario", "project"]
+    change: Literal["run", "scenario", "brief", "project"]
     client: str
     scenarioId: str | None = None
     runId: str | None = None
@@ -2991,6 +3024,108 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 200
+      }
+    }
+  },
+  "GatewayToolCreateProjectInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "currency"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "currency": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$",
+        "description": "Code ISO à 3 lettres (XOF, XAF, EUR…)."
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "sector": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    }
+  },
+  "GatewayToolProposeBriefInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022). Vide : champ effacé.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "minProperties": 2,
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "problem": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "Problème concret du client."
+      },
+      "customer": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "Qui paie, où, à quelle fréquence."
+      },
+      "valueProposition": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "revenueModel": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "costStructure": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "geography": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "competitors": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "constraints": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "keyAssumptions": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "currency": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "horizonMonths": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 120
       }
     }
   },

@@ -191,4 +191,29 @@ describe("ApprovalCenter", () => {
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("téléchargement");
   });
+
+  it("montre le brief proposé et prévient qu'il repasse en brouillon", async () => {
+    render(<ApprovalCenter />);
+    await waitFor(() => expect(ipc.onGatewayApproval).toHaveBeenCalled());
+    act(() =>
+      emit({
+        method: "gateway.approval.request",
+        params: scenarioRequest({
+          kind: "brief",
+          tool: "propose_brief",
+          title: "Brief proposé pour « Boutique »",
+          before: undefined,
+          after: undefined,
+          briefBefore: { problem: "Ruptures", customer: "Ménages", notes: "Ancien" },
+          briefAfter: { problem: "Ruptures", customer: "Restaurants" },
+          briefWasValidated: true,
+        }),
+      }),
+    );
+    expect(await screen.findByText("Restaurants")).toBeInTheDocument();
+    expect(screen.getByText("Avant : Ménages")).toBeInTheDocument();
+    expect(screen.getByText("Champ vidé")).toBeInTheDocument();
+    expect(screen.queryByText("Problème")).not.toBeInTheDocument();
+    expect(screen.getByText("Votre brief validé repassera en brouillon.")).toBeInTheDocument();
+  });
 });

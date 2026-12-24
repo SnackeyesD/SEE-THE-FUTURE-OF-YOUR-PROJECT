@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -2511,6 +2511,40 @@
         "name": { "type": "string", "minLength": 1, "maxLength": 200 }
       }
     },
+    "GatewayToolCreateProjectInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "currency"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "Code ISO à 3 lettres (XOF, XAF, EUR…)." },
+        "description": { "type": "string", "maxLength": 2000 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "GatewayToolProposeBriefInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022). Vide : champ effacé.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId"],
+      "minProperties": 2,
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "problem": { "type": "string", "maxLength": 4000, "description": "Problème concret du client." },
+        "customer": { "type": "string", "maxLength": 4000, "description": "Qui paie, où, à quelle fréquence." },
+        "valueProposition": { "type": "string", "maxLength": 4000 },
+        "revenueModel": { "type": "string", "maxLength": 4000 },
+        "costStructure": { "type": "string", "maxLength": 4000 },
+        "geography": { "type": "string", "maxLength": 200 },
+        "competitors": { "type": "string", "maxLength": 4000 },
+        "constraints": { "type": "string", "maxLength": 4000 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "keyAssumptions": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 500 } },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "horizonMonths": { "type": "integer", "minimum": 1, "maximum": 120 }
+      }
+    },
     "GatewayToolExportReportInput": {
       "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
       "type": "object",
@@ -2531,7 +2565,7 @@
         "approvalId": { "type": "string" },
         "client": { "type": "string" },
         "tool": { "type": "string" },
-        "kind": { "enum": ["scenario", "project", "export"] },
+        "kind": { "enum": ["scenario", "project", "brief", "export"] },
         "title": { "type": "string" },
         "expiresInMs": { "type": "integer", "minimum": 0 },
         "projectId": { "type": "string" },
@@ -2540,6 +2574,12 @@
         "branchLabel": { "type": "string" },
         "before": { "$ref": "#/definitions/Scenario" },
         "after": { "$ref": "#/definitions/Scenario" },
+        "briefBefore": { "type": "object", "description": "Contenu du brief avant la proposition." },
+        "briefWasValidated": { "type": "boolean", "description": "Le brief validé repassera en brouillon." },
+        "briefAfter": { "type": "object", "description": "Contenu du brief si elle est acceptée." },
+        "description": { "type": "string" },
+        "currency": { "type": "string" },
+        "sector": { "type": "string" },
         "templateId": { "type": "string" },
         "templateName": { "type": "string" },
         "format": { "enum": ["markdown", "pdf"] },
@@ -2563,7 +2603,7 @@
       "required": ["projectId", "change", "client"],
       "properties": {
         "projectId": { "type": "string" },
-        "change": { "enum": ["run", "scenario", "project"] },
+        "change": { "enum": ["run", "scenario", "brief", "project"] },
         "client": { "type": "string" },
         "scenarioId": { "type": "string" },
         "runId": { "type": "string" }

@@ -124,6 +124,8 @@ def test_refused_or_expired_proposals_write_nothing(
     arguments = {
         "propose_hypotheses": _raise_price(project_id),
         "propose_events": {"projectId": project_id, "add": [EVENT]},
+        "create_project": {"name": "Piège", "currency": "XOF"},
+        "propose_brief": {"projectId": project_id, "problem": "Ruptures de stock"},
         "create_project_from_template": {"templateId": TEMPLATE_ID, "name": "Piège"},
         "export_report": {"projectId": project_id, "format": "pdf"},
     }[tool]
