@@ -8,6 +8,17 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Modèle « production et restauration », phase 23** : activité qui transforme des
+  matières (café, food truck, atelier), limitée par la demande, la capacité et, au
+  besoin, les matières disponibles, pertes comprises.
+- **Emprunt et délais de paiement**, facultatifs, pour tous les modèles : emprunt à
+  mensualités constantes, ventes payées en retard, ventes jamais payées et délai accordé
+  par les fournisseurs. Résultats et dossier montrent l'emprunt restant dû, les ventes
+  pas encore encaissées et les achats pas encore payés, et signalent un projet rentable
+  mais à court d'argent. Nouvel exemple : un atelier de biscuits à Berlin. Moteur
+  `0.7.0`, protocole `1.30.0`.
+- Corrigé : les longs libellés restent dans le graphique de sensibilité, et une option déjà
+  enregistrée reste visible dans l'écran Hypothèses.
 - **Cinq langues, phase 22 (premier lot)** : anglais, espagnol, français, allemand et
   portugais du Brésil, hors ligne, au choix dans les Réglages. Écrans, dossier Markdown et
   PDF, provenance, explication et réponses de l'IA suivent la langue ; nombres et dates

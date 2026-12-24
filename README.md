@@ -25,8 +25,8 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
   tirages avec graine et version du moteur. Annulation possible, et seuls les
   runs finaux sont enregistrés.
 - **Projets locaux** : SQLite, branches, versions nommées, archives `.simproj`.
-  Trois projets d'exemple sont importables (`data/examples`) : un dépôt de revente,
-  un salon de coiffure et un logiciel par abonnement.
+  Quatre projets d'exemple sont importables (`data/examples`) : un dépôt de revente,
+  un salon de coiffure, un logiciel par abonnement et un atelier de biscuits.
 - **Assistant IA « bring your own AI »** :
   - fournisseurs possibles : OpenAI, Anthropic, Gemini, Mistral, DeepSeek,
     Groq, OpenRouter, Together, NVIDIA, Cloudflare Workers AI, tout service
@@ -177,7 +177,7 @@ UI React ──invoke/events──▶ shell Rust (Tauri 2) ──JSON-RPC 2.0 (N
 ```
 
 - **Protocole** : il est défini une seule fois dans
-  `packages/protocol/schema/messages.schema.json` (version courante `1.29.0`).
+  `packages/protocol/schema/messages.schema.json` (version courante `1.30.0`).
   Les types TypeScript et Python en sont générés.
 - **Moteur** : il est le seul à produire des chiffres. Il dépend uniquement de
   numpy et pydantic, et ses tirages sont reproductibles par préfixe

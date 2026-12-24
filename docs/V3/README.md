@@ -57,7 +57,7 @@ V4.101 : [ADR 0026](../adr/0026-modeles-de-calcul.md) (modèles de calcul),
 | 20 — Choix du modèle | **terminée** (2026-12-24), protocole `1.27.0` | [`README.md`](20-choix-du-modele/README.md) |
 | 21 — Modèle « abonnement » | **terminée** (2026-12-24), protocole `1.28.0`, moteur `0.6.0` | [`README.md`](21-modele-abonnement/README.md) |
 | 22 — Cinq langues | **fait** (2026-12-24), protocole `1.29.0` ; relecture native à faire | [`README.md`](22-cinq-langues/README.md) |
-| 23 — Production, emprunt, retards | à faire (V4.101, avant la V4.2) | [`README.md`](23-modele-production/README.md) |
+| 23 — Production, emprunt, retards | **terminée** (2026-12-25), protocole `1.30.0`, moteur `0.7.0` | [`README.md`](23-modele-production/README.md) |
 | 24 — Remarques des essais | à faire (V4.101, avant la V4.2) | [`README.md`](24-remarques-des-essais/README.md) |
 
 ## Règle d'or

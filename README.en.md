@@ -14,13 +14,14 @@ understands and explains; the engine computes. No simulation figure comes from a
 
 ## What the app does
 
-- **Three calculation models**: resale, service (capacity-limited) and subscription.
+- **Four calculation models**: resale, service (capacity-limited), subscription, and
+  production or food service. Loans and late payments are optional in all of them.
   The AI suggests one and says why; you decide.
 - **Interactive cockpit**: assumptions, dated events, P10–P90 fan chart, 2D surface,
   goal seeking and a 3D view with a 2D fallback.
 - **Reproducible simulation**: responsive drafts, then final runs of 5,000 draws with
   their seed and engine version. Only final runs are saved.
-- **Local projects**: SQLite, branches, named versions, `.simproj` archives, and three
+- **Local projects**: SQLite, branches, named versions, `.simproj` archives, and four
   example projects (`data/examples`).
 - **Bring your own AI**: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, OpenRouter,
   Together, NVIDIA, Cloudflare Workers AI, any OpenAI-compatible service, or a local
