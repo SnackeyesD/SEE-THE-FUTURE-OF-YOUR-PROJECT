@@ -1,5 +1,5 @@
 import type { Hypothesis, ScenarioRecord } from "@see/protocol";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,7 @@ const ipc = vi.hoisted(() => ({
 }));
 vi.mock("../lib/ipc", () => ipc);
 
-import { modelInputs } from "../lib/models";
+import { MODELS, modelInputs } from "../lib/models";
 import { project } from "../test/fixtures";
 import { HypothesesScreen } from "./HypothesesScreen";
 
@@ -172,9 +172,21 @@ describe("HypothesesScreen", () => {
   it("montre les modèles et leur limite avant toute saisie d'un premier scénario", async () => {
     render(view(null));
     expect(screen.queryByRole("button", { name: "Enregistrer le scénario" })).toBeNull();
-    expect(screen.getAllByText(/^Limite :/)).toHaveLength(2);
+    expect(screen.getAllByText(/^Limite :/)).toHaveLength(MODELS.length);
     await choose("Service");
     expect(screen.getByText("Taux d'occupation maximal réaliste")).toBeTruthy();
+  });
+
+  it("alerte sur un taux de départ qui ressemble à un taux annuel", async () => {
+    render(view(null));
+    await choose("Abonnement");
+    const row = screen.getByText("Part des clients qui partent chaque mois").closest(".assumption-row");
+    const field = within(row as HTMLElement).getByLabelText("Valeur");
+    await userEvent.type(field, "0,05");
+    expect(screen.queryByText("Valeur élevée")).toBeNull();
+    await userEvent.clear(field);
+    await userEvent.type(field, "0,4");
+    expect(screen.getByText("Valeur élevée")).toBeTruthy();
   });
 
   it("choisit sans IA avec trois questions, et sait dire qu'aucun modèle ne convient", async () => {
@@ -186,6 +198,8 @@ describe("HypothesesScreen", () => {
     await userEvent.selectOptions(screen.getByLabelText(/clients paient/), "purchase");
     expect(screen.getAllByText("Proposé")).toHaveLength(1);
     await userEvent.selectOptions(screen.getByLabelText(/clients paient/), "subscription");
+    expect(screen.getAllByText("Proposé")).toHaveLength(1);
+    await userEvent.selectOptions(screen.getByLabelText(/limite vos ventes/), "stock");
     expect(screen.queryByText("Proposé")).toBeNull();
     expect(screen.getByText("Aucun modèle ne correspond à vos réponses")).toBeTruthy();
   });

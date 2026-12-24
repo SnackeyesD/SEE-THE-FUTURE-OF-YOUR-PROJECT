@@ -104,6 +104,33 @@ describe("ResultsScreen", () => {
     expect(screen.getByText("Non disponible")).toBeInTheDocument();
   });
 
+  it("affiche les abonnés, et « non disponible » pour une durée sans départ", () => {
+    const { result } = runRecord;
+    if (!result) throw new Error("résultat attendu");
+    const values = result.monthly.values.map((entry) => ({
+      ...entry, clientsP10: 80, clientsP50: 100, clientsP90: 130,
+    }));
+    renderScreen({
+      run: {
+        ...runRecord,
+        result: {
+          ...result,
+          model: "subscription",
+          monthly: { ...result.monthly, values },
+          breakEven: { ...result.breakEven, clientLifetimeMonths: null, acquisitionPaybackMonths: 2 },
+        },
+      },
+    });
+
+    expect(screen.getByText("50 clients actifs")).toBeInTheDocument();
+    expect(screen.getByText("P10–P90 : 80 – 130")).toBeInTheDocument();
+    expect(screen.getByText("Aucun départ dans ce scénario")).toBeInTheDocument();
+    expect(screen.getByText("2 mois")).toBeInTheDocument();
+    expect(screen.getByText("Clients actifs par mois")).toBeInTheDocument();
+    expect(screen.queryByText("Taux d'occupation moyen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nouveaux clients refusés")).not.toBeInTheDocument();
+  });
+
   it("n'affiche pas de capacité pour un dépôt", () => {
     renderScreen();
     expect(screen.queryByText("Taux d'occupation moyen")).not.toBeInTheDocument();
