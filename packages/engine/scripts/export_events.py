@@ -1,7 +1,8 @@
-"""Génère le catalogue d'événements TypeScript depuis le moteur.
+"""Génère les catalogues TypeScript (événements et modèles) depuis le moteur.
 
-Le catalogue est une **donnée** du moteur (:data:`engine.EVENT_CATALOG`).
-L'UI ne doit ni le recopier à la main ni le demander au sidecar au runtime :
+Les catalogues sont des **données** du moteur (:data:`engine.EVENT_CATALOG` et
+la déclaration de chaque modèle de :data:`engine.models.MODELS`).
+L'UI ne doit ni les recopier à la main ni les demander au sidecar au runtime :
 ce script produit ``packages/protocol/src/catalog.generated.ts`` et
 ``--check`` échoue si le fichier n'est plus synchronisé.
 
@@ -17,12 +18,14 @@ import sys
 from pathlib import Path
 
 from engine.events import EVENT_CATALOG, EVENT_TARGETS
+from engine.models import INPUT_GROUPS, MODELS
 
 ROOT = Path(__file__).resolve().parents[3]
 TARGET = ROOT / "packages/protocol/src/catalog.generated.ts"
 
 HEADER = """// AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/engine/engine/events.py (EVENT_CATALOG)
+//         packages/engine/engine/models (MODELS)
 // Regenerate with: npm run catalog:generate
 import type { DistributionSpec, ScenarioEvent } from "./generated";
 
@@ -42,6 +45,30 @@ export type EventCatalogEntry = {
   mode: "multiplicative" | "additive";
   allowedTargets: EventCatalogTarget[];
   defaultMagnitude: DistributionSpec;
+};
+
+export type ModelInput = {
+  key: string;
+  label: string;
+  /** Unité neutre : `currency`, `currency/unit`, `currency/month` ou un texte. */
+  unit: string;
+  group: string;
+  required: boolean;
+  minimum: number;
+  maximum: number | null;
+  default: number | null;
+};
+
+export type ModelDeclaration = {
+  name: string;
+  title: string;
+  summary: string;
+  inputs: ModelInput[];
+  eventTargets: string[];
+  /** Métriques facultatives produites ; les autres sont « non disponible ». */
+  metrics: string[];
+  benchmarkSector: string | null;
+  benchmarkSubsector: string | null;
 };
 """
 
@@ -69,6 +96,34 @@ def entries() -> list[dict[str, object]]:
     return result
 
 
+def models() -> list[dict[str, object]]:
+    return [
+        {
+            "name": model.name,
+            "title": model.title,
+            "summary": model.summary,
+            "inputs": [
+                {
+                    "key": spec.key,
+                    "label": spec.label,
+                    "unit": spec.unit,
+                    "group": spec.group,
+                    "required": spec.required,
+                    "minimum": spec.minimum,
+                    "maximum": spec.maximum,
+                    "default": spec.default,
+                }
+                for spec in model.inputs
+            ],
+            "eventTargets": list(model.event_targets),
+            "metrics": list(model.metrics),
+            "benchmarkSector": model.benchmark_sector,
+            "benchmarkSubsector": model.benchmark_subsector,
+        }
+        for model in MODELS.values()
+    ]
+
+
 def render() -> str:
     catalog = entries()
     body = ",\n".join(
@@ -88,7 +143,17 @@ def render() -> str:
         + ",\n];\n\n"
         + "export const EVENT_CATALOG_BY_TYPE: Record<EventType, EventCatalogEntry> = {\n"
         + by_type
-        + ",\n};\n"
+        + ",\n};\n\n"
+        + "/** Groupes d'hypothèses, dans l'ordre d'affichage. */\n"
+        + "export const INPUT_GROUPS: Array<{ id: string; label: string }> = "
+        + json.dumps(
+            [{"id": key, "label": label} for key, label in INPUT_GROUPS.items()],
+            ensure_ascii=False,
+            indent=2,
+        )
+        + ";\n\nexport const MODEL_CATALOG: ModelDeclaration[] = "
+        + json.dumps(models(), ensure_ascii=False, indent=2)
+        + ";\n"
     )
 
 

@@ -12,7 +12,6 @@ from .aggregation import (
     CONVERGENCE_SAMPLE_LIMIT,
     AggregationState,
     HistogramRange,
-    build_break_even,
     build_histogram,
     build_metrics,
     build_monthly,
@@ -30,7 +29,7 @@ from .draws import DrawBank
 from .errors import EngineError, SimulationCancelled
 from .events import build_event_modifiers, draw_events
 from .models import get_model
-from .models.retail_depot import DEFAULT_SEASONALITY
+from .models.base import DEFAULT_SEASONALITY
 from .progressive import (
     MAX_PARTIALS,
     CancelToken,
@@ -330,7 +329,7 @@ def simulate(
             config,
         ),
         sensitivity=build_sensitivity(samples, profit),
-        break_even=build_break_even(samples),
+        break_even=model.break_even(samples),
         approximations=sorted(approximations) or None,
         quality=quality,
         convergence=tracker.state,

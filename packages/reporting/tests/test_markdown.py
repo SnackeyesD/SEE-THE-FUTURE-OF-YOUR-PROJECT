@@ -284,3 +284,16 @@ def test_hypotheses_use_the_unit_declared_by_the_engine() -> None:
     assert "1,00 mois" in text
     assert "220,00 unités/mois" in text
     assert "0,04 XAF" not in text
+
+
+def test_a_dollar_project_never_mentions_another_currency() -> None:
+    payload = _payload(result=_result(currency="USD"))
+    payload["project"]["currency"] = "USD"
+    payload["scenario"]["currency"] = "USD"
+    payload["scenario"]["assumptions"]["fixed_costs_monthly"] = {"value": 900.0}
+    payload["scenario"]["assumptions"]["initial_cash"] = {"value": 5000.0}
+    text = build_markdown(ReportInput.model_validate(payload))
+    assert "14 200,00 USD/unité" in text
+    assert "900,00 USD/mois" in text
+    assert "5 000,00 USD" in text
+    assert not any(code in text for code in ("FCFA", "XOF", "XAF", "currency"))

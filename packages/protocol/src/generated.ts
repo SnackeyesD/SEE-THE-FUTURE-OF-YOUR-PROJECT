@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.24.0
+// Protocol version: 1.25.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.24.0";
+export const PROTOCOL_VERSION = "1.25.0";
 
 export type RequestId = number | string;
 
@@ -147,10 +147,10 @@ export interface Metrics {
   meanTax: number;
   meanCashEnd: number;
   meanUnitsSold: number;
-  meanUnitsLost: number;
-  meanStockoutMonths: number;
-  meanEndStock: number;
-  meanInventoryValue: number;
+  meanUnitsLost: number | null;
+  meanStockoutMonths: number | null;
+  meanEndStock: number | null;
+  meanInventoryValue: number | null;
   meanProfitMargin: number;
   cashNegativeProbability?: number;
   meanMinCash?: number;
@@ -182,8 +182,8 @@ export interface MonthlyAverage {
   meanProfit: number;
   meanDemand: number;
   meanUnitsSold: number;
-  meanStockEnd: number;
-  stockoutProbability: number;
+  meanStockEnd: number | null;
+  stockoutProbability: number | null;
   profitP10?: number | null;
   profitP50?: number | null;
   profitP90?: number | null;
@@ -273,7 +273,7 @@ export interface ProjectListParams {
 export interface ProjectCreateParams {
   name: string;
   description?: string;
-  currency?: string;
+  currency: string;
   sector?: string | null;
 }
 

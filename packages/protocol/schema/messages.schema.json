@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -395,10 +395,10 @@
         "meanTax": { "type": "number" },
         "meanCashEnd": { "type": "number" },
         "meanUnitsSold": { "type": "number" },
-        "meanUnitsLost": { "type": "number" },
-        "meanStockoutMonths": { "type": "number" },
-        "meanEndStock": { "type": "number" },
-        "meanInventoryValue": { "type": "number" },
+        "meanUnitsLost": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "meanStockoutMonths": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "meanEndStock": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "meanInventoryValue": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "meanProfitMargin": { "type": "number" },
         "cashNegativeProbability": { "type": "number" },
         "meanMinCash": { "type": "number" },
@@ -464,8 +464,8 @@
         "meanProfit": { "type": "number" },
         "meanDemand": { "type": "number" },
         "meanUnitsSold": { "type": "number" },
-        "meanStockEnd": { "type": "number" },
-        "stockoutProbability": { "type": "number" },
+        "meanStockEnd": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "stockoutProbability": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "profitP10": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "profitP50": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
         "profitP90": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
@@ -677,7 +677,7 @@
     "ProjectCreateParams": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name"],
+      "required": ["name", "currency"],
       "properties": {
         "name": { "type": "string" },
         "description": { "type": "string" },
