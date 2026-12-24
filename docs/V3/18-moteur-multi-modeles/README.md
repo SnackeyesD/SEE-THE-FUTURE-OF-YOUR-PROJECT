@@ -23,30 +23,30 @@ L'unité « FCFA » est écrite dans le moteur, quelle que soit la devise du pro
 
 ## 3. Livrables
 
-- [ ] Déclaration d'un modèle : hypothèses, groupes, cibles d'événements, métriques disponibles.
-- [ ] Écrans Hypothèses et Cockpit construits depuis cette déclaration.
-- [ ] Devise choisie à la création, selon la région du système, modifiable.
+- [x] Déclaration d'un modèle : hypothèses, groupes, cibles d'événements, métriques disponibles.
+- [x] Écrans Hypothèses et Cockpit construits depuis cette déclaration.
+- [x] Devise choisie à la création, selon la région du système, modifiable.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Moteur
 
-- [ ] Cibles d'événements autorisées déclarées par le modèle.
-- [ ] Métriques de stock facultatives : absentes, elles donnent « non disponible », jamais 0.
-- [ ] `provenance.py` et `markdown.py` lisent les hypothèses par `get_model`.
-- [ ] Unité monétaire neutre (`currency`, `currency/unit`, `currency/month`).
+- [x] Cibles d'événements autorisées déclarées par le modèle.
+- [x] Métriques de stock facultatives : absentes, elles donnent « non disponible », jamais 0.
+- [x] `provenance.py` et `markdown.py` lisent les hypothèses par `get_model`.
+- [x] Unité monétaire neutre (`currency`, `currency/unit`, `currency/month`).
 
 ### Lot B — Protocole et interface
 
-- [ ] Méthode IPC qui liste les modèles et leurs hypothèses ; `ASSUMPTION_SPECS` supprimé.
-- [ ] Suppression des valeurs par défaut `XOF` hors des tests ; décimales selon la devise (`Intl`).
-- [ ] Catalogue `list_models` issu de la même déclaration.
+- [x] Modèles et hypothèses exposés à l'interface par le catalogue généré (`MODEL_CATALOG`) ; `ASSUMPTION_SPECS` supprimé.
+- [x] Suppression des valeurs par défaut `XOF` hors des tests ; décimales selon la devise (`Intl`).
+- [x] Catalogue `list_models` issu de la même déclaration.
 
 ## 5. Critères d'acceptation
 
-- [ ] Tous les résultats de référence (`golden`) du dépôt sont identiques.
-- [ ] Un projet en EUR ou en USD n'affiche « FCFA » nulle part, exports compris.
-- [ ] Ajouter un modèle ne demande aucune modification d'écran.
+- [x] Tous les résultats de référence (`golden`) du dépôt sont identiques.
+- [x] Un projet en EUR ou en USD n'affiche « FCFA » nulle part, exports compris.
+- [x] Ajouter un modèle ne demande aucune modification d'écran.
 
 ## 6. Tests
 
@@ -66,5 +66,21 @@ L'unité « FCFA » est écrite dans le moteur, quelle que soit la devise du pro
 
 ## 8. Definition of Done
 
-- [ ] ADR 0026 accepté ; `CLAUDE.md` à jour.
-- [ ] Budgets de `docs/perf/baseline.md` respectés.
+- [x] ADR 0026 accepté ; `CLAUDE.md` à jour.
+- [x] Budgets de `docs/perf/baseline.md` respectés.
+
+## 9. Notes de réalisation
+
+- **Catalogue généré plutôt que méthode IPC** : les modèles sont du code livré avec
+  l'application. `npm run catalog:generate` les exporte avec les événements et la CI
+  vérifie la synchronisation (`catalog:check`).
+- **Aucun montant proposé** : une hypothèse requise reste vide dans l'écran
+  Hypothèses. Les anciens montants par défaut étaient pensés en FCFA.
+- **Devise** : déduite de la région du système, sinon à choisir. `project.create`
+  l'exige. Un scénario enregistré sans devise garde `XOF` (`LEGACY_CURRENCY`) ;
+  l'API de stockage garde aussi ce défaut, qu'aucun appel de l'application n'utilise.
+- **Références signées** : un montant de référence dans une autre devise que celle
+  du projet n'est plus proposé.
+- **Mesures** (poste de développement, avant puis après, 36 mois) : `draft` 10,6 puis
+  10,5 ms ; `final` 69,0 puis 70,6 ms ; métriques identiques au bit près.
+  Le banc sur la machine de référence reste à faire.

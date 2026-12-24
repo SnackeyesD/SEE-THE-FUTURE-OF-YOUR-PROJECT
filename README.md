@@ -100,7 +100,7 @@ npm run dev
 | `npm run typecheck` | TypeScript strict |
 | `npm run ui:check` | Garde-fous du design system (tokens, polices, styles morts) |
 | `npm run protocol:generate` / `protocol:check` | Types TS et Python générés depuis le schéma / vérification |
-| `npm run catalog:generate` / `catalog:check` | Catalogue d'événements exporté depuis le moteur / vérification |
+| `npm run catalog:generate` / `catalog:check` | Catalogues d'événements et de modèles exportés depuis le moteur / vérification |
 | `npm run mcp-app:build` / `mcp-app:check` | Vue MCP Apps autonome / vérification (à jour, sans URL externe, ≤ 150 kB gzip) |
 | `npm run secrets:check` | Aucun secret dans les fichiers suivis |
 | `npm run <paquet>:sync` / `:test` / `:lint` | Pour `sidecar`, `engine`, `providers`, `storage`, `agent`, `sandbox`, `benchmarks`, `reporting` |
@@ -174,7 +174,7 @@ UI React ──invoke/events──▶ shell Rust (Tauri 2) ──JSON-RPC 2.0 (N
 ```
 
 - **Protocole** : il est défini une seule fois dans
-  `packages/protocol/schema/messages.schema.json` (version courante `1.24.0`).
+  `packages/protocol/schema/messages.schema.json` (version courante `1.25.0`).
   Les types TypeScript et Python en sont générés.
 - **Moteur** : il est le seul à produire des chiffres. Il dépend uniquement de
   numpy et pydantic, et ses tirages sont reproductibles par préfixe
