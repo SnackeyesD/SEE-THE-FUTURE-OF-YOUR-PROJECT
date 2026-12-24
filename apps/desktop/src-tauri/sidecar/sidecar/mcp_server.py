@@ -59,6 +59,12 @@ METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
 RESOURCE_NOT_FOUND = -32002
+UNSUPPORTED_VERSION = -32022
+STATELESS_VERSION = "2026-07-28"
+PROTOCOL_VERSION_META = "io.modelcontextprotocol/protocolVersion"
+SERVER_INFO_META = "io.modelcontextprotocol/serverInfo"
+CACHEABLE_METHODS = frozenset(
+    {"server/discover", "tools/list", "resources/list", "resources/read"})
 
 Permission = Literal["allow", "ask", "deny"]
 Outbound = Callable[[dict[str, Any]], None]
@@ -142,6 +148,7 @@ class Tool:
         return description
 
 
+CLIENT_CAPABILITIES_META = "io.modelcontextprotocol/clientCapabilities"
 UI_EXTENSION = "io.modelcontextprotocol/ui"
 UI_MIME_TYPE = "text/html;profile=mcp-app"
 
@@ -172,6 +179,10 @@ def declares_ui(params: dict[str, Any]) -> bool:
     """Vrai si le client déclare l'extension MCP Apps avec le type HTML attendu."""
 
     capabilities = params.get("capabilities")
+    if capabilities is None:
+        # Révision 2026-07-28 : pas d'initialize, chaque requête porte ses capacités.
+        meta = params.get("_meta")
+        capabilities = meta.get(CLIENT_CAPABILITIES_META) if isinstance(meta, dict) else None
     extensions = capabilities.get("extensions") if isinstance(capabilities, dict) else None
     ui = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
     mime_types = ui.get("mimeTypes") if isinstance(ui, dict) else None
@@ -230,6 +241,28 @@ class McpServer:
     def handle(self, message: Any, *, client: str = "", connection_id: str = "",
                outbound: Outbound | None = None,
                notify_app: AppNotifier | None = None) -> dict[str, Any] | None:
+        reply = self._dispatch(message, client=client, connection_id=connection_id,
+                               outbound=outbound, notify_app=notify_app)
+        if reply is not None and "result" in reply and _is_stateless(message):
+            self._complete_stateless(message["method"], reply["result"])
+        return reply
+
+    def _complete_stateless(self, method: str, result: dict[str, Any]) -> None:
+        """Champs exigés par la révision 2026-07-28 dans chaque résultat.
+
+        ``ttlMs`` vaut 0 et la portée reste privée : rien n'est à conserver par le
+        client, les données sont celles de l'utilisateur.
+        """
+
+        result["resultType"] = "complete"
+        if method in CACHEABLE_METHODS:
+            result["ttlMs"] = 0
+            result["cacheScope"] = "private"
+        result["_meta"] = {**(result.get("_meta") or {}), SERVER_INFO_META: self._server_info()}
+
+    def _dispatch(self, message: Any, *, client: str, connection_id: str,
+                  outbound: Outbound | None,
+                  notify_app: AppNotifier | None) -> dict[str, Any] | None:
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
             return _error(None, INVALID_REQUEST, "message JSON-RPC 2.0 attendu")
         method = message.get("method")
@@ -251,8 +284,10 @@ class McpServer:
 
         version_error = self._check_request_version(params)
         if version_error is not None:
-            return _error(request_id, INVALID_PARAMS, version_error,
-                          {"supported": list(SUPPORTED_MCP_VERSIONS)})
+            return _error(request_id, UNSUPPORTED_VERSION,
+                          f"version MCP non prise en charge : {version_error[:40]}",
+                          {"supported": list(SUPPORTED_MCP_VERSIONS),
+                           "requested": version_error[:40]})
 
         if method == "initialize":
             with self._state_lock:
@@ -266,25 +301,28 @@ class McpServer:
         if method == "ping":
             return _result(request_id, {})
         if method == "tools/list":
-            with_ui = self._ui_enabled(connection_id)
+            with_ui = self._ui_enabled(connection_id, params)
             return _result(request_id, {"tools": [
                 tool.describe(with_ui=with_ui) for tool in self.tools
             ]})
         if method == "resources/list" and self.ui_resources:
-            resources = self.ui_resources if self._ui_enabled(connection_id) else ()
+            resources = self.ui_resources if self._ui_enabled(connection_id, params) else ()
             return _result(request_id, {"resources": [item.describe() for item in resources]})
         if method == "resources/read" and self.ui_resources:
             uri = params.get("uri")
             resource = next((item for item in self.ui_resources if item.uri == uri), None)
             if resource is None:
-                return _error(request_id, RESOURCE_NOT_FOUND, "ressource inconnue",
+                code = INVALID_PARAMS if _is_stateless(message) else RESOURCE_NOT_FOUND
+                return _error(request_id, code, "ressource inconnue",
                               {"uri": uri if isinstance(uri, str) else None})
             return _result(request_id, resource.read())
         if method == "tools/call":
             return self._call(request_id, params, client, connection_id, outbound, notify_app)
         return _error(request_id, METHOD_NOT_FOUND, f"méthode MCP non prise en charge : {method}")
 
-    def _ui_enabled(self, connection_id: str) -> bool:
+    def _ui_enabled(self, connection_id: str, params: dict[str, Any]) -> bool:
+        if declares_ui(params):
+            return True
         with self._state_lock:
             return connection_id in self._ui_connections
 
@@ -350,13 +388,15 @@ class McpServer:
 
     @staticmethod
     def _check_request_version(params: dict[str, Any]) -> str | None:
+        """Version demandée par la requête si elle n'est pas prise en charge."""
+
         meta = params.get("_meta")
         if not isinstance(meta, dict):
             return None
         for key, value in meta.items():
             if key.endswith("protocolVersion") and isinstance(value, str):
                 if value not in SUPPORTED_MCP_VERSIONS:
-                    return f"version MCP non prise en charge : {value}"
+                    return value
         return None
 
     def _call(self, request_id: Any, params: dict[str, Any], client: str,
@@ -508,6 +548,16 @@ def _tool_error(message: str, code: str = "tool_error") -> dict[str, Any]:
         "structuredContent": {"error": {"code": code, "message": message}},
         "isError": True,
     }
+
+
+def _is_stateless(message: dict[str, Any]) -> bool:
+    """Requête de la révision 2026-07-28, qui porte sa version dans ``_meta``."""
+
+    if message.get("method") == "server/discover":
+        return True
+    params = message.get("params")
+    meta = params.get("_meta") if isinstance(params, dict) else None
+    return isinstance(meta, dict) and meta.get(PROTOCOL_VERSION_META) == STATELESS_VERSION
 
 
 def _result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:

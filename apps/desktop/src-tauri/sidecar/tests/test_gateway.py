@@ -69,7 +69,8 @@ def test_stateless_request_with_unknown_version_is_refused() -> None:
     reply = McpServer().handle(
         _request("tools/list", {"_meta": {"io.modelcontextprotocol/protocolVersion": "1999"}})
     )
-    assert reply["error"]["code"] == INVALID_PARAMS
+    assert reply["error"]["code"] == -32022
+    assert reply["error"]["data"]["requested"] == "1999"
     assert LATEST_MCP_VERSION in reply["error"]["data"]["supported"]
 
 
@@ -298,6 +299,38 @@ def test_ui_metadata_only_for_clients_declaring_mcp_apps() -> None:
 
     server.disconnect("c-ui")
     assert all("_meta" not in tool for tool in listing("c-ui").values())
+
+
+def test_stateless_requests_declare_mcp_apps_themselves() -> None:
+    server = _ui_server()
+    capabilities = {"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": [UI_MIME_TYPE]}}}
+    meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": capabilities}
+    tools = server.handle(_request("tools/list", {"_meta": meta}),
+                          connection_id="c")["result"]["tools"]
+    assert any("_meta" in tool for tool in tools)
+    plain = server.handle(_request("tools/list"), connection_id="c")["result"]["tools"]
+    assert all("_meta" not in tool for tool in plain)
+
+
+def test_stateless_results_carry_the_required_fields() -> None:
+    server = _ui_server()
+    version = {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}}
+    uri = "ui://see-the-future/run-results"
+    for method, params in (("server/discover", {}), ("tools/list", {}), ("resources/list", {}),
+                           ("resources/read", {"uri": uri})):
+        result = server.handle(_request(method, {**params, **version}))["result"]
+        assert result["resultType"] == "complete"
+        assert (result["ttlMs"], result["cacheScope"]) == (0, "private")
+        info = result["_meta"]["io.modelcontextprotocol/serverInfo"]
+        assert info["name"] == "see-the-future"
+    called = server.handle(_request("tools/call", {"name": "echo", "arguments": {}, **version}))
+    assert called["result"]["resultType"] == "complete" and "ttlMs" not in called["result"]
+
+    missing = server.handle(_request("resources/read", {"uri": "ui://autre", **version}))
+    assert missing["error"]["code"] == -32602
+    old = server.handle(_request("tools/list"))["result"]
+    assert set(old) == {"tools"}, "les révisions antérieures gardent leur format"
 
 
 def test_wrong_mime_type_or_no_view_means_text_only() -> None:
