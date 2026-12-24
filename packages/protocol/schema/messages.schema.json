@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -2486,7 +2486,8 @@
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche source ; par défaut la branche active." },
-        "changes": { "type": "object", "minProperties": 1, "maxProperties": 30, "description": "Hypothèses remplacées, par clé (get_project).", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "number" }, "min": { "type": "number" }, "max": { "type": "number" }, "distribution": { "type": "object", "description": "Loi : kind (normal, triangular…) et ses paramètres." }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "source": { "type": "string", "maxLength": 500 }, "description": { "type": "string", "maxLength": 2000 } } } }
+        "model": { "enum": ["retail_depot"], "description": "Modèle de calcul (list_models), requis pour un projet sans scénario." },
+        "changes": { "type": "object", "minProperties": 1, "maxProperties": 30, "description": "Hypothèses par clé (get_project, list_models).", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "number" }, "min": { "type": "number" }, "max": { "type": "number" }, "distribution": { "type": "object", "description": "Loi : kind et ses paramètres (list_models)." }, "certain": { "type": "boolean", "description": "true si la valeur est connue avec certitude (sans loi)." }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "source": { "type": "string", "maxLength": 500 }, "description": { "type": "string", "maxLength": 2000 } } } }
       }
     },
     "GatewayToolProposeEventsInput": {
@@ -2824,6 +2825,12 @@
         "subsector": { "type": "string", "maxLength": 80 },
         "asOf": { "type": "string", "format": "date", "description": "Date de référence AAAA-MM-JJ." }
       }
+    },
+    "GatewayToolListModelsInput": {
+      "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
     },
     "GatewayToolListTemplatesInput": {
       "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",

@@ -87,6 +87,14 @@ class RetailDepotModel:
     """Modèle d'un dépôt de revente avec stock, pertes et réapprovisionnement."""
 
     name = "retail_depot"
+    title = "Dépôt de revente"
+    summary = (
+        "Achat puis revente d'un produit moyen, mois par mois : un prix, un coût d'achat, "
+        "une demande, un stock avec pertes et réapprovisionnement, des coûts fixes. "
+        "Les ventes d'un mois sont limitées au stock disponible ce mois-là : un stock cible "
+        "inférieur à 1 mois bride les ventes, et sans stock initial le début se passe sans vente."
+    )
+    inputs = INPUT_SPECS
 
     def resolve(self, scenario: Scenario) -> dict[str, Hypothesis]:
         unknown = sorted(set(scenario.assumptions) - set(INPUTS))

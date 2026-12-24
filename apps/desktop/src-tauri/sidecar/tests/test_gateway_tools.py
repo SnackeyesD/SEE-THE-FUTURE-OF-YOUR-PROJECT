@@ -77,7 +77,7 @@ def test_catalogue_is_read_only_and_uses_protocol_schemas() -> None:
     described = tools["result"]["tools"]
     assert [tool["name"] for tool in described] == [
         "list_projects", "get_project", "list_scenarios", "list_runs",
-        "get_results", "get_provenance", "lookup_benchmark", "list_templates",
+        "get_results", "get_provenance", "lookup_benchmark", "list_models", "list_templates",
     ]
     for tool in described:
         assert tool["annotations"]["readOnlyHint"] is True
@@ -183,6 +183,7 @@ def test_user_text_is_data_and_secrets_are_masked(store: ProjectStore) -> None:
         ("list_scenarios", {"projectId": project_id}),
         ("list_runs", {"projectId": project_id}),
         ("get_results", {"projectId": project_id}),
+        ("list_models", {}),
         ("list_templates", {}),
     ]:
         result = _call(name, arguments)

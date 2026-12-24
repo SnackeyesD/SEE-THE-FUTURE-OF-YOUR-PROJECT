@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from engine import Scenario, SimulationConfig, simulate
 from see_storage import AGENT_BRANCH_PREFIX, ProjectStore
 from test_gateway_compute import _project
 from test_gateway_tools import _final_run
@@ -16,6 +17,7 @@ from sidecar import (
     agent_service,
     gateway_proposals,
     gateway_service,
+    gateway_tools,
     project_service,
     storage_service,
 )
@@ -402,3 +404,113 @@ def test_template_opens_on_its_base_scenario(store: ProjectStore) -> None:
     default = store.scenarios.default(project_id)
     assert default is not None and default.parent_id is None
     assert len(store.scenarios.list(project_id)) == 2
+
+
+def _first(project_id: str, **changes: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "initial_cash": {"value": 500_000, "certain": True, "source": "l'utilisateur"},
+        "unit_price": {"value": 600,
+                       "distribution": {"kind": "triangular", "low": 500, "mode": 600,
+                                        "high": 700}},
+        "unit_cost": {"value": 450, "confidence": 0.9,
+                      "distribution": {"kind": "lognormal", "mean": math.log(450),
+                                       "sigma": 0.1}},
+        "fixed_costs_monthly": {"value": 150_000, "certain": True},
+        "demand_mean_monthly": {"value": 2000,
+                                "distribution": {"kind": "uniform", "low": 1500, "high": 2500}},
+    }
+    merged = {key: value for key, value in {**base, **changes}.items() if value is not None}
+    return {"projectId": project_id, "model": "retail_depot", "changes": merged}
+
+
+def _empty_project(store: ProjectStore) -> str:
+    project = store.projects.create("Dépôt", currency="XOF")
+    store.briefs.add_version(project.id, {"horizonMonths": 24})
+    return project.id
+
+
+def test_first_hypotheses_create_a_simulable_scenario(store: ProjectStore) -> None:
+    project_id = _empty_project(store)
+    app = App("accept")
+    result = _call(_server(), "propose_hypotheses", _first(project_id), app)
+
+    assert result["isError"] is False, result
+    data = result["structuredContent"]
+    assert data["estimated"] == ["demand_mean_monthly", "fixed_costs_monthly", "unit_cost",
+                                 "unit_price"]
+    request = app.requests()[0]
+    assert request["kind"] == "scenario" and "before" not in request
+    record = store.scenarios.default(project_id)
+    assert record is not None and record.id == data["branch"]["id"]
+    assert record.branch_label.startswith(AGENT_BRANCH_PREFIX) and record.parent_id is None
+    assert record.scenario == request["after"]
+    assert (record.scenario["currency"], record.scenario["horizonMonths"]) == ("XOF", 24)
+    cost = record.scenario["assumptions"]["unit_cost"]
+    assert (cost["source"], cost["confidence"]) == (gateway_proposals.AGENT_ESTIMATE, 0.3)
+    assert "certain" not in record.scenario["assumptions"]["initial_cash"]
+
+    run = simulate(Scenario.model_validate(record.scenario),
+                   SimulationConfig(runs=500, seed=7))
+    assert math.isfinite(run.metrics.p50)
+
+
+@pytest.mark.parametrize(("changes", "message"), [
+    ({"unit_cost": None, "initial_cash": None}, "initial_cash (Trésorerie initiale), unit_cost"),
+    ({"unit_price": {"value": 600}}, "incertitude non précisée : unit_price"),
+    ({"unit_price": {"value": 600, "certain": True,
+                     "distribution": {"kind": "normal", "mean": 600, "std": 10}}}, "certaine"),
+    ({"unit_price": {"value": 600,
+                     "distribution": {"kind": "uniform", "low": 50, "high": 60}}}, "hors de"),
+    ({"unit_price": {"value": 600, "distribution": {"kind": "lognormal", "mean": 600,
+                                                    "sigma": 0.1}}}, "ln(value)"),
+    ({"unit_price": {"value": 600, "distribution": {"kind": "normal", "mean": 600}}}, "std"),
+    ({"surprise": {"value": 1, "certain": True}}, "surprise"),
+])
+def test_first_hypotheses_reject_incomplete_input(store: ProjectStore, changes: dict[str, Any],
+                                                  message: str) -> None:
+    project_id = _empty_project(store)
+    before = _rows(store)
+    app = App("accept")
+    result = _call(_server(), "propose_hypotheses", _first(project_id, **changes), app)
+    assert result["isError"] is True and message in result["content"][0]["text"]
+    assert app.requests() == [] and _rows(store) == before
+
+
+def test_first_hypotheses_need_a_model_and_an_empty_project(store: ProjectStore) -> None:
+    project_id = _empty_project(store)
+    arguments = _first(project_id)
+    del arguments["model"]
+    refused = _call(_server(), "propose_hypotheses", arguments, App("accept"))
+    assert "retail_depot" in refused["content"][0]["text"]
+
+    def user_saves() -> None:
+        store.scenarios.add(project_id, "À moi", "retail_depot", {"name": "À moi"})
+
+    late = _call(_server(), "propose_hypotheses", _first(project_id),
+                 App("accept", during=user_saves))
+    assert late["isError"] is True and "pendant la validation" in late["content"][0]["text"]
+    assert [item.name for item in store.scenarios.list(project_id)] == ["À moi"]
+
+
+def test_list_models_matches_the_engine() -> None:
+    listing = gateway_tools.list_models({})
+    specs = {item["key"]: item for item in listing["models"][0]["inputs"]}
+    assert {key for key, item in specs.items() if item["required"]} == {
+        "initial_cash", "unit_price", "unit_cost", "fixed_costs_monthly", "demand_mean_monthly"}
+    assert specs["loss_rate"]["default"] == 0.02 and "FCFA" not in str(listing)
+
+
+def test_later_proposals_keep_the_first_branch_and_the_estimate_label(
+    store: ProjectStore,
+) -> None:
+    project_id = _empty_project(store)
+    first = _call(_server(), "propose_hypotheses", _first(project_id),
+                  App("accept"))["structuredContent"]["branch"]["id"]
+    second = _call(_server(), "propose_hypotheses", {
+        "projectId": project_id,
+        "changes": {"fixed_costs_monthly": {"value": 200_000, "certain": True,
+                                            "confidence": 0.9}},
+    }, App("accept"))["structuredContent"]["branch"]["id"]
+    costs = store.scenarios.get(second).scenario["assumptions"]["fixed_costs_monthly"]
+    assert (costs["source"], costs["confidence"]) == (gateway_proposals.AGENT_ESTIMATE, 0.3)
+    assert store.scenarios.default(project_id).id == first

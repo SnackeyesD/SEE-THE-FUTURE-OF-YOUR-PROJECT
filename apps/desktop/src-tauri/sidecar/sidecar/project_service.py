@@ -104,6 +104,10 @@ def _advance(store: ProjectStore, project_id: str, target: str) -> None:
     )
 
 
+def mark_hypotheses_set(store: ProjectStore, project_id: str) -> None:
+    _advance(store, project_id, "hypotheses_set")
+
+
 def data(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
     project_id = _required_text(params, "projectId")
     store.projects.require(project_id)

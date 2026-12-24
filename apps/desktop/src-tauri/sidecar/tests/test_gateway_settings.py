@@ -41,7 +41,7 @@ def _call(server: McpServer, client: str, name: str, arguments: dict[str, Any]) 
 
 def test_tools_list_defaults_and_common_rules(store: ProjectStore) -> None:
     tools = {tool["name"]: tool for tool in gateway_service.tools()["tools"]}
-    assert len(tools) == 18
+    assert len(tools) == 19
     assert tools["list_projects"]["defaultPermission"] == "allow"
     assert tools["list_projects"]["approval"] is False
     assert tools["propose_events"]["defaultPermission"] == "ask"

@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.21.0
+// Protocol version: 1.22.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.21.0";
+export const PROTOCOL_VERSION = "1.22.0";
 
 export type RequestId = number | string;
 
@@ -1184,7 +1184,8 @@ export interface GatewayToolSensitivityInput {
 export interface GatewayToolProposeHypothesesInput {
   projectId: string;
   scenarioId?: string;
-  changes: Record<string, { value: number; min?: number; max?: number; distribution?: Record<string, unknown>; confidence?: number; source?: string; description?: string }>;
+  model?: "retail_depot";
+  changes: Record<string, { value: number; min?: number; max?: number; distribution?: Record<string, unknown>; certain?: boolean; confidence?: number; source?: string; description?: string }>;
 }
 
 export interface GatewayToolProposeEventsInput {
@@ -1388,6 +1389,8 @@ export interface GatewayToolLookupBenchmarkInput {
   subsector?: string;
   asOf?: string;
 }
+
+export type GatewayToolListModelsInput = Record<string, unknown>;
 
 export type GatewayToolListTemplatesInput = Record<string, unknown>;
 

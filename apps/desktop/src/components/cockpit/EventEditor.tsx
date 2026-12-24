@@ -55,7 +55,7 @@ function parseMagnitude(
   }
   if (kind === "lognormal") {
     if (!positive(magnitude.mean) || !positive(magnitude.sigma)) {
-      return "Renseignez moyenne et sigma.";
+      return "Renseignez une valeur médiane positive et sigma.";
     }
     if (magnitude.sigma! <= 0) return "Sigma doit être strictement positif.";
     return null;
@@ -75,6 +75,17 @@ function parseMagnitude(
     return null;
   }
   return null;
+}
+
+/** Le moteur attend le logarithme de la médiane ; l'écran affiche la médiane. */
+function medianText(mean: number | undefined): string {
+  if (mean === undefined || !Number.isFinite(mean)) return "";
+  return String(Number(Math.exp(mean).toPrecision(10)));
+}
+
+function logMean(raw: string): number | undefined {
+  const value = Number(raw);
+  return raw.trim() !== "" && value > 0 ? Math.log(value) : undefined;
 }
 
 /** Une magnitude multiplicative doit rester strictement positive (règle moteur). */
@@ -372,14 +383,14 @@ export function EventEditor({
           ) : kind === "lognormal" ? (
             <div className="ui-field-grid">
               <Field
-                label="Moyenne"
+                label="Valeur médiane"
                 type="number"
                 step="any"
-                value={String(draft.magnitude.mean ?? "")}
-                onChange={(change) => patchMagnitude({ mean: numeric(change.target.value) })}
+                value={medianText(draft.magnitude.mean)}
+                onChange={(change) => patchMagnitude({ mean: logMean(change.target.value) })}
               />
               <Field
-                label="Sigma"
+                label="Sigma (0,1 ≈ 10 %)"
                 type="number"
                 step="any"
                 value={String(draft.magnitude.sigma ?? "")}
