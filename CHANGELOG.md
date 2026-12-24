@@ -8,6 +8,9 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Agents externes, phase 12** : un agent peut proposer les premières hypothèses d'un
+  projet vide (`propose_hypotheses` avec `model`) après avoir lu les modèles de calcul
+  (`list_models`, `see models list`). Protocole `1.22.0`.
 - Un agent externe peut créer un projet vide (`create_project`) et proposer son
   brief (`propose_brief`), validés dans l'application ; protocole `1.21.0`,
   commandes `see project new` et `see propose brief`.
@@ -89,6 +92,11 @@ et le versionnage sémantique.
 
 ### Corrigé
 
+- Loi log-normale : l'écran Hypothèses et l'éditeur d'événements enregistraient la valeur
+  au lieu de son logarithme, ce qui faisait échouer la simulation. Les scénarios touchés
+  sont réparés au prochain enregistrement.
+- Écran Hypothèses : enregistrer ne remplace plus la source et la confiance des lignes
+  inchangées par « utilisateur ».
 - Les limites publiées des outils (longueurs, formats, taille de grille, nombre
   d'évaluations) sont vérifiées par la passerelle pour chaque appel.
 - Un run final lancé par un agent s'affiche sans recharger le projet (protocole

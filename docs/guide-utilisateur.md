@@ -111,6 +111,9 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
    aide-moi à le décrire ». Vous validez la création, puis le brief, enregistré
    en **brouillon** ; vous seul le validez dans l'écran Brief. Une saisie en
    cours n'est jamais remplacée.
+   Il peut ensuite proposer les premières hypothèses. La fenêtre les montre toutes et
+   signale celles qui sont une **estimation de l'agent**, sans source : vérifiez-les
+   avant de vous fier aux résultats.
 
 Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
 autorisations permanentes, affiche le journal des 100 derniers appels (sans
