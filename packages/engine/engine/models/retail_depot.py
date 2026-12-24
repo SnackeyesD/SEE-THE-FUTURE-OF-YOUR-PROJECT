@@ -6,7 +6,17 @@ import numpy as np
 
 from ..events import EventModifiers
 from ..scenario import BreakEven
-from .base import OPTIONAL_METRICS, BatchResult, DeclaredModel, InputSpec
+from .base import (
+    COMMON_OPTIONS,
+    STOCK_METRICS,
+    BatchResult,
+    DeclaredModel,
+    InputSpec,
+    depreciation,
+    event_matrix,
+    monthly_depreciation,
+    ramped_demand,
+)
 
 INPUT_SPECS: tuple[InputSpec, ...] = (
     InputSpec("initial_cash", "Trésorerie initiale", "currency", minimum=0.0, group="finance"),
@@ -94,6 +104,7 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         required=False,
         group="finance",
     ),
+    *COMMON_OPTIONS,
 )
 
 INPUTS: dict[str, InputSpec] = {spec.key: spec for spec in INPUT_SPECS}
@@ -119,7 +130,7 @@ class RetailDepotModel(DeclaredModel):
         "loss_rate",
         "reorder_lead_time_months",
     )
-    metrics = OPTIONAL_METRICS
+    metrics = STOCK_METRICS
     benchmark_sector = "retail"
     benchmark_subsector = "alimentation_generale"
 
@@ -127,7 +138,7 @@ class RetailDepotModel(DeclaredModel):
         mean_price = float(samples["unit_price"].mean())
         mean_cost = float(samples["unit_cost"].mean())
         mean_logistics = float(samples["logistics_cost_per_unit"].mean())
-        mean_fixed = float(samples["fixed_costs_monthly"].mean())
+        mean_fixed = float(samples["fixed_costs_monthly"].mean()) + monthly_depreciation(samples)
         unit_margin = mean_price - mean_cost - mean_logistics
         units = mean_fixed / unit_margin if unit_margin > 0 else None
         return BreakEven(
@@ -159,35 +170,15 @@ class RetailDepotModel(DeclaredModel):
         lead_time = inputs["reorder_lead_time_months"]
         tax_rate = inputs["tax_rate"]
 
-        factors = modifiers.factors if modifiers is not None else {}
-        offsets = modifiers.offsets if modifiers is not None else {}
+        cost_matrix = event_matrix(cost, "unit_cost", modifiers)
+        fixed_matrix = event_matrix(fixed, "fixed_costs_monthly", modifiers)
+        loss_matrix = event_matrix(loss_rate, "loss_rate", modifiers)
+        demand_matrix = event_matrix(demand_mean, "demand_mean_monthly", modifiers)
+        logistics_matrix = event_matrix(logistics_cost, "logistics_cost_per_unit", modifiers)
+        lead_matrix = event_matrix(lead_time, "reorder_lead_time_months", modifiers)
 
-        def prepare(base: np.ndarray, target: str) -> np.ndarray | None:
-            """Prépare ``base × facteur + décalage`` pour toute la durée.
-
-            ``None`` signifie « aucun modificateur » : le tableau d'origine
-            reste alors utilisé tel quel, ce qui garde le chemin sans événement
-            identique au bit près. Les matrices sont calculées une fois par lot,
-            pas une fois par mois.
-            """
-
-            factor = factors.get(target)
-            offset = offsets.get(target)
-            if factor is None and offset is None:
-                return None
-            matrix = base[:, None] if factor is None else base[:, None] * factor
-            if offset is not None:
-                matrix = matrix + offset
-            # Transposée pour que ``matrix[month]`` soit un vecteur contigu :
-            # les opérations mensuelles du modèle restent séquentielles.
-            return matrix.T
-
-        cost_matrix = prepare(cost, "unit_cost")
-        fixed_matrix = prepare(fixed, "fixed_costs_monthly")
-        loss_matrix = prepare(loss_rate, "loss_rate")
-        demand_matrix = prepare(demand_mean, "demand_mean_monthly")
-        logistics_matrix = prepare(logistics_cost, "logistics_cost_per_unit")
-        lead_matrix = prepare(lead_time, "reorder_lead_time_months")
+        demand_matrix = ramped_demand(inputs, demand_mean, demand_matrix, horizon)
+        amortised = depreciation(inputs, horizon)
 
         sigma = np.sqrt(np.log1p(demand_cv**2))
         seasonal_series = seasonality[np.arange(horizon) % seasonality.shape[0]]
@@ -203,6 +194,8 @@ class RetailDepotModel(DeclaredModel):
 
         stock = np.array(inputs["initial_stock"], dtype=np.float64, copy=True)
         cash = np.array(inputs["initial_cash"], dtype=np.float64, copy=True)
+        if amortised is not None:
+            cash = cash - inputs["investment"]
 
         revenue_monthly = np.empty((run_count, horizon), dtype=np.float64)
         profit_monthly = np.empty((run_count, horizon), dtype=np.float64)
@@ -251,6 +244,8 @@ class RetailDepotModel(DeclaredModel):
             logistics = sold * logistics_month
             loss_cost = lost * cost_month
             taxable = revenue - cogs - logistics - fixed_month - loss_cost
+            if amortised is not None:
+                taxable = taxable - amortised[month]
             tax = np.maximum(taxable, 0.0) * tax_rate
             net = taxable - tax
 
@@ -266,6 +261,8 @@ class RetailDepotModel(DeclaredModel):
             lost_monthly[:, month] = lost
             tax_monthly[:, month] = tax
             costs_monthly[:, month] = cogs + logistics + fixed_month + loss_cost + tax
+            if amortised is not None:
+                costs_monthly[:, month] += amortised[month]
             cash_monthly[:, month] = cash
 
             target = demand_base * seasonal * target_stock_months

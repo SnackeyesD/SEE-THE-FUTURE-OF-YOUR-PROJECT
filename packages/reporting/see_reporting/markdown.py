@@ -236,6 +236,30 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
             format_optional(metrics.median_break_even_month, lambda v: f"mois {v}"),
         ),
     ]
+    model = get_model(report.result.model)
+    if "occupancy" in model.metrics:
+        rows.extend(
+            [
+                (
+                    "Capacité vendable par mois",
+                    format_optional(
+                        metrics.mean_capacity_monthly,
+                        lambda v: f"{format_number(v, 1)} {model.sold_label}",
+                    ),
+                ),
+                (
+                    "Taux d'occupation moyen",
+                    format_optional(metrics.mean_occupancy, format_ratio),
+                ),
+                (
+                    "Demande refusée sur l'horizon",
+                    format_optional(
+                        metrics.mean_unmet_demand,
+                        lambda v: f"{format_number(v, 1)} {model.sold_label}",
+                    ),
+                ),
+            ]
+        )
     break_even_rows = [
         (
             "Charges fixes mensuelles",
@@ -243,7 +267,7 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
         ),
         ("Marge unitaire", format_money(break_even.unit_margin, currency)),
         (
-            "Unités mensuelles au point mort",
+            f"{model.sold_label.capitalize()} mensuelles au point mort",
             format_optional(break_even.break_even_units_monthly, lambda v: format_number(v, 1)),
         ),
         (
@@ -253,6 +277,14 @@ def _results(lines: list[str], report: ReportInput, currency: str) -> None:
     ]
     lines.extend(["## Résultats du calcul final", "", "| Indicateur | Valeur |", "|---|---|"])
     lines.extend(f"| {label} | {value} |" for label, value in rows)
+    if any(entry.hypothesis == "investment" for entry in report.result.sensitivity):
+        lines.extend(
+            [
+                "",
+                "L'investissement est payé en trésorerie le premier mois et réparti dans le "
+                "profit sur sa durée d'amortissement.",
+            ]
+        )
     lines.extend(["", "### Point mort structurel", "", "| Élément | Valeur |", "|---|---|"])
     lines.extend(f"| {label} | {value} |" for label, value in break_even_rows)
     lines.append("")

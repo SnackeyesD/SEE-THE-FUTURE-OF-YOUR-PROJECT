@@ -4,7 +4,7 @@ Le moteur est le seul producteur de chiffres de simulation.
 Il ne dépend ni de l'UI, ni du réseau, ni d'un fournisseur IA.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 from .draws import DrawBank, DrawSlot
 from .errors import EngineError, SimulationCancelled, UnknownModelError

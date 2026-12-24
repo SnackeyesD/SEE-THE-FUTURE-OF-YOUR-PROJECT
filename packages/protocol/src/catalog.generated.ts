@@ -32,6 +32,8 @@ export type ModelInput = {
   minimum: number;
   maximum: number | null;
   default: number | null;
+  /** Option commune à tous les modèles, sans effet tant qu'elle n'est pas saisie. */
+  option: boolean;
 };
 
 export type ModelDeclaration = {
@@ -42,6 +44,8 @@ export type ModelDeclaration = {
   eventTargets: string[];
   /** Métriques facultatives produites ; les autres sont « non disponible ». */
   metrics: string[];
+  /** Nom de ce qui est vendu, au pluriel. */
+  soldLabel: string;
   benchmarkSector: string | null;
   benchmarkSubsector: string | null;
 };
@@ -229,6 +233,10 @@ export const INPUT_GROUPS: Array<{ id: string; label: string }> = [
     "label": "Demande"
   },
   {
+    "id": "capacite",
+    "label": "Capacité"
+  },
+  {
     "id": "stock",
     "label": "Stock"
   },
@@ -252,7 +260,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": true,
         "minimum": 0.0,
         "maximum": null,
-        "default": null
+        "default": null,
+        "option": false
       },
       {
         "key": "unit_price",
@@ -262,7 +271,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": true,
         "minimum": 0.0,
         "maximum": null,
-        "default": null
+        "default": null,
+        "option": false
       },
       {
         "key": "unit_cost",
@@ -272,7 +282,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": true,
         "minimum": 0.0,
         "maximum": null,
-        "default": null
+        "default": null,
+        "option": false
       },
       {
         "key": "fixed_costs_monthly",
@@ -282,7 +293,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": true,
         "minimum": 0.0,
         "maximum": null,
-        "default": null
+        "default": null,
+        "option": false
       },
       {
         "key": "demand_mean_monthly",
@@ -292,7 +304,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": true,
         "minimum": 0.0,
         "maximum": null,
-        "default": null
+        "default": null,
+        "option": false
       },
       {
         "key": "demand_cv",
@@ -302,7 +315,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": 5.0,
-        "default": 0.2
+        "default": 0.2,
+        "option": false
       },
       {
         "key": "loss_rate",
@@ -312,7 +326,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": 1.0,
-        "default": 0.02
+        "default": 0.02,
+        "option": false
       },
       {
         "key": "logistics_cost_per_unit",
@@ -322,7 +337,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": null,
-        "default": 0.0
+        "default": 0.0,
+        "option": false
       },
       {
         "key": "target_stock_months",
@@ -332,7 +348,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": 24.0,
-        "default": 1.0
+        "default": 1.0,
+        "option": false
       },
       {
         "key": "reorder_lead_time_months",
@@ -342,7 +359,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": 24.0,
-        "default": 1.0
+        "default": 1.0,
+        "option": false
       },
       {
         "key": "initial_stock",
@@ -352,7 +370,8 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": null,
-        "default": 0.0
+        "default": 0.0,
+        "option": false
       },
       {
         "key": "tax_rate",
@@ -362,7 +381,52 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "required": false,
         "minimum": 0.0,
         "maximum": 1.0,
-        "default": 0.0
+        "default": 0.0,
+        "option": false
+      },
+      {
+        "key": "investment",
+        "label": "Investissement de départ",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true
+      },
+      {
+        "key": "investment_life_months",
+        "label": "Durée d'amortissement de l'investissement",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 60.0,
+        "option": true
+      },
+      {
+        "key": "ramp_start_share",
+        "label": "Part de la demande atteinte le premier mois",
+        "unit": "fraction",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 1.0,
+        "option": true
+      },
+      {
+        "key": "ramp_months",
+        "label": "Mois où la demande atteint 100 %",
+        "unit": "mois",
+        "group": "demande",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 120.0,
+        "default": 6.0,
+        "option": true
       }
     ],
     "eventTargets": [
@@ -379,7 +443,204 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       "end_stock",
       "inventory_value"
     ],
+    "soldLabel": "unités",
     "benchmarkSector": "retail",
     "benchmarkSubsector": "alimentation_generale"
+  },
+  {
+    "name": "service",
+    "title": "Service",
+    "summary": "Vente de prestations, mois par mois : un prix moyen, une demande, des salaires par poste et des coûts fixes, sans stock. Les ventes d'un mois sont limitées à la capacité : postes × prestations par poste et par jour × jours ouvrés × taux d'occupation maximal, car un planning n'est jamais plein (trajets, absences, creux). La demande au-delà est refusée, pas reportée au mois suivant.",
+    "inputs": [
+      {
+        "key": "initial_cash",
+        "label": "Trésorerie initiale",
+        "unit": "currency",
+        "group": "finance",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "unit_price",
+        "label": "Prix moyen d'une prestation",
+        "unit": "currency/unit",
+        "group": "prix",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "unit_cost",
+        "label": "Coût variable par prestation",
+        "unit": "currency/unit",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "wage_per_post_monthly",
+        "label": "Salaire mensuel par poste, charges comprises",
+        "unit": "currency/month",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "fixed_costs_monthly",
+        "label": "Autres coûts fixes mensuels, hors salaires",
+        "unit": "currency/month",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "demand_mean_monthly",
+        "label": "Demande moyenne mensuelle",
+        "unit": "prestations/mois",
+        "group": "demande",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "demand_cv",
+        "label": "Coefficient de variation de la demande",
+        "unit": "sans unité",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 5.0,
+        "default": 0.2,
+        "option": false
+      },
+      {
+        "key": "staff_count",
+        "label": "Postes de travail (personnes ou machines)",
+        "unit": "postes",
+        "group": "capacite",
+        "required": true,
+        "minimum": 0.01,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "services_per_day",
+        "label": "Prestations par poste et par jour",
+        "unit": "prestations/jour",
+        "group": "capacite",
+        "required": true,
+        "minimum": 0.001,
+        "maximum": null,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "working_days_monthly",
+        "label": "Jours ouvrés par mois",
+        "unit": "jours/mois",
+        "group": "capacite",
+        "required": true,
+        "minimum": 1.0,
+        "maximum": 31.0,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "max_occupancy",
+        "label": "Taux d'occupation maximal réaliste",
+        "unit": "fraction",
+        "group": "capacite",
+        "required": true,
+        "minimum": 0.01,
+        "maximum": 1.0,
+        "default": null,
+        "option": false
+      },
+      {
+        "key": "tax_rate",
+        "label": "Taux d'imposition sur le bénéfice",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": false
+      },
+      {
+        "key": "investment",
+        "label": "Investissement de départ",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true
+      },
+      {
+        "key": "investment_life_months",
+        "label": "Durée d'amortissement de l'investissement",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 60.0,
+        "option": true
+      },
+      {
+        "key": "ramp_start_share",
+        "label": "Part de la demande atteinte le premier mois",
+        "unit": "fraction",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 1.0,
+        "option": true
+      },
+      {
+        "key": "ramp_months",
+        "label": "Mois où la demande atteint 100 %",
+        "unit": "mois",
+        "group": "demande",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 120.0,
+        "default": 6.0,
+        "option": true
+      }
+    ],
+    "eventTargets": [
+      "unit_cost",
+      "fixed_costs_monthly",
+      "demand_mean_monthly"
+    ],
+    "metrics": [
+      "unmet_demand",
+      "occupancy",
+      "capacity"
+    ],
+    "soldLabel": "prestations",
+    "benchmarkSector": null,
+    "benchmarkSubsector": null
   }
 ];

@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -301,7 +301,7 @@
       "properties": {
         "schemaVersion": { "enum": ["1.0.0", "1.1.0"] },
         "name": { "type": "string" },
-        "model": { "enum": ["retail_depot"] },
+        "model": { "enum": ["retail_depot", "service"] },
         "currency": { "type": "string" },
         "horizonMonths": { "type": "integer" },
         "assumptions": {
@@ -419,7 +419,10 @@
             },
             { "type": "null" }
           ]
-        }
+        },
+        "meanUnmetDemand": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "meanOccupancy": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "meanCapacityMonthly": { "anyOf": [{ "type": "number" }, { "type": "null" }] }
       }
     },
     "HistogramBin": {
@@ -2489,7 +2492,7 @@
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche source ; par défaut la branche active." },
-        "model": { "enum": ["retail_depot"], "description": "Modèle de calcul (list_models), requis pour un projet sans scénario." },
+        "model": { "enum": ["retail_depot", "service"], "description": "Modèle de calcul (list_models), requis pour un projet sans scénario." },
         "changes": { "type": "object", "minProperties": 1, "maxProperties": 30, "description": "Hypothèses par clé (get_project, list_models).", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "number" }, "min": { "type": "number" }, "max": { "type": "number" }, "distribution": { "type": "object", "description": "Loi : kind et ses paramètres (list_models)." }, "certain": { "type": "boolean", "description": "true si la valeur est connue avec certitude (sans loi)." }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "source": { "type": "string", "maxLength": 500 }, "description": { "type": "string", "maxLength": 2000 } } } }
       }
     },

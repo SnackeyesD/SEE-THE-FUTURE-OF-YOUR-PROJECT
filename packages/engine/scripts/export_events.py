@@ -57,6 +57,8 @@ export type ModelInput = {
   minimum: number;
   maximum: number | null;
   default: number | null;
+  /** Option commune à tous les modèles, sans effet tant qu'elle n'est pas saisie. */
+  option: boolean;
 };
 
 export type ModelDeclaration = {
@@ -67,6 +69,8 @@ export type ModelDeclaration = {
   eventTargets: string[];
   /** Métriques facultatives produites ; les autres sont « non disponible ». */
   metrics: string[];
+  /** Nom de ce qui est vendu, au pluriel. */
+  soldLabel: string;
   benchmarkSector: string | null;
   benchmarkSubsector: string | null;
 };
@@ -112,11 +116,13 @@ def models() -> list[dict[str, object]]:
                     "minimum": spec.minimum,
                     "maximum": spec.maximum,
                     "default": spec.default,
+                    "option": spec.option,
                 }
                 for spec in model.inputs
             ],
             "eventTargets": list(model.event_targets),
             "metrics": list(model.metrics),
+            "soldLabel": model.sold_label,
             "benchmarkSector": model.benchmark_sector,
             "benchmarkSubsector": model.benchmark_subsector,
         }

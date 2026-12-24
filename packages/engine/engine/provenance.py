@@ -125,6 +125,24 @@ _AGGREGATE_METRICS: dict[str, tuple[str, str, str, str]] = {
         "Quantile P50 du mois où le profit cumulé devient positif.",
         "months",
     ),
+    "unmet_demand_mean": (
+        "metrics.mean_unmet_demand",
+        "Demande refusée faute de capacité, en moyenne sur l'horizon.",
+        "Moyenne, sur les runs, de la demande moins les ventes, additionnées mois par mois.",
+        "units",
+    ),
+    "occupancy_mean": (
+        "metrics.mean_occupancy",
+        "Taux d'occupation moyen de la capacité théorique.",
+        "Ventes divisées par postes × prestations par jour × jours ouvrés, sur l'horizon.",
+        "probability",
+    ),
+    "capacity_monthly_mean": (
+        "metrics.mean_capacity_monthly",
+        "Capacité de vente mensuelle moyenne.",
+        "Postes × prestations par jour × jours ouvrés × taux d'occupation maximal.",
+        "units",
+    ),
 }
 
 _POINT_METRICS: dict[str, tuple[str, str, str, str]] = {
