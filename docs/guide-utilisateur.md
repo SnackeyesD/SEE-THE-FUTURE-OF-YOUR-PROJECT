@@ -107,6 +107,10 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
    l'application avec le détail des changements. **Accepter** crée une branche
    « proposée par … » sans toucher à votre branche courante ; **Refuser** ou
    l'absence de réponse en 2 minutes n'écrit rien.
+5. **Partir d'une idée** : « crée un projet de dépôt de boissons à Abidjan et
+   aide-moi à le décrire ». Vous validez la création, puis le brief, enregistré
+   en **brouillon** ; vous seul le validez dans l'écran Brief. Une saisie en
+   cours n'est jamais remplacée.
 
 Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
 autorisations permanentes, affiche le journal des 100 derniers appels (sans
