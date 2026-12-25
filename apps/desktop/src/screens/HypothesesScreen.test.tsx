@@ -184,6 +184,25 @@ describe("HypothesesScreen", () => {
     expect(screen.getByText(/renseignez aussi « Part des ventes payées en retard »/)).toBeTruthy();
   });
 
+  it("dit quand aucun référentiel ne couvre le lieu du projet", async () => {
+    const { rerender } = render(
+      <HypothesesScreen
+        project={project}
+        brief={{ content: { geography: "Lyon" } } as never}
+        scenario={record("l", ESTIMATE)}
+        busy={false}
+        error=""
+        onSave={vi.fn()}
+        onNext={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(/Aucun référentiel ne couvre « Lyon »/)).toBeTruthy();
+    expect(ipc.benchmarkLookup).toHaveBeenCalledWith(expect.objectContaining({ place: "Lyon" }));
+    rerender(view(record("l", ESTIMATE)));
+    expect(screen.queryByText(/Aucun référentiel ne couvre/)).toBeNull();
+  });
+
   it("garde visible un emprunt déjà enregistré", () => {
     const lent = record("e", ESTIMATE);
     lent.scenario.assumptions = { ...lent.scenario.assumptions, loan_amount: { value: 5_000 } };
