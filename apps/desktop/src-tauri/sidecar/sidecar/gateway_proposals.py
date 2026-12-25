@@ -15,6 +15,7 @@ n'est écrit dans le projet : seul le journal de la passerelle garde l'appel.
 from __future__ import annotations
 
 import copy
+import math
 import re
 import threading
 import time
@@ -44,7 +45,8 @@ from .storage_service import with_store
 APPROVAL_TIMEOUT = 120.0
 _POLL = 0.2
 _CLIENT_SLUG = re.compile(r"[^a-z0-9-]+")
-_KEPT_FIELDS = ("description", "source", "provenance")
+# Paramètres de loi proportionnels à la valeur centrale (la loi lognormale est à part).
+_SCALED_PARAMETERS = ("mean", "std", "low", "mode", "high")
 
 
 @dataclass
@@ -244,16 +246,64 @@ def _propose_branch(context: CallContext, tool: str, project_id: str,
     }
 
 
+def _merge_hypothesis(key: str, previous: dict[str, Any],
+                      proposal: dict[str, Any]) -> dict[str, Any]:
+    """Applique une proposition sans perdre l'incertitude de l'hypothèse.
+
+    Le moteur tire la loi, pas ``value`` : une valeur seule doit donc déplacer la
+    loi et ses bornes en proportion, sinon l'hypothèse deviendrait certaine ou la
+    valeur resterait sans effet. La source, la confiance et la provenance d'un
+    ancien chiffre ne valent plus pour le nouveau.
+    """
+
+    merged = {**previous, **proposal}
+    if proposal["value"] == previous.get("value") and "distribution" not in proposal:
+        return merged
+    for name in ("source", "confidence", "provenance"):
+        if name not in proposal:
+            merged.pop(name, None)
+    if "distribution" in proposal:
+        for name in ("min", "max"):
+            if name not in proposal:
+                merged.pop(name, None)
+        return merged
+    distribution = previous.get("distribution")
+    has_bounds = any(previous.get(name) is not None for name in ("min", "max"))
+    if distribution is None and not has_bounds:
+        return merged
+    old = previous.get("value")
+    if not old or proposal["value"] / old <= 0:
+        raise ToolError(f"arguments invalides : {key} ne peut pas être déplacée en proportion ; "
+                        "précisez distribution (et min/max)", outcome="arguments invalides")
+    ratio = proposal["value"] / old
+    for name in ("min", "max"):
+        if name not in proposal and previous.get(name) is not None:
+            merged[name] = _scaled(previous[name], ratio)
+    if distribution is not None:
+        moved = dict(distribution)
+        if moved.get("kind") == "lognormal":
+            moved["mean"] = moved["mean"] + math.log(ratio)
+        else:
+            for name in _SCALED_PARAMETERS:
+                if moved.get(name) is not None:
+                    moved[name] = _scaled(moved[name], ratio)
+            if moved.get("values"):
+                moved["values"] = [_scaled(item, ratio) for item in moved["values"]]
+        merged["distribution"] = moved
+    return merged
+
+
+def _scaled(value: float, ratio: float) -> float:
+    return float(f"{value * ratio:.10g}")
+
+
 def propose_hypotheses(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
     params = _parse(GatewayToolProposeHypothesesInput, arguments)
 
     def change(scenario: dict[str, Any]) -> dict[str, Any]:
         assumptions = scenario.setdefault("assumptions", {})
         for key, proposal in params.changes.items():
-            previous = assumptions.get(key) or {}
-            kept = {name: previous[name] for name in _KEPT_FIELDS
-                    if name in previous and name not in proposal}
-            assumptions[key] = {**kept, **proposal}
+            assumptions[key] = _merge_hypothesis(key, assumptions.get(key) or {}, proposal)
         return scenario
 
     return _propose_branch(context, "propose_hypotheses", params.projectId,
@@ -361,8 +411,8 @@ def _proposal(name: str, title: str, description: str, schema: str,
 PROPOSAL_TOOLS: tuple[Tool, ...] = (
     _proposal(
         "propose_hypotheses", "Proposer des hypothèses",
-        "Propose de nouvelles valeurs d'hypothèses. L'utilisateur valide dans l'application ; "
-        "acceptée, la proposition crée une branche agent/… sans changer la branche active.",
+        "Propose de nouvelles valeurs d'hypothèses, validées dans l'application : crée une "
+        "branche agent/…. Une valeur seule déplace la loi et ses bornes en proportion.",
         "GatewayToolProposeHypothesesInput", propose_hypotheses,
     ),
     _proposal(

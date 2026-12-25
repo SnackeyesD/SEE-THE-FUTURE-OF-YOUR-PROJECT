@@ -1,6 +1,6 @@
 # Compatibilité des clients MCP
 
-> État au 2026-12-18. Révision MCP visée : `2026-07-28` (acceptée aussi :
+> État au 2026-12-24. Révision MCP visée : `2026-07-28` (acceptée aussi :
 > `2025-11-25`). Transport : stdio (`see-the-future mcp`).
 
 ## Garanties testées automatiquement
@@ -20,7 +20,8 @@ de l'OS.
 
 | Client | Installation | Connexion | Lecture | Simulation | Proposition | Annulation | Vue MCP Apps | Version, OS, date |
 |---|---|---|---|---|---|---|---|---|
-| Claude Code | `claude mcp add …` | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — | |
+| Claude Code | JSON `mcpServers` (`--mcp-config`) | ✅ | ✅ | ✅ | ✅ accord, refus, délai | ⏳ | — | 2.1.358, Linux, 2026-12-24 |
+| OpenCode | `opencode.json` (`mcp`, type `local`) | ✅ | ✅ | ⏳ | ⏳ | ⏳ | — | 2.6.7, Linux, 2026-12-24 |
 | Claude Desktop | paquet `.mcpb` (macOS, Windows) ou JSON | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | |
 | Codex CLI | `config.toml` | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — | |
 | Gemini CLI | `settings.json` (JSON `mcpServers`) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — | |
@@ -36,7 +37,12 @@ de l'OS.
   l'exécutable installé. La spécification MCPB ne montre que des chemins
   internes au paquet ; l'acceptation d'un chemin absolu externe est à
   confirmer dans Claude Desktop (sinon, repli sur la configuration JSON).
-- **Révision sans état `2026-07-28`** : le nom exact du champ de version porté
-  par chaque requête est à confirmer avec l'Inspector.
+- **Révision sans état `2026-07-28`** : confirmée avec Claude Code et OpenCode,
+  qui l'utilisent sans `initialize`. Version, nom du client et capacités sont
+  dans `_meta` (`io.modelcontextprotocol/protocolVersion`, `clientInfo`,
+  `clientCapabilities`). Chaque résultat doit porter `resultType` (et `ttlMs`,
+  `cacheScope` pour les listes) : OpenCode refuse le serveur sinon.
+- **Rafraîchissement** : un run final lancé par un agent est enregistré, mais
+  les écrans Simulation et Résultats déjà ouverts ne se mettent pas à jour.
 - **Copilot** : la configuration VS Code utilise la clé `servers` (et non
   `mcpServers`) ; la ligne JSON affichée doit être adaptée.

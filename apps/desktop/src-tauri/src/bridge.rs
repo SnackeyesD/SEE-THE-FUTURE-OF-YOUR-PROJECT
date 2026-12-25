@@ -24,15 +24,19 @@ pub(crate) enum ConnectError {
     Refused,
 }
 
-/// Nom du client déclaré dans `initialize` (`clientInfo.name`), si présent.
+/// Nom du client : `clientInfo` d'`initialize`, ou `_meta` de la requête depuis la
+/// révision `2026-07-28` (sans `initialize`).
 pub fn client_name(first_message: &str) -> String {
     serde_json::from_str::<Value>(first_message)
         .ok()
         .and_then(|message| {
-            message
-                .pointer("/params/clientInfo/name")
-                .and_then(Value::as_str)
-                .map(str::to_string)
+            [
+                "/params/clientInfo/name",
+                "/params/_meta/io.modelcontextprotocol~1clientInfo/name",
+            ]
+            .iter()
+            .find_map(|path| message.pointer(path).and_then(Value::as_str))
+            .map(str::to_string)
         })
         .unwrap_or_else(|| "agent".to_string())
 }
@@ -191,6 +195,12 @@ mod tests {
         let line = r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"clientInfo":{"name":"claude-code"}}}"#;
         assert_eq!(client_name(line), "claude-code");
         assert_eq!(client_name("pas du json"), "agent");
+    }
+
+    #[test]
+    fn reads_the_client_name_from_stateless_requests() {
+        let line = r#"{"jsonrpc":"2.0","id":"server-discover-probe-1","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"claude-code","title":"Claude Code"}}}}"#;
+        assert_eq!(client_name(line), "claude-code");
     }
 
     #[test]

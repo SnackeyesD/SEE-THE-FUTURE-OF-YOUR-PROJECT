@@ -248,7 +248,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     for (const path of [...new Set([...leavesA.keys(), ...leavesB.keys()])].sort()) {
       const left = leavesA.get(path);
       const right = leavesB.get(path);
-      if (left && right && deepEqual(left.value, right.value)) continue;
+      if (deepEqual(left?.value ?? null, right?.value ?? null)) continue;
       entries.push({
         path,
         label: (right ?? left)!.label,
@@ -288,7 +288,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     for (const path of [...new Set([...leavesA.keys(), ...leavesB.keys()])].sort()) {
       const left = leavesA.get(path);
       const right = leavesB.get(path);
-      if (left && right && deepEqual(left.value, right.value)) continue;
+      if (deepEqual(left?.value ?? null, right?.value ?? null)) continue;
       entries.push({
         path,
         label: (right ?? left)!.label,
@@ -313,7 +313,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
   for (const path of [...new Set([...topA.keys(), ...topB.keys()])].sort()) {
     const left = topA.get(path);
     const right = topB.get(path);
-    if (left && right && deepEqual(left.value, right.value)) continue;
+    if (deepEqual(left?.value ?? null, right?.value ?? null)) continue;
     entries.push({
       path,
       label: (right ?? left)!.label,
