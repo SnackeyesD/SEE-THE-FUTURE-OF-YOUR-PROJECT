@@ -80,10 +80,23 @@ def server() -> McpServer:
     return _server
 
 
-def approval_respond(approval_id: str, decision: str, remember: bool) -> dict[str, Any]:
+def approval_respond(approval_id: str, decision: str, remember: bool,
+                     journey: bool = False) -> dict[str, Any]:
     from .gateway_proposals import broker
 
-    return {"recorded": broker.respond(approval_id, decision, remember)}
+    return {"recorded": broker.respond(approval_id, decision, remember, journey)}
+
+
+def journey_list() -> dict[str, Any]:
+    from .gateway_journey import journeys
+
+    return journeys.list()
+
+
+def journey_stop(journey_id: str | None) -> dict[str, Any]:
+    from .gateway_journey import journeys
+
+    return {"stopped": journeys.stop(journey_id)}
 
 
 def approval_pending() -> dict[str, Any]:
@@ -187,6 +200,7 @@ def read_settings() -> dict[str, Any]:
 
 
 def write_settings(enabled: bool) -> dict[str, Any]:
+    journey_stop(None)
     settings = {"enabled": enabled}
     path = _settings_path()
     with _settings_lock:
@@ -211,8 +225,14 @@ def status() -> dict[str, Any]:
     }
 
 
-def disconnect(connection_id: str) -> dict[str, Any]:
-    return {"cancelled": server().disconnect(connection_id)}
+def disconnect(connection_id: str, notify_app: AppNotifier | None = None) -> dict[str, Any]:
+    from .gateway_journey import journeys
+
+    # Annuler d'abord : une validation en attente ne peut plus créer d'accord ensuite.
+    cancelled = server().disconnect(connection_id)
+    if journeys.disconnect(connection_id) and notify_app is not None:
+        notify_app("gateway.journey.changed", journeys.list())
+    return {"cancelled": cancelled}
 
 
 def relay(

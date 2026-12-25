@@ -41,6 +41,7 @@ function useTheme() {
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AgentActivityBadge } from "./components/gateway/AgentActivityBadge";
 import { ApprovalCenter } from "./components/gateway/ApprovalCenter";
+import { JourneyBanner } from "./components/gateway/JourneyBanner";
 import {
   SandboxReviewPanel,
   type SandboxProposal,
@@ -937,6 +938,7 @@ export function App() {
         ))}
       </nav>
 
+      {ipcAvailable ? <JourneyBanner /> : null}
       {ipcAvailable ? <ApprovalCenter onApplied={handleProposalApplied} /> : null}
 
       {activeProject?.metadata?.templateId === DEMO_TEMPLATE_ID ? (

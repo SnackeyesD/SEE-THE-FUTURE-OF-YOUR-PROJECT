@@ -107,6 +107,10 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
    l'application avec le détail des changements. **Accepter** crée une branche
    « proposée par … » sans toucher à votre branche courante ; **Refuser** ou
    l'absence de réponse en 2 minutes n'écrit rien.
+   Pour éviter une fenêtre à chaque étape, cochez **Autoriser ce parcours pendant
+   1 h** avant d'accepter : l'agent peut alors faire 20 autres propositions sur ce
+   projet. Un bandeau le rappelle, avec un bouton **Arrêter**. Créer un projet,
+   exporter et modifier un brief que vous avez validé restent à valider.
 5. **Partir d'une idée** : « crée un projet de dépôt de boissons à Abidjan et
    aide-moi à le décrire ». Vous validez la création, puis le brief, enregistré
    en **brouillon** ; vous seul le validez dans l'écran Brief. Une saisie en

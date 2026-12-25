@@ -27,6 +27,8 @@ dans l'application.
 | M9 | Fuite de secrets ou de chemins dans les réponses | Nettoyage des clés, chemins et courriels avant envoi | Tests de la phase 03 ; contrôle `sk-…` dans M5 et M7 | ✅ |
 | M10 | Vue MCP Apps qui exfiltre | Document autonome, aucune URL externe, CSP par défaut de l'hôte (`connect-src 'none'`), aucun appel d'outil | `mcp-app:check`, tests de la vue | ✅ |
 
+| M11 | Accord de parcours étendu ou détourné (phase 14) | Créé par la seule réponse de l'interface ; lié à la connexion, au client et au projet ; 1 h (deux horloges), 20 écritures ; en mémoire ; création, export et brief validé exclus ; fin à l'arrêt, à la déconnexion, à la révocation et à la désactivation | `test_gateway_journey.py` | ✅ auto |
+
 ## Correctif issu de la revue
 
 **M5** : `get_project` renvoyait la définition du scénario telle quelle ; le

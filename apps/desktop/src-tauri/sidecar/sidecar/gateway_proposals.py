@@ -34,6 +34,7 @@ from see_storage import AGENT_BRANCH_PREFIX, Brief, ProjectStore, StorageError
 
 from . import agent_service, project_service, template_service
 from .gateway_compute import _branch, _scenario
+from .gateway_journey import JOURNEY_TOOLS, ONE_SHOT_CLIENTS, JourneyBook, journeys
 from .gateway_tools import _parse, _read, _require_run
 from .mcp_server import AppNotifier, CallCancelled, CallContext, Tool, ToolError
 from .protocol_models import (
@@ -65,6 +66,7 @@ class _Pending:
     event: threading.Event = field(default_factory=threading.Event)
     decision: str | None = None
     remember: bool = False
+    journey: bool = False
 
 
 class ApprovalBroker:
@@ -72,10 +74,12 @@ class ApprovalBroker:
 
     def __init__(self, *, timeout: float = APPROVAL_TIMEOUT,
                  clock: Callable[[], float] = time.monotonic,
-                 remember: Callable[[str, str], None] | None = None) -> None:
+                 remember: Callable[[str, str], None] | None = None,
+                 journeys: JourneyBook | None = None) -> None:
         self.timeout = timeout
         self.clock = clock
         self._remember = remember
+        self.journeys = journeys if journeys is not None else JourneyBook()
         self._pending: dict[str, _Pending] = {}
         self._lock = threading.Lock()
 
@@ -85,6 +89,14 @@ class ApprovalBroker:
         if not context.approval_required:
             return "accept"
         notify = context.notify_app
+        project_id = str(request.get("projectId") or "")
+        # Un brief que l'utilisateur a validé ne repasse jamais en brouillon sans lui.
+        if not request.get("briefWasValidated") and self.journeys.consume(
+                connection_id=context.connection_id, client=context.client,
+                project_id=project_id, tool=tool):
+            context.decision = "journey"
+            self._announce(notify)
+            return "accept"
         if notify is None:
             raise ToolError("validation impossible : l'application n'est pas joignable")
         approval_id = uuid.uuid4().hex
@@ -95,6 +107,10 @@ class ApprovalBroker:
             "expiresInMs": int(self.timeout * 1000),
             **request,
         }
+        can_journey = (tool in JOURNEY_TOOLS and bool(project_id and context.connection_id)
+                       and context.client not in ONE_SHOT_CLIENTS)
+        if can_journey:
+            payload["journeyAvailable"] = True
         pending = _Pending(request=payload, client=context.client, tool=tool)
         with self._lock:
             self._pending[approval_id] = pending
@@ -112,6 +128,12 @@ class ApprovalBroker:
             reason = {"accept": "accepted", "refuse": "refused"}.get(decision, "failed")
             if decision == "accept" and pending.remember and self._remember is not None:
                 self._remember(context.client, tool)
+            if (decision == "accept" and pending.journey and can_journey
+                    and not context.cancel.is_cancelled()):
+                self.journeys.grant(
+                    connection_id=context.connection_id, client=context.client,
+                    project_id=project_id, project_name=str(request.get("projectName") or ""))
+                self._announce(notify)
             return decision
         finally:
             with self._lock:
@@ -119,13 +141,19 @@ class ApprovalBroker:
             _safe_notify(notify, "gateway.approval.closed",
                          {"approvalId": approval_id, "reason": reason})
 
-    def respond(self, approval_id: str, decision: str, remember: bool = False) -> bool:
+    def _announce(self, notify: AppNotifier | None) -> None:
+        if notify is not None:
+            _safe_notify(notify, "gateway.journey.changed", self.journeys.list())
+
+    def respond(self, approval_id: str, decision: str, remember: bool = False,
+                journey: bool = False) -> bool:
         with self._lock:
             pending = self._pending.get(approval_id)
             if pending is None or pending.event.is_set():
                 return False
             pending.decision = decision
             pending.remember = remember
+            pending.journey = journey
             pending.event.set()
         return True
 
@@ -146,7 +174,7 @@ def _remember_allow(client: str, tool: str) -> None:
     with_store(lambda store: store.gateway_permissions.set(client or "agent", tool, "allow"))
 
 
-broker = ApprovalBroker(remember=_remember_allow)
+broker = ApprovalBroker(remember=_remember_allow, journeys=journeys)
 
 
 def _declined(decision: str) -> ToolError:

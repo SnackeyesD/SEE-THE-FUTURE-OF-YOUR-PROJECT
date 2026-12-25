@@ -1,6 +1,8 @@
 # ADR 0024 — Accord de parcours pour un agent externe
 
-- **Statut** : proposé (à accepter après la revue de sécurité de la phase 14)
+- **Statut** : accepté le 2026-12-24, après la revue de la phase 14 (menace M11 de
+  `docs/V3/09-durcissement-distribution/securite.md`) ; relecture humaine à faire
+  avant la release
 - **Date** : 2026-12-24
 - **Contexte** : `docs/V3/PLAN-V4.1-V4.2.md` ; ADR 0023
 
@@ -17,7 +19,9 @@ projets, sans limite de durée, et selon un nom que l'agent déclare lui-même.
 - **Portée** : une connexion, un projet, les outils `propose_*`.
 - **Fin** : 1 heure, 20 écritures, bouton « Arrêter », déconnexion de l'agent ou
   fermeture de l'application. L'accord vit en mémoire, jamais en base.
-- **Toujours validés un par un** : création de projet et export.
+- **Toujours validés un par un** : création de projet, export, et proposition qui
+  remettrait en brouillon un brief déjà validé.
+- **Commande `see`** : pas d'accord possible, chaque commande étant une connexion.
 - Un outil réglé sur `deny` reste refusé.
 - Les garanties de l'ADR 0023 demeurent : branches `agent/…`, brief en
   brouillon, aucune suppression, journal de chaque écriture.

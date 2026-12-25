@@ -116,3 +116,9 @@ tour de l'agent interne (`agent_busy`) ; la branche active ne change jamais.
 
 Champ absent : inchangé ; chaîne vide : champ vidé. Si le brief change pendant
 la validation, rien n'est écrit.
+
+### Phase 14 — accord de parcours (`sidecar/gateway_journey.py`)
+
+Aucun outil ajouté : un agent ne peut ni demander, ni lire, ni prolonger un
+accord. Sous accord, `propose_brief`, `propose_hypotheses` et `propose_events`
+s'exécutent sans fenêtre sur le projet concerné (ADR 0024).

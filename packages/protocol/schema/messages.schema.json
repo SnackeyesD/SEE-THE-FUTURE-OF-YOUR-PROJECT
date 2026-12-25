@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -128,6 +128,8 @@
         "gateway.disconnect",
         "gateway.approval.respond",
         "gateway.approval.pending",
+        "gateway.journey.list",
+        "gateway.journey.stop",
         "gateway.permission.list",
         "gateway.permission.revoke",
         "gateway.permission.set",
@@ -154,6 +156,7 @@
         "gateway.event",
         "gateway.approval.request",
         "gateway.approval.closed",
+        "gateway.journey.changed",
         "gateway.project.changed"
       ]
     },
@@ -2569,6 +2572,7 @@
         "kind": { "enum": ["scenario", "project", "brief", "export"] },
         "title": { "type": "string" },
         "expiresInMs": { "type": "integer", "minimum": 0 },
+        "journeyAvailable": { "type": "boolean", "description": "Un accord de parcours peut être donné (ADR 0024)." },
         "projectId": { "type": "string" },
         "projectName": { "type": "string" },
         "sourceBranch": { "type": "string" },
@@ -2617,7 +2621,45 @@
       "properties": {
         "approvalId": { "type": "string", "minLength": 1 },
         "decision": { "enum": ["accept", "refuse", "failed"], "description": "failed : l'application n'a pas pu exécuter l'action acceptée (export)." },
-        "remember": { "type": "boolean", "description": "Toujours autoriser cet outil pour ce client." }
+        "remember": { "type": "boolean", "description": "Toujours autoriser cet outil pour ce client." },
+        "journey": { "type": "boolean", "description": "Accord de parcours sur ce projet : 1 h, 20 écritures (ADR 0024)." }
+      }
+    },
+    "GatewayJourney": {
+      "description": "Accord de parcours en cours, en mémoire seulement (ADR 0024).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["journeyId", "client", "projectId", "projectName", "remainingMs", "writesLeft"],
+      "properties": {
+        "journeyId": { "type": "string" },
+        "client": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "remainingMs": { "type": "integer", "minimum": 0 },
+        "writesLeft": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "GatewayJourneyListResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["journeys"],
+      "properties": {
+        "journeys": { "type": "array", "items": { "$ref": "#/definitions/GatewayJourney" } }
+      }
+    },
+    "GatewayJourneyStopParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "journeyId": { "type": "string", "minLength": 1, "description": "Absent : tous les accords." }
+      }
+    },
+    "GatewayJourneyStopResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stopped"],
+      "properties": {
+        "stopped": { "type": "integer", "minimum": 0 }
       }
     },
     "GatewayApprovalRespondResult": {

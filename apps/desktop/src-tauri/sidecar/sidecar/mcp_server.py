@@ -89,6 +89,7 @@ class CallContext:
     clock: Callable[[], float] = time.monotonic
     approval_required: bool = False
     notify_app: AppNotifier | None = None
+    decision: str = ""
     _last_progress: float = field(default=float("-inf"))
 
     def check_cancelled(self) -> None:
@@ -502,6 +503,7 @@ class McpServer:
             clock=self.clock,
             approval_required=decision == "ask",
             notify_app=notify_app,
+            decision=decision,
         )
         key = (connection_id, json.dumps(request_id))
         with self._state_lock:
@@ -510,14 +512,14 @@ class McpServer:
             structured = tool.handler(arguments, context)
         except CallCancelled:
             # MCP : pas de réponse à une requête annulée par le client.
-            self._record(client, tool.name, decision, "annulé", started)
+            self._record(client, tool.name, context.decision, "annulé", started)
             return None
         except ToolError as error:
-            self._record(client, tool.name, decision, error.outcome, started)
+            self._record(client, tool.name, context.decision, error.outcome, started)
             return _result(request_id, _tool_error(str(clean_output(str(error))),
                                                    _ERROR_CODES.get(error.outcome, "tool_error")))
         except Exception:
-            self._record(client, tool.name, decision, "erreur interne", started)
+            self._record(client, tool.name, context.decision, "erreur interne", started)
             return _result(request_id, _tool_error("erreur interne de See The Future",
                                                    "internal"))
         finally:
@@ -526,14 +528,14 @@ class McpServer:
         cleaned = clean_output(structured)
         text = _summary(cleaned)
         if len(text.encode("utf-8")) > MAX_RESPONSE_BYTES:
-            self._record(client, tool.name, decision, "trop volumineux", started)
+            self._record(client, tool.name, context.decision, "trop volumineux", started)
             return _result(request_id, _tool_error(
                 "réponse trop volumineuse : réduisez limit ou utilisez cursor", "too_large"
             ))
         notice = cleaned.get("notice")
         if isinstance(notice, str):
             text = f"{notice}\n{text}"
-        self._record(client, tool.name, decision, "ok", started)
+        self._record(client, tool.name, context.decision, "ok", started)
         return _result(request_id, {
             "content": [{"type": "text", "text": text}],
             "structuredContent": cleaned,

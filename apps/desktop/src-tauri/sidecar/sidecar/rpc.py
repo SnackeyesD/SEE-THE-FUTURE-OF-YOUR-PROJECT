@@ -825,11 +825,11 @@ def gateway_message(params: dict[str, Any], context: RequestContext) -> dict[str
     return gateway_service.relay(connection_id, client, message, outbound, context.notify)
 
 
-def gateway_disconnect(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+def gateway_disconnect(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
     connection_id = params.get("connectionId")
     if not isinstance(connection_id, str) or not connection_id:
         raise RpcError(INVALID_PARAMS, "connectionId requis")
-    return gateway_service.disconnect(connection_id)
+    return gateway_service.disconnect(connection_id, context.notify)
 
 
 def gateway_approval_respond(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
@@ -842,7 +842,23 @@ def gateway_approval_respond(params: dict[str, Any], _context: RequestContext) -
         raise RpcError(INVALID_PARAMS, "decision doit valoir accept, refuse ou failed")
     if not isinstance(remember, bool):
         raise RpcError(INVALID_PARAMS, "remember doit être un booléen")
-    return gateway_service.approval_respond(approval_id, decision, remember)
+    journey = params.get("journey", False)
+    if not isinstance(journey, bool):
+        raise RpcError(INVALID_PARAMS, "journey doit être un booléen")
+    return gateway_service.approval_respond(approval_id, decision, remember, journey)
+
+
+def gateway_journey_list(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.journey_list()
+
+
+def gateway_journey_stop(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
+    journey_id = params.get("journeyId")
+    if journey_id is not None and (not isinstance(journey_id, str) or not journey_id):
+        raise RpcError(INVALID_PARAMS, "journeyId invalide")
+    result = gateway_service.journey_stop(journey_id)
+    context.notify("gateway.journey.changed", gateway_service.journey_list())
+    return result
 
 
 def gateway_approval_pending(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
@@ -1067,6 +1083,8 @@ def default_handlers() -> dict[str, Handler]:
         "gateway.disconnect": gateway_disconnect,
         "gateway.approval.respond": gateway_approval_respond,
         "gateway.approval.pending": gateway_approval_pending,
+        "gateway.journey.list": gateway_journey_list,
+        "gateway.journey.stop": gateway_journey_stop,
         "gateway.permission.list": gateway_permission_list,
         "gateway.permission.revoke": gateway_permission_revoke,
         "gateway.permission.set": gateway_permission_set,

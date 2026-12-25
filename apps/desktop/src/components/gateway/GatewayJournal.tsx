@@ -11,6 +11,7 @@ const DECISION_LABELS: Record<string, string> = {
   allow: "autorisé",
   ask: "validation",
   deny: "refusé",
+  journey: "accord de parcours",
 };
 
 const LIMIT = 100;
