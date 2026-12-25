@@ -8,6 +8,7 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- README en anglais par défaut, complété ; la version française est dans `README.fr.md`.
 - **Export PowerPoint, phase 17** : pitch de dix diapositives au plus depuis l'écran Résultats,
   `export_report` ou `see export --format pptx`. Graphiques natifs et modifiables, notes de
   l'orateur, diapositive omise si la donnée manque. Protocole `1.34.0`.
