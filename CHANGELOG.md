@@ -8,6 +8,11 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Acteurs simulés, phase 15** : un agent connecté peut jouer un client, un banquier et un
+  concurrent (`propose_opinions`, `see role client|banker|competitor`). Vous validez les avis ;
+  ils sont étiquetés « simulé » dans l'écran Résultats et le dossier, et ne changent aucune
+  hypothèse. Un chiffre absent du run cité fait refuser l'avis. Migration `0009`, protocole
+  `1.32.0`.
 - **Remarques des essais, phase 24** : sans pays connu, aucune valeur de référence d'un autre
   pays n'est proposée, et l'écran Hypothèses le dit ; les agents MCP lancés avec un
   environnement réduit trouvent l'application sous Linux ; la valeur d'une hypothèse reste

@@ -176,6 +176,11 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
    signale celles qui sont une **estimation de l'agent**, sans source : vérifiez-les
    avant de vous fier aux résultats. Dans Claude Code, les commandes
    `/mcp__see-the-future__interviewer`, `…__modeler` et `…__narrator` lancent chaque étape.
+6. **Entendre des objections** : « joue le client, le banquier et le concurrent de mon
+   projet ». Vous validez les avis avant leur enregistrement ; ils apparaissent dans
+   l'écran Résultats et dans le dossier avec la mention « simulé ». Ce ne sont ni une étude
+   de marché ni l'accord d'une banque : vérifiez-les sur le terrain. Aucune hypothèse ne
+   change, et vous pouvez supprimer un avis.
 
 Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
 autorisations permanentes, affiche le journal des 100 derniers appels (sans
