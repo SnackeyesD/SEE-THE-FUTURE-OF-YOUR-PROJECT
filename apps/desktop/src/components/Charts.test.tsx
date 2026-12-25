@@ -4,6 +4,13 @@ import { describe, expect, it } from "vitest";
 import { MonthlyProfitChart, SensitivityTornado } from "./Charts";
 
 describe("SensitivityTornado", () => {
+  it("raccourcit un libellé trop long et garde son texte complet au survol", () => {
+    const label = "Unités fabricables avec les matières disponibles par mois (0 = sans limite)";
+    render(<SensitivityTornado entries={[{ hypothesis: label, correlation: 0.1, contribution: 0.2 }]} />);
+    expect(screen.getByText(/^Unités fabricables.*…$/)).toBeInTheDocument();
+    expect(screen.getByText(label).tagName.toLowerCase()).toBe("title");
+  });
+
   it("affiche une part de variance en pourcentage, pas un montant", () => {
     const { container } = render(
       <SensitivityTornado

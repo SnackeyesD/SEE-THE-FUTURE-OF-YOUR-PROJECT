@@ -50,14 +50,31 @@ Une valeur absente s'affiche « non disponible », jamais `0`.
 | **Dépôt de revente** | boutique, négoce, revente en ligne | le stock disponible |
 | **Service** | agence, salon, artisan, conseil | la capacité : postes, prestations par jour, jours ouvrés, taux d'occupation |
 | **Abonnement** | logiciel en ligne, salle de sport, newsletter payante | le nombre de clients : arrivées, départs, maximum facultatif |
+| **Production et restauration** | café, food truck, marque artisanale, atelier | la demande, la capacité et les matières disponibles, pertes déduites |
 
-Deux options existent pour tous les modèles (**Afficher les options**) :
+Ces options existent pour tous les modèles (**Afficher les options**) :
 
 - **Investissement de départ** : il sort de la trésorerie le premier mois et se
   répartit dans le profit sur sa durée d'amortissement. La trésorerie initiale est
   donc le montant **avant** cet achat.
 - **Démarrage progressif** : part de la demande atteinte le premier mois, et mois où
   elle atteint 100 %.
+- **Emprunt** : montant, taux annuel et durée. Il est reçu le premier mois et remboursé
+  par mensualités égales. Les intérêts pèsent sur le profit ; le capital ne touche que
+  la trésorerie.
+- **Ventes payées en retard** : part des ventes et délai en mois (`1,5` pour 45 jours
+  environ). Le profit ne change pas, l'argent arrive plus tard.
+- **Ventes jamais payées** : à ne pas confondre avec les retards ; elles réduisent le
+  profit et la trésorerie.
+- **Délai accordé par les fournisseurs** : vos achats sont payés plus tard.
+
+**Rentable, mais à court d'argent** : cette alerte apparaît dans **Résultats** quand le
+profit médian est positif mais que la trésorerie passe sous zéro dans plus de 30 % des
+simulations. Elle indique le financement à prévoir.
+
+**Lire un modèle Production** : la part perdue s'écrit comme une fraction (`0,06` pour
+6 %). Une unité perdue ou invendue coûte ses matières sans rien rapporter. Ce qui est
+fabriqué est vendu dans le mois : il n'y a pas de stock de produits finis.
 
 **Lire un modèle Abonnement** :
 

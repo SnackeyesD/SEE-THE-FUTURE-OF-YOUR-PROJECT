@@ -37,6 +37,10 @@ export type ModelInput = {
   /** Au-delà, la valeur reste permise mais `warning` est montré. */
   warnAbove: number | null;
   warning: string | null;
+  /** Options à saisir avec celle-ci. */
+  needs: string[];
+  /** Option principale sans laquelle celle-ci n'a pas de sens. */
+  refines: string | null;
 };
 
 export type ModelDeclaration = {
@@ -334,7 +338,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "unit_price",
@@ -347,7 +353,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "unit_cost",
@@ -360,7 +368,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "fixed_costs_monthly",
@@ -373,7 +383,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "demand_mean_monthly",
@@ -386,7 +398,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "demand_cv",
@@ -399,7 +413,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.2,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "loss_rate",
@@ -412,7 +428,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.02,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "logistics_cost_per_unit",
@@ -425,7 +443,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "target_stock_months",
@@ -438,7 +458,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 1.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "reorder_lead_time_months",
@@ -451,7 +473,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 1.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "initial_stock",
@@ -464,7 +488,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "tax_rate",
@@ -477,7 +503,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "investment",
@@ -490,7 +518,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "investment_life_months",
@@ -503,7 +533,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 60.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "ramp_start_share",
@@ -516,7 +548,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 1.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "ramp_months",
@@ -529,7 +563,119 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 6.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "loan_amount",
+        "label": "Montant emprunté",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "loan_annual_rate",
+          "loan_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "loan_annual_rate",
+        "label": "Taux d'intérêt annuel de l'emprunt",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "loan_months",
+        "label": "Durée de remboursement de l'emprunt",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 36.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "late_payment_share",
+        "label": "Part des ventes payées en retard",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "late_payment_delay_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "late_payment_delay_months",
+        "label": "Retard de paiement des clients",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 1.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "late_payment_share"
+      },
+      {
+        "key": "unpaid_share",
+        "label": "Part des ventes jamais payées",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "supplier_delay_months",
+        "label": "Délai de paiement accordé par les fournisseurs",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
       }
     ],
     "eventTargets": [
@@ -544,7 +690,10 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       "units_lost",
       "stockout_months",
       "end_stock",
-      "inventory_value"
+      "inventory_value",
+      "loan_balance",
+      "receivables",
+      "payables"
     ],
     "soldLabel": "unités",
     "limitation": "Un seul produit moyen ; ne compte ni la fabrication, ni la capacité de travail, ni les abonnements.",
@@ -579,7 +728,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "unit_price",
@@ -592,7 +743,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "unit_cost",
@@ -605,7 +758,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "wage_per_post_monthly",
@@ -618,7 +773,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "fixed_costs_monthly",
@@ -631,7 +788,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "demand_mean_monthly",
@@ -644,7 +803,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "demand_cv",
@@ -657,7 +818,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.2,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "staff_count",
@@ -670,7 +833,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "services_per_day",
@@ -683,7 +848,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "working_days_monthly",
@@ -696,7 +863,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "max_occupancy",
@@ -709,7 +878,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "tax_rate",
@@ -722,7 +893,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "investment",
@@ -735,7 +908,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "investment_life_months",
@@ -748,7 +923,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 60.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "ramp_start_share",
@@ -761,7 +938,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 1.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "ramp_months",
@@ -774,7 +953,119 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 6.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "loan_amount",
+        "label": "Montant emprunté",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "loan_annual_rate",
+          "loan_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "loan_annual_rate",
+        "label": "Taux d'intérêt annuel de l'emprunt",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "loan_months",
+        "label": "Durée de remboursement de l'emprunt",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 36.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "late_payment_share",
+        "label": "Part des ventes payées en retard",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "late_payment_delay_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "late_payment_delay_months",
+        "label": "Retard de paiement des clients",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 1.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "late_payment_share"
+      },
+      {
+        "key": "unpaid_share",
+        "label": "Part des ventes jamais payées",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "supplier_delay_months",
+        "label": "Délai de paiement accordé par les fournisseurs",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
       }
     ],
     "eventTargets": [
@@ -785,7 +1076,10 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
     "metrics": [
       "unmet_demand",
       "occupancy",
-      "capacity"
+      "capacity",
+      "loan_balance",
+      "receivables",
+      "payables"
     ],
     "soldLabel": "prestations",
     "limitation": "Une seule prestation moyenne ; ne compte ni le stock, ni les abonnements, et la demande refusée est perdue.",
@@ -820,7 +1114,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "unit_price",
@@ -833,7 +1129,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "unit_cost",
@@ -846,7 +1144,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "acquisition_cost",
@@ -859,7 +1159,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "fixed_costs_monthly",
@@ -872,7 +1174,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "demand_mean_monthly",
@@ -885,7 +1189,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "churn_rate_monthly",
@@ -898,7 +1204,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": null,
         "option": false,
         "warnAbove": 0.15,
-        "warning": "Vérifiez que ce taux est mensuel : à 15 % par mois, environ 86 % des clients sont partis au bout d'un an."
+        "warning": "Vérifiez que ce taux est mensuel : à 15 % par mois, environ 86 % des clients sont partis au bout d'un an.",
+        "needs": [],
+        "refines": null
       },
       {
         "key": "initial_clients",
@@ -911,7 +1219,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "demand_cv",
@@ -924,7 +1234,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.2,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "max_clients",
@@ -937,7 +1249,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "tax_rate",
@@ -950,7 +1264,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": false,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "investment",
@@ -963,7 +1279,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 0.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "investment_life_months",
@@ -976,7 +1294,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 60.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "ramp_start_share",
@@ -989,7 +1309,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 1.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
       },
       {
         "key": "ramp_months",
@@ -1002,7 +1324,119 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "default": 6.0,
         "option": true,
         "warnAbove": null,
-        "warning": null
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "loan_amount",
+        "label": "Montant emprunté",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "loan_annual_rate",
+          "loan_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "loan_annual_rate",
+        "label": "Taux d'intérêt annuel de l'emprunt",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "loan_months",
+        "label": "Durée de remboursement de l'emprunt",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 36.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "late_payment_share",
+        "label": "Part des ventes payées en retard",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "late_payment_delay_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "late_payment_delay_months",
+        "label": "Retard de paiement des clients",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 1.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "late_payment_share"
+      },
+      {
+        "key": "unpaid_share",
+        "label": "Part des ventes jamais payées",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "supplier_delay_months",
+        "label": "Délai de paiement accordé par les fournisseurs",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
       }
     ],
     "eventTargets": [
@@ -1014,7 +1448,10 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       "clients",
       "recurring_revenue",
       "acquisition_costs",
-      "unmet_demand"
+      "unmet_demand",
+      "loan_balance",
+      "receivables",
+      "payables"
     ],
     "soldLabel": "clients actifs",
     "limitation": "Une seule formule, payée au mois ; le taux de départ est le même pour les anciens et les nouveaux clients, et les paiements annuels d'avance ne sont pas comptés.",
@@ -1031,6 +1468,410 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       ],
       "billing": [
         "subscription"
+      ]
+    },
+    "benchmarkSector": null,
+    "benchmarkSubsector": null
+  },
+  {
+    "name": "production",
+    "title": "Production et restauration",
+    "summary": "Fabrication ou cuisine puis vente dans le mois : un prix, un coût des matières, des salaires par poste et des coûts fixes. Ventes d'un mois = la plus petite valeur entre la demande, la capacité (postes × unités par poste et par jour × jours ouvrés) et les matières disponibles, pertes déduites. Les unités perdues coûtent leurs matières. La demande au-delà est refusée, pas reportée au mois suivant.",
+    "inputs": [
+      {
+        "key": "initial_cash",
+        "label": "Trésorerie initiale",
+        "unit": "currency",
+        "group": "finance",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "unit_price",
+        "label": "Prix de vente unitaire",
+        "unit": "currency/unit",
+        "group": "prix",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "unit_cost",
+        "label": "Coût des matières par unité fabriquée",
+        "unit": "currency/unit",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "wage_per_post_monthly",
+        "label": "Salaire mensuel par poste, charges comprises",
+        "unit": "currency/month",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "fixed_costs_monthly",
+        "label": "Autres coûts fixes mensuels, hors salaires",
+        "unit": "currency/month",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "demand_mean_monthly",
+        "label": "Demande moyenne mensuelle",
+        "unit": "unités/mois",
+        "group": "demande",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "demand_cv",
+        "label": "Coefficient de variation de la demande",
+        "unit": "sans unité",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 5.0,
+        "default": 0.2,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "staff_count",
+        "label": "Postes de travail (personnes ou machines)",
+        "unit": "postes",
+        "group": "capacite",
+        "required": true,
+        "minimum": 0.01,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "units_per_day",
+        "label": "Unités fabriquées par poste et par jour",
+        "unit": "unités/jour",
+        "group": "capacite",
+        "required": true,
+        "minimum": 0.001,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "working_days_monthly",
+        "label": "Jours ouvrés par mois",
+        "unit": "jours/mois",
+        "group": "capacite",
+        "required": true,
+        "minimum": 1.0,
+        "maximum": 31.0,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "loss_rate",
+        "label": "Part de la fabrication perdue ou invendue",
+        "unit": "fraction",
+        "group": "capacite",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": 0.95,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "materials_max_monthly",
+        "label": "Unités fabricables avec les matières disponibles par mois (0 = sans limite)",
+        "unit": "unités/mois",
+        "group": "capacite",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "tax_rate",
+        "label": "Taux d'imposition sur le bénéfice",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": false,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "investment",
+        "label": "Investissement de départ",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "investment_life_months",
+        "label": "Durée d'amortissement de l'investissement",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 60.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "ramp_start_share",
+        "label": "Part de la demande atteinte le premier mois",
+        "unit": "fraction",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 1.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "ramp_months",
+        "label": "Mois où la demande atteint 100 %",
+        "unit": "mois",
+        "group": "demande",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 120.0,
+        "default": 6.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "loan_amount",
+        "label": "Montant emprunté",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "loan_annual_rate",
+          "loan_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "loan_annual_rate",
+        "label": "Taux d'intérêt annuel de l'emprunt",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "loan_months",
+        "label": "Durée de remboursement de l'emprunt",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 36.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "loan_amount"
+      },
+      {
+        "key": "late_payment_share",
+        "label": "Part des ventes payées en retard",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [
+          "late_payment_delay_months"
+        ],
+        "refines": null
+      },
+      {
+        "key": "late_payment_delay_months",
+        "label": "Retard de paiement des clients",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 1.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": "late_payment_share"
+      },
+      {
+        "key": "unpaid_share",
+        "label": "Part des ventes jamais payées",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      },
+      {
+        "key": "supplier_delay_months",
+        "label": "Délai de paiement accordé par les fournisseurs",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 24.0,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null,
+        "needs": [],
+        "refines": null
+      }
+    ],
+    "eventTargets": [
+      "unit_cost",
+      "fixed_costs_monthly",
+      "demand_mean_monthly",
+      "loss_rate"
+    ],
+    "metrics": [
+      "unmet_demand",
+      "occupancy",
+      "capacity",
+      "units_lost",
+      "loan_balance",
+      "receivables",
+      "payables"
+    ],
+    "soldLabel": "unités",
+    "limitation": "Un seul produit moyen, vendu le mois de sa fabrication ; ne compte ni les recettes détaillées, ni le stock de produits finis.",
+    "fits": {
+      "sells": [
+        "made"
+      ],
+      "limit": [
+        "stock",
+        "capacity",
+        "demand"
+      ],
+      "billing": [
+        "purchase"
       ]
     },
     "benchmarkSector": null,

@@ -8,6 +8,7 @@ from ..events import EventModifiers
 from ..scenario import BreakEven
 from .base import (
     COMMON_OPTIONS,
+    FINANCING_METRICS,
     SUBSCRIPTION_METRICS,
     BatchResult,
     DeclaredModel,
@@ -17,6 +18,7 @@ from .base import (
     monthly_depreciation,
     ramped_demand,
 )
+from .financing import collected_price, financing, monthly_interest
 
 INPUT_SPECS: tuple[InputSpec, ...] = (
     InputSpec("initial_cash", "Trésorerie initiale", "currency", minimum=0.0, group="finance"),
@@ -120,7 +122,7 @@ class SubscriptionModel(DeclaredModel):
     )
     inputs = INPUT_SPECS
     event_targets = ("unit_cost", "fixed_costs_monthly", "demand_mean_monthly")
-    metrics = (*SUBSCRIPTION_METRICS, "unmet_demand")
+    metrics = (*SUBSCRIPTION_METRICS, "unmet_demand", *FINANCING_METRICS)
     sold_label = "clients actifs"
     limitation = (
         "Une seule formule, payée au mois ; le taux de départ est le même pour les anciens et "
@@ -140,12 +142,16 @@ class SubscriptionModel(DeclaredModel):
         """
 
         mean_price = float(samples["unit_price"].mean())
-        gross_margin = mean_price - float(samples["unit_cost"].mean())
+        gross_margin = collected_price(samples) - float(samples["unit_cost"].mean())
         churn = samples["churn_rate_monthly"]
         mean_churn = float(churn.mean())
         acquisition = samples["acquisition_cost"]
         unit_margin = gross_margin - float((churn * acquisition).mean())
-        mean_fixed = float(samples["fixed_costs_monthly"].mean()) + monthly_depreciation(samples)
+        mean_fixed = (
+            float(samples["fixed_costs_monthly"].mean())
+            + monthly_depreciation(samples)
+            + monthly_interest(samples)
+        )
         units = mean_fixed / unit_margin if unit_margin > 0 else None
         return BreakEven(
             monthly_fixed_costs=mean_fixed,
@@ -198,9 +204,13 @@ class SubscriptionModel(DeclaredModel):
 
         revenue = clients * inputs["unit_price"]
         acquisition = joined * inputs["acquisition_cost"]
-        cash_costs = clients * series("unit_cost") + acquisition + series("fixed_costs_monthly")
+        purchases = clients * series("unit_cost")
+        cash_costs = purchases + acquisition + series("fixed_costs_monthly")
         amortised = depreciation(inputs, horizon)
         costs = cash_costs if amortised is None else cash_costs + amortised
+        funding = financing(inputs, horizon)
+        if funding is not None:
+            costs = costs + funding.charge(revenue)
         taxable = revenue - costs
         tax = np.maximum(taxable, 0.0) * inputs["tax_rate"]
         profit_monthly = taxable - tax
@@ -209,6 +219,8 @@ class SubscriptionModel(DeclaredModel):
         if amortised is not None:
             opening = opening - inputs["investment"]
         cash = opening + np.cumsum(revenue - cash_costs - tax, axis=0)
+        if funding is not None:
+            cash = cash + funding.cash_shift(revenue, purchases)
 
         return BatchResult(
             profit=profit_monthly.sum(axis=0),
@@ -224,4 +236,5 @@ class SubscriptionModel(DeclaredModel):
             unmet_demand=(demand - joined).sum(axis=0) if limited else None,
             clients_monthly=clients.T,
             acquisition_costs=acquisition.sum(axis=0),
+            financing=funding,
         )

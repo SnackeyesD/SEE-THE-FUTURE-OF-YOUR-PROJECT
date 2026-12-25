@@ -11,6 +11,7 @@ from .base import (
     unit_label,
 )
 from .choice import FIT_QUESTIONS, CarriedScenario, carry_over
+from .production import ProductionModel
 from .retail_depot import RetailDepotModel
 from .service import ServiceModel
 from .subscription import SubscriptionModel
@@ -19,6 +20,7 @@ MODELS: dict[str, SimulationModel] = {
     RetailDepotModel.name: RetailDepotModel(),
     ServiceModel.name: ServiceModel(),
     SubscriptionModel.name: SubscriptionModel(),
+    ProductionModel.name: ProductionModel(),
 }
 
 
@@ -37,6 +39,7 @@ __all__ = [
     "CarriedScenario",
     "DeclaredModel",
     "InputSpec",
+    "ProductionModel",
     "RetailDepotModel",
     "ServiceModel",
     "SimulationModel",

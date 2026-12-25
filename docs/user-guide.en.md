@@ -43,13 +43,26 @@ value reads "not available", never `0`.
 | **Resale depot** | shop, trade, online resale | available stock |
 | **Service** | agency, salon, craftsperson, consulting | capacity: positions, services per day, working days, occupancy rate |
 | **Subscription** | online software, gym, paid newsletter | number of customers: arrivals, departures, optional maximum |
+| **Production and food service** | café, food truck, craft brand, workshop | demand, capacity and available materials, after losses |
 
-Two options exist for every model (**Show options**):
+These options exist for every model (**Show options**):
 
 - **Initial investment**: paid from cash in the first month and spread over profit during
   its depreciation period. Starting cash is therefore the amount **before** this purchase.
 - **Gradual start**: share of demand reached in the first month, and the month it reaches
   100%.
+- **Loan**: amount, annual rate and period. Received in the first month, repaid in equal
+  monthly payments. Interest reduces profit; the principal only affects cash.
+- **Sales paid late**: share of sales and delay in months (`1.5` for about 45 days).
+  Profit stays the same, the money arrives later.
+- **Sales never paid**: not the same as late sales; they reduce both profit and cash.
+- **Supplier payment terms**: your purchases are paid later.
+
+**Profitable, but short of cash** appears in **Results** when the median profit is positive
+but cash falls below zero in more than 30% of simulations. It shows the funding needed.
+
+In a production model, the lost share is a fraction (`0.06` for 6%). A lost or unsold unit
+costs its materials and brings in nothing. What is made is sold in the same month.
 
 In a subscription, the **departure rate** is monthly and written as a fraction: `0.05` for
 5% of customers per month. The app warns you above `0.15`.

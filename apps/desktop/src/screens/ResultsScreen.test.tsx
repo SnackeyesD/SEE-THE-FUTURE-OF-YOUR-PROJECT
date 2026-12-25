@@ -131,6 +131,20 @@ describe("ResultsScreen", () => {
     expect(screen.queryByText("Nouveaux clients refusés")).not.toBeInTheDocument();
   });
 
+  it("signale un projet rentable mais à court d'argent, avec ses dettes", () => {
+    const { result } = runRecord;
+    if (!result) throw new Error("résultat attendu");
+    const metrics = {
+      ...result.metrics, p50: 5_000, cashNegativeProbability: 0.42,
+      meanUnitsLost: 120, meanLoanBalanceEnd: 0, meanReceivablesEnd: null,
+    };
+    renderScreen({ run: { ...runRecord, result: { ...result, model: "production", metrics } } });
+    expect(screen.getByText("Rentable, mais à court d'argent")).toBeInTheDocument();
+    expect(screen.getByText("Unités perdues ou invendues")).toBeInTheDocument();
+    expect(screen.getByText("Emprunt restant dû")).toBeInTheDocument();
+    expect(screen.queryByText("Ventes pas encore encaissées")).not.toBeInTheDocument();
+  });
+
   it("n'affiche pas de capacité pour un dépôt", () => {
     renderScreen();
     expect(screen.queryByText("Taux d'occupation moyen")).not.toBeInTheDocument();

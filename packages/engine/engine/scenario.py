@@ -11,7 +11,7 @@ from .schema import BenchmarkProvenance as BenchmarkProvenance
 from .schema import CamelModel, FiniteFloat, Hypothesis, to_camel
 from .schema import DistributionSpec as DistributionSpec
 
-ModelName = Literal["retail_depot", "service", "subscription"]
+ModelName = Literal["retail_depot", "service", "subscription", "production"]
 Quality = Literal["draft", "final"]
 
 LEGACY_CURRENCY = "XOF"
@@ -126,6 +126,9 @@ class Metrics(CamelModel):
     mean_occupancy: float | None = None
     mean_capacity_monthly: float | None = None
     mean_acquisition_costs: float | None = None
+    mean_loan_balance_end: float | None = None
+    mean_receivables_end: float | None = None
+    mean_payables_end: float | None = None
 
 
 class HistogramBin(CamelModel):

@@ -161,6 +161,37 @@ describe("HypothesesScreen", () => {
     expect(screen.getByText(/pour utiliser le démarrage progressif/)).toBeTruthy();
   });
 
+  it("complète un emprunt avec son taux et sa durée, et refuse un délai sans part", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(view(record("a", ESTIMATE), onSave));
+    await userEvent.click(screen.getByRole("button", { name: "Afficher les options" }));
+    const values = screen.getAllByLabelText("Valeur");
+    const keys = modelInputs("retail_depot").map((input) => input.key);
+    const type = async (key: string, value: string) => {
+      await userEvent.clear(values[keys.indexOf(key)]);
+      await userEvent.type(values[keys.indexOf(key)], value);
+    };
+    await type("loan_amount", "5000");
+    await userEvent.click(save());
+    const saved = onSave.mock.calls[0][1].assumptions;
+    expect([saved.loan_amount.value, saved.loan_annual_rate.value, saved.loan_months.value])
+      .toEqual([5_000, 0, 36]);
+    expect(saved).not.toHaveProperty("late_payment_share");
+
+    await type("late_payment_delay_months", "2");
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/renseignez aussi « Part des ventes payées en retard »/)).toBeTruthy();
+  });
+
+  it("garde visible un emprunt déjà enregistré", () => {
+    const lent = record("e", ESTIMATE);
+    lent.scenario.assumptions = { ...lent.scenario.assumptions, loan_amount: { value: 5_000 } };
+    render(view(lent));
+    expect(screen.getByText("Montant emprunté")).toBeTruthy();
+    expect(screen.queryByText("Part des ventes payées en retard")).toBeNull();
+  });
+
   it("affiche les hypothèses du modèle service", () => {
     const service = record("s", ESTIMATE);
     service.scenario.model = "service";

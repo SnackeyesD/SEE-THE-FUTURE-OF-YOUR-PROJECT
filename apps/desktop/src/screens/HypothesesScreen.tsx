@@ -423,6 +423,11 @@ export function HypothesesScreen({
   const assumptions = useMemo(() => {
     const result: Record<string, Hypothesis> = {};
     const untouched = defaultRows(specs);
+    const isEntered = (spec: ModelInput) =>
+      Boolean(base?.assumptions?.[spec.key])
+      || Boolean(rows[spec.key] && !sameRow(rows[spec.key], untouched[spec.key]));
+    // Les précisions d'une option saisie sont enregistrées telles qu'affichées.
+    const completed = new Set(specs.filter(isEntered).flatMap((spec) => spec.needs));
     for (const spec of specs) {
       const row = rows[spec.key];
       if (!row) continue;
@@ -430,7 +435,9 @@ export function HypothesesScreen({
       if (!Number.isFinite(value)) continue;
       const saved = base?.assumptions?.[spec.key];
       // Une option commune laissée telle quelle n'entre pas dans le scénario.
-      if (spec.option && !saved && sameRow(row, untouched[spec.key])) continue;
+      if (spec.option && !saved && !completed.has(spec.key) && sameRow(row, untouched[spec.key])) {
+        continue;
+      }
       const sameReference = applied.has(spec.key) === (saved?.provenance?.kind === "benchmark");
       if (saved && !incoming && sameReference && !isBrokenLognormal(saved)
         && sameRow(row, savedRows[spec.key])) {
@@ -488,6 +495,12 @@ export function HypothesesScreen({
     if (assumptions.ramp_months && !assumptions.ramp_start_share) {
       return t("{modelName}: indiquez une part inférieure à 1 pour utiliser le démarrage progressif.", { modelName: inputLabel(modelName, "ramp_start_share") });
     }
+    const orphan = specs.find(
+      (spec) => spec.refines && assumptions[spec.key] && !assumptions[spec.refines],
+    );
+    if (orphan?.refines) {
+      return t("{label} : renseignez aussi « {other} ».", { label: orphan.label, other: inputLabel(modelName, orphan.refines) });
+    }
     if (!name.trim()) return t("Le nom du scénario est requis.");
     return "";
   };
@@ -519,7 +532,9 @@ export function HypothesesScreen({
       : onSave(name.trim(), content);
   };
 
-  const visible = showOptional ? specs : specs.filter((spec) => spec.required);
+  // Une option déjà enregistrée change le résultat : elle reste visible.
+  const visible = specs.filter((spec) =>
+    showOptional || spec.required || (spec.option && Boolean(base?.assumptions?.[spec.key])));
   const message = localError || error;
   const showChooser = choosing || (!scenario && !chosen);
   const hasBenchmarks = Object.keys(benchmarks).length > 0;
