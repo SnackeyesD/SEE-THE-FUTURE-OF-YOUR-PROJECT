@@ -23,6 +23,7 @@ import {
   recordSandboxAudit,
 } from "../lib/ipc";
 import { formatDateTime, formatNumber } from "../lib/format";
+import { statusLabel } from "../lib/statusLabels";
 
 export interface SandboxProposal {
   callId: string;
@@ -641,7 +642,7 @@ export function SandboxAuditPanel({
                 <Badge tone={record.decision === "approved" ? "accent" : "neutral"}>
                   {record.decision}
                 </Badge>
-                <Badge tone={statusTone(record.status)}>{record.status}</Badge>
+                <Badge tone={statusTone(record.status)}>{statusLabel(record.status)}</Badge>
                 <code>{record.codeHash.slice(0, 12)}…</code>
                 <span className="ui-muted">
                   {record.durationMs === null ? "" : `${Math.round(record.durationMs)} ms`}

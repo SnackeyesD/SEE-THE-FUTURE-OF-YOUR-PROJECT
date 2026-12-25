@@ -18,6 +18,7 @@ from sidecar import (
     gateway_proposals,
     gateway_service,
     gateway_tools,
+    language,
     project_service,
     storage_service,
 )
@@ -628,3 +629,14 @@ def test_changing_model_creates_a_branch_to_complete(store: ProjectStore) -> Non
             == original["assumptions"]["initial_cash"])
     assert store.scenarios.get(source).scenario == original
     assert store.scenarios.default(project_id).id == source
+
+
+def test_the_approval_title_follows_the_app_language(store: ProjectStore) -> None:
+    project_id, _ = _project(store)
+    app = App("decline")
+    language.set_language("de")
+    try:
+        _call(_server(), "propose_hypotheses", _raise_price(project_id), app)
+    finally:
+        language.set_language("fr")
+    assert app.requests()[0]["title"].startswith("Neuer Zweig vorgeschlagen")

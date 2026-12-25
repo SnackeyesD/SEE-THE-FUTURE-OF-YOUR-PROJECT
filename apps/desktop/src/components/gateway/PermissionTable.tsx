@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { toIpcError } from "../../lib/errors";
 import { listGatewayTools, resetGatewayPermissions, setGatewayPermission } from "../../lib/ipc";
+import { gatewayToolLabel } from "./ApprovalCenter";
 
 type Decision = "allow" | "ask" | "deny";
 
@@ -71,7 +72,7 @@ export function PermissionTable({ disabled, onError }: Props) {
       header: t("Outil"),
       render: (tool) => (
         <span>
-          {tool.title}{" "}
+          {gatewayToolLabel(tool.name, tool.title)}{" "}
           {tool.readOnly ? <Badge tone="neutral">{t("lecture")}</Badge> : null}
         </span>
       ),
@@ -84,7 +85,7 @@ export function PermissionTable({ disabled, onError }: Props) {
         const options: Decision[] = tool.approval ? ["allow", "ask", "deny"] : ["allow", "deny"];
         return (
           <select
-            aria-label={t("Décision pour {title}", { title: tool.title })}
+            aria-label={t("Décision pour {title}", { title: gatewayToolLabel(tool.name, tool.title) })}
             value={tool.rule ?? tool.defaultPermission}
             disabled={disabled || busy}
             onChange={(event) => void change(tool, event.target.value as Decision)}

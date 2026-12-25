@@ -7,10 +7,11 @@ import { toIpcError } from "../../lib/errors";
 import { formatDateTime } from "../../lib/format";
 import { clearGatewayJournal, listGatewayJournal } from "../../lib/ipc";
 import { gatewayToolLabel } from "./ApprovalCenter";
+import { outcomeLabel } from "../../lib/statusLabels";
 
 const DECISION_LABELS: Record<string, string> = {
   get allow() { return t("autorisé"); },
-  ask: "validation",
+  get ask() { return t("validation"); },
   get deny() { return t("refusé"); },
   get journey() { return t("accord de parcours"); },
 };
@@ -74,7 +75,7 @@ export function GatewayJournal({ disabled, onError }: Props) {
     {
       key: "outcome",
       header: t("Résultat"),
-      render: (entry) => (entry.outcome === "ok" ? "OK" : entry.outcome),
+      render: (entry) => outcomeLabel(entry.outcome),
     },
   ];
 

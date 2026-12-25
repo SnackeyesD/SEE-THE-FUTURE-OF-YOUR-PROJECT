@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { importBenchmarkPack, listBenchmarkPacks } from "../lib/ipc";
 import { formatDateTime } from "../lib/format";
 import type { LogLevel } from "../lib/logs";
+import { statusLabel } from "../lib/statusLabels";
 
 interface Props {
   disabled: boolean;
@@ -113,7 +114,7 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
           {
             key: "status",
             header: t("Statut"),
-            render: (pack) => <Badge tone={statusTone(pack.status)}>{pack.status}</Badge>,
+            render: (pack) => <Badge tone={statusTone(pack.status)}>{statusLabel(pack.status)}</Badge>,
           },
           {
             key: "source",

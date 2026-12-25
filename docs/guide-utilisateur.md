@@ -1,5 +1,7 @@
 # Guide utilisateur — See The Future
 
+**Français** · [English](user-guide.en.md)
+
 > Version `3.0.0` (provisoire). Deux pages suffisent pour un premier résultat.
 
 ## 1. Installer et démarrer
@@ -11,7 +13,8 @@
    **Redémarrer**. Le diagnostic local peut aider le support.
 
 L'application fonctionne sans réseau. Un fournisseur d'IA n'est nécessaire que
-pour l'explication en langage naturel.
+pour l'explication en langage naturel. La langue est celle du système ; elle se change
+dans **Réglages**, sans redémarrer.
 
 ## 2. Obtenir un premier résultat en moins de deux minutes
 
@@ -23,6 +26,9 @@ pour l'explication en langage naturel.
    le calcul. Un run final est conservé ; un brouillon ne l'est jamais.
 5. Ouvrez **Résultats** : P10/P50/P90, probabilité de perte, point mort et
    sensibilité viennent du moteur, jamais du texte.
+
+Un exemple importé est écrit dans la langue choisie à ce moment-là. Il vous appartient
+ensuite : changer la langue de l'application ne le traduit plus.
 
 ## 3. Comprendre les chiffres
 
@@ -164,7 +170,7 @@ l'application.
 **Installer la commande see** crée un lien dans `~/.local/bin` (macOS, Linux)
 ou `%LOCALAPPDATA%\SeeTheFuture\bin` (Windows), sans droits administrateur ;
 ajoutez ce dossier au `PATH` si l'écran le demande. `see help` liste les
-commandes (`see projects list`, `see results <projet>`, `see compare …`). Le
+commandes, en anglais (`see projects list`, `see results <projet>`, `see compare …`). Le
 Skill affiché en dessous se copie dans le dossier de Skills de votre agent pour
 qu'il sache quand et comment s'en servir. Mêmes outils, mêmes permissions et
 même journal que le serveur MCP.

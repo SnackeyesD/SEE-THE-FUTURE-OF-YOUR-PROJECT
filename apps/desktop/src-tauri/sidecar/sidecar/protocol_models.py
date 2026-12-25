@@ -2732,7 +2732,7 @@ class SimulationExplainResult(BaseModel):
 # Schémas JSON bruts des outils MCP de la passerelle, contraintes comprises.
 GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
   "GatewayToolRunSimulationInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -2748,25 +2748,25 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Branche ; par défaut la branche active."
+        "description": "Branch; defaults to the active branch."
       },
       "quality": {
         "enum": [
           "draft",
           "final"
         ],
-        "description": "final (défaut) : 5 000 tirages, enregistré ; draft : aperçu non enregistré."
+        "description": "final (default): 5,000 draws, saved; draft: preview, not saved."
       },
       "seed": {
         "type": "integer",
         "minimum": 0,
         "maximum": 2147483647,
-        "description": "Graine, acceptée seulement pour un draft."
+        "description": "Seed, accepted for a draft only."
       }
     }
   },
   "GatewayToolCompareRunsInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -2793,7 +2793,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolGoalSeekInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -2813,7 +2813,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Branche ; par défaut la branche active."
+        "description": "Branch; defaults to the active branch."
       },
       "metric": {
         "enum": [
@@ -2860,12 +2860,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "integer",
         "minimum": 5,
         "maximum": 120,
-        "description": "Budget d'évaluations du moteur (40 par défaut)."
+        "description": "Engine evaluation budget (40 by default)."
       }
     }
   },
   "GatewayToolSensitivityInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -2884,7 +2884,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Branche ; par défaut la branche active."
+        "description": "Branch; defaults to the active branch."
       },
       "metric": {
         "enum": [
@@ -2944,18 +2944,18 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "integer",
         "minimum": 3,
         "maximum": 25,
-        "description": "Points par axe (15 par défaut)."
+        "description": "Points per axis (15 by default)."
       },
       "runs": {
         "type": "integer",
         "minimum": 50,
         "maximum": 1000,
-        "description": "Tirages par point (200 par défaut)."
+        "description": "Draws per point (200 by default)."
       }
     }
   },
   "GatewayToolProposeHypothesesInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -2972,7 +2972,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Branche source ; par défaut la branche active."
+        "description": "Source branch; defaults to the active branch."
       },
       "model": {
         "enum": [
@@ -2980,13 +2980,13 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
           "service",
           "subscription"
         ],
-        "description": "Modèle (list_models), requis sans scénario ; en changer crée une branche."
+        "description": "Model (list_models), required if no scenario; a change creates a branch."
       },
       "modelReason": {
         "type": "string",
         "minLength": 1,
         "maxLength": 300,
-        "description": "Pourquoi ce modèle ; requis s'il est nouveau."
+        "description": "Why this model; required if it is new."
       },
       "modelAlternative": {
         "enum": [
@@ -2994,13 +2994,13 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
           "service",
           "subscription"
         ],
-        "description": "Autre modèle possible, s'il y en a un."
+        "description": "Another possible model, if any."
       },
       "changes": {
         "type": "object",
         "minProperties": 1,
         "maxProperties": 30,
-        "description": "Hypothèses par clé (get_project, list_models).",
+        "description": "Assumptions by key (get_project, list_models).",
         "additionalProperties": {
           "type": "object",
           "additionalProperties": false,
@@ -3019,11 +3019,11 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
             },
             "distribution": {
               "type": "object",
-              "description": "Loi : kind et ses paramètres (list_models)."
+              "description": "Distribution: kind and its parameters (list_models)."
             },
             "certain": {
               "type": "boolean",
-              "description": "true si la valeur est connue avec certitude (sans loi)."
+              "description": "true if the value is known for certain (no distribution)."
             },
             "confidence": {
               "type": "number",
@@ -3044,7 +3044,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolProposeEventsInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3060,12 +3060,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Branche source ; par défaut la branche active."
+        "description": "Source branch; defaults to the active branch."
       },
       "add": {
         "type": "array",
         "maxItems": 20,
-        "description": "Événements ajoutés ou remplacés (même id).",
+        "description": "Events added or replaced (same id).",
         "items": {
           "type": "object",
           "additionalProperties": false,
@@ -3097,13 +3097,13 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
               "type": "integer",
               "minimum": 1,
               "maximum": 120,
-              "description": "Premier mois, à partir de 1."
+              "description": "First month, starting at 1."
             },
             "durationMonths": {
               "type": "integer",
               "minimum": 1,
               "maximum": 120,
-              "description": "Durée en mois, bornes incluses."
+              "description": "Duration in months, bounds included."
             },
             "target": {
               "type": "string",
@@ -3118,7 +3118,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
             },
             "magnitude": {
               "type": "object",
-              "description": "Loi de l'effet (ex. triangular low/mode/high)."
+              "description": "Distribution of the effect (e.g. triangular low/mode/high)."
             },
             "probability": {
               "type": "number",
@@ -3134,7 +3134,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "remove": {
         "type": "array",
         "maxItems": 20,
-        "description": "Identifiants d'événements retirés.",
+        "description": "Ids of removed events.",
         "items": {
           "type": "string",
           "maxLength": 64
@@ -3143,7 +3143,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolCreateProjectFromTemplateInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3154,7 +3154,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 80,
-        "description": "Modèle (list_templates)."
+        "description": "Template (list_templates)."
       },
       "name": {
         "type": "string",
@@ -3164,7 +3164,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolCreateProjectInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3180,7 +3180,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "currency": {
         "type": "string",
         "pattern": "^[A-Z]{3}$",
-        "description": "Code ISO à 3 lettres (XOF, XAF, EUR…)."
+        "description": "3-letter ISO code (USD, EUR, BRL, XOF…)."
       },
       "description": {
         "type": "string",
@@ -3194,7 +3194,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolProposeBriefInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022). Vide : champ effacé.",
+    "description": "Gateway MCP tool input (ADR 0022). Empty: field cleared.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3210,12 +3210,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "problem": {
         "type": "string",
         "maxLength": 4000,
-        "description": "Problème concret du client."
+        "description": "The customer's concrete problem."
       },
       "customer": {
         "type": "string",
         "maxLength": 4000,
-        "description": "Qui paie, où, à quelle fréquence."
+        "description": "Who pays, where, how often."
       },
       "valueProposition": {
         "type": "string",
@@ -3266,7 +3266,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolExportReportInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3283,13 +3283,13 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
           "markdown",
           "pdf"
         ],
-        "description": "markdown par défaut."
+        "description": "markdown by default."
       },
       "runId": {
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Run final ; par défaut le dernier."
+        "description": "Final run; defaults to the latest."
       }
     }
   },
@@ -3351,29 +3351,29 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
     }
   },
   "GatewayToolListProjectsInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "properties": {
       "cursor": {
         "type": "string",
         "pattern": "^[0-9]{1,6}$",
-        "description": "Curseur opaque renvoyé par l'appel précédent (nextCursor)."
+        "description": "Opaque cursor returned by the previous call (nextCursor)."
       },
       "limit": {
         "type": "integer",
         "minimum": 1,
         "maximum": 50,
-        "description": "Nombre d'éléments par page (50 au plus, 20 par défaut)."
+        "description": "Items per page (50 at most, 20 by default)."
       },
       "includeArchived": {
         "type": "boolean",
-        "description": "Inclure les éléments archivés."
+        "description": "Include archived items."
       }
     }
   },
   "GatewayToolGetProjectInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3384,12 +3384,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Identifiant du projet (list_projects)."
+        "description": "Project id (list_projects)."
       }
     }
   },
   "GatewayToolListScenariosInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3403,12 +3403,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       },
       "includeArchived": {
         "type": "boolean",
-        "description": "Inclure les éléments archivés."
+        "description": "Include archived items."
       }
     }
   },
   "GatewayToolListRunsInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3424,23 +3424,23 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Restreindre à une branche."
+        "description": "Restrict to one branch."
       },
       "cursor": {
         "type": "string",
         "pattern": "^[0-9]{1,6}$",
-        "description": "Curseur opaque renvoyé par l'appel précédent (nextCursor)."
+        "description": "Opaque cursor returned by the previous call (nextCursor)."
       },
       "limit": {
         "type": "integer",
         "minimum": 1,
         "maximum": 50,
-        "description": "Nombre d'éléments par page (50 au plus, 20 par défaut)."
+        "description": "Items per page (50 at most, 20 by default)."
       }
     }
   },
   "GatewayToolGetResultsInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3456,12 +3456,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 64,
-        "description": "Run final à lire ; par défaut le plus récent."
+        "description": "Final run to read; defaults to the latest."
       }
     }
   },
   "GatewayToolGetProvenanceInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3483,18 +3483,18 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "metric": {
         "type": "string",
         "pattern": "^[a-z0-9_]{1,40}$",
-        "description": "Par exemple profit_p50, loss_probability ; avec month : cash_p50."
+        "description": "For example profit_p50, loss_probability; with month: cash_p50."
       },
       "month": {
         "type": "integer",
         "minimum": 1,
         "maximum": 600,
-        "description": "Mois (1 = premier) pour une métrique mensuelle."
+        "description": "Month (1 = first) for a monthly metric."
       }
     }
   },
   "GatewayToolLookupBenchmarkInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3505,12 +3505,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "type": "string",
         "minLength": 1,
         "maxLength": 80,
-        "description": "Indicateur canonique, par exemple gross_margin_rate."
+        "description": "Canonical indicator, for example gross_margin_rate."
       },
       "country": {
         "type": "string",
         "maxLength": 8,
-        "description": "Code pays ISO, par exemple CI ou SN."
+        "description": "ISO country code, for example US, DE or CI."
       },
       "region": {
         "type": "string",
@@ -3527,18 +3527,18 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "asOf": {
         "type": "string",
         "format": "date",
-        "description": "Date de référence AAAA-MM-JJ."
+        "description": "Reference date YYYY-MM-DD."
       }
     }
   },
   "GatewayToolListModelsInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "properties": {}
   },
   "GatewayToolGetRoleGuideInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0025).",
+    "description": "Gateway MCP tool input (ADR 0025).",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -3551,12 +3551,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
           "modeler",
           "narrator"
         ],
-        "description": "interviewer (décrire), modeler (chiffrer) ou narrator (expliquer)."
+        "description": "interviewer (describe), modeler (quantify) or narrator (explain)."
       }
     }
   },
   "GatewayToolListTemplatesInput": {
-    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "description": "Gateway MCP tool input (ADR 0022).",
     "type": "object",
     "additionalProperties": false,
     "properties": {}

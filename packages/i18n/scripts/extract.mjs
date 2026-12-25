@@ -15,6 +15,7 @@ const PYTHON = [
   "apps/desktop/src-tauri/sidecar/sidecar",
 ];
 const EXAMPLES = "data/examples";
+const EXAMPLE_IDENTIFIERS = new Set(["id", "url", "sourceUrl"]);
 const TEXT_FIELDS = new Set([
   "label",
   "title",
@@ -104,15 +105,22 @@ export function extractCatalog() {
   return keys;
 }
 
-/** Nom et description des projets d'exemple, traduits à l'affichage. */
+/** Phrases des projets d'exemple, traduites à l'affichage et à l'import ; jamais un identifiant. */
 export function extractExamples() {
   const keys = new Map();
   for (const entry of readdirSync(join(ROOT, EXAMPLES), { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const path = `${EXAMPLES}/${entry.name}/template.json`;
     const template = JSON.parse(readFileSync(join(ROOT, path), "utf8"));
-    keys.set(template.name, path);
-    keys.set(template.description, path);
+    const visit = (value, field) => {
+      if (EXAMPLE_IDENTIFIERS.has(field)) return;
+      if (typeof value === "string") {
+        if (value.includes(" ")) keys.set(value, path);
+      } else if (value && typeof value === "object") {
+        for (const [key, item] of Object.entries(value)) visit(item, Array.isArray(value) ? field : key);
+      }
+    };
+    visit(template);
   }
   return keys;
 }

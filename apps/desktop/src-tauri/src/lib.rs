@@ -1222,7 +1222,7 @@ mod tests {
         );
         let (code, _, err) = run_cli(&format!("runs list {project_id} --bogus 1"));
         assert_eq!(code, cli::EXIT_USAGE);
-        assert!(err.contains("option inconnue"));
+        assert!(err.contains("unknown option"));
         handle
             .request(
                 "gateway.permission.set",

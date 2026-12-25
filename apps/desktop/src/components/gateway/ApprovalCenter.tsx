@@ -26,10 +26,25 @@ export const GATEWAY_TOOL_LABELS: Record<string, string> = {
   get propose_brief() { return t("Proposer le brief"); },
   get create_project_from_template() { return t("Créer un projet depuis un modèle"); },
   get export_report() { return t("Exporter le dossier"); },
+  get list_projects() { return t("Lister les projets"); },
+  get get_project() { return t("Lire un projet"); },
+  get list_scenarios() { return t("Lister les scénarios"); },
+  get list_runs() { return t("Lister les runs finaux"); },
+  get get_results() { return t("Lire les résultats"); },
+  get get_provenance() { return t("Expliquer un chiffre"); },
+  get lookup_benchmark() { return t("Chercher un référentiel"); },
+  get list_models() { return t("Lister les modèles de calcul"); },
+  get list_templates() { return t("Lister les modèles"); },
+  get run_simulation() { return t("Lancer une simulation"); },
+  get compare_runs() { return t("Comparer deux runs"); },
+  get goal_seek() { return t("Chercher un objectif"); },
+  get sensitivity() { return t("Analyse de sensibilité"); },
+  get get_role_guide() { return t("Lire la consigne d'un rôle"); },
 };
 
-export function gatewayToolLabel(tool: string): string {
-  return GATEWAY_TOOL_LABELS[tool] ?? tool;
+/** Le titre reçu avec l'outil est figé en anglais pour les agents : l'app affiche le sien. */
+export function gatewayToolLabel(tool: string, fallback = tool): string {
+  return GATEWAY_TOOL_LABELS[tool] ?? fallback;
 }
 
 /** Portée de l'accord : cette fois, ce parcours (ADR 0024) ou toujours cet outil. */

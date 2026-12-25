@@ -1,5 +1,7 @@
 # See The Future — desktop
 
+**Français** · [English](README.en.md)
+
 Application desktop **local-first** de simulation de projets d'entreprise. On
 décrit son projet (brief, hypothèses, événements), un **moteur Monte-Carlo
 local** calcule des fourchettes P10/P50/P90 de profit et de trésorerie, et une
@@ -23,8 +25,8 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
   tirages avec graine et version du moteur. Annulation possible, et seuls les
   runs finaux sont enregistrés.
 - **Projets locaux** : SQLite, branches, versions nommées, archives `.simproj`.
-  Deux projets d'exemple sont importables (`data/examples`) : un dépôt de revente
-  et un salon de coiffure.
+  Trois projets d'exemple sont importables (`data/examples`) : un dépôt de revente,
+  un salon de coiffure et un logiciel par abonnement.
 - **Assistant IA « bring your own AI »** :
   - fournisseurs possibles : OpenAI, Anthropic, Gemini, Mistral, DeepSeek,
     Groq, OpenRouter, Together, NVIDIA, Cloudflare Workers AI, tout service
@@ -213,8 +215,8 @@ scripts/                      vérifications, bancs de performance
 
 ## Documentation
 
-- [Guide utilisateur](docs/guide-utilisateur.md)
-- [Décisions d'architecture (ADR 0001 à 0023)](docs/adr)
+- [Guide utilisateur](docs/guide-utilisateur.md) ([anglais](docs/user-guide.en.md))
+- [Décisions d'architecture (ADR 0001 à 0028)](docs/adr)
 - Plans d'implémentation : [V1](docs/V1), [V3 — cockpit](docs/V2),
   [V4 — agents externes](docs/V3/README.md)
 - [Sécurité de la passerelle](docs/V3/09-durcissement-distribution/securite.md)

@@ -35,14 +35,14 @@ formatés en `fr-FR`. Le moteur et le sidecar renvoient aussi des phrases.
 
 ### Lot B — Extraction
 
-- [ ] Écrans, composants `@see/ui`, vue MCP Apps, CLI `see`.
+- [x] Écrans, composants `@see/ui`, vue MCP Apps. CLI `see` : en anglais, comme les outils MCP.
 - [x] Moteur et sidecar : provenance, explication et rapport traduits par les mêmes catalogues.
 - [x] Rapports Markdown et PDF dans la langue choisie.
 
 ### Lot C — IA et agents
 
 - [x] L'agent interne et l'explication répondent dans la langue choisie ; le validateur numérique accepte les formats des cinq langues.
-- [ ] Noms et descriptions des outils MCP figés dans une seule langue, l'anglais ; l'agent répond dans la langue de l'utilisateur.
+- [x] Noms et descriptions des outils MCP figés dans une seule langue, l'anglais ; l'agent répond dans la langue de l'utilisateur.
 
 ### Lot D — Traduction
 
@@ -78,17 +78,19 @@ formatés en `fr-FR`. Le moteur et le sidecar renvoient aussi des phrases.
 - [ ] ADR 0028 accepté ; règle ajoutée à `CLAUDE.md`.
 - [ ] README et guide en anglais ; captures dans les cinq langues.
 
-## 9. État (2026-12-24) : premier lot
+## 9. État (2026-12-24)
 
 **Fait** : écrans, vue MCP Apps, rapports Markdown et PDF, provenance, explication, réponses
-de l'IA interne ; 1 643 textes environ, en quatre traductions. Protocole `1.29.0`
-(`app.setLanguage`). Vérifié dans l'application en allemand ; termes : [`glossaire.md`](glossaire.md).
+de l'IA interne, projets d'exemple et fenêtres de validation, en cinq langues. Outils MCP,
+commande `see` et Skill en anglais. README et guide en anglais. Protocole `1.29.0`
+(`app.setLanguage`). Termes : [`glossaire.md`](glossaire.md).
 
 **Reste** :
 
-- contenu des projets d'exemple (seuls leur nom et leur description sont traduits) ;
 - motifs d'erreur du sidecar et du shell : une phrase traduite les introduit, le détail reste
-  en français ;
-- textes de la CLI `see`, noms et descriptions des outils MCP en anglais ;
-- pseudo-langue 40 % plus longue en CI ; README et guide en anglais ; captures ;
+  en français ; de même pour les réponses d'erreur et les notices envoyées aux agents, et le
+  texte des consignes de rôle ;
+- pseudo-langue 40 % plus longue en CI : jsdom ne mesure pas la mise en page, il faut un
+  navigateur ; l'allemand a été contrôlé à l'œil ;
+- captures dans les cinq langues ;
 - relecture par une personne native, langue par langue.
