@@ -785,7 +785,7 @@ mod tests {
             .expect("le sidecar doit répondre au health");
 
         assert_eq!(result["status"], json!("ok"));
-        assert_eq!(result["protocolVersion"], json!("1.20.0"));
+        assert_eq!(result["protocolVersion"], json!("1.21.0"));
         manager.shutdown();
     }
 

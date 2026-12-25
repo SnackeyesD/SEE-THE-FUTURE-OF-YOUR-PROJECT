@@ -8,6 +8,9 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- Un agent externe peut créer un projet vide (`create_project`) et proposer son
+  brief (`propose_brief`), validés dans l'application ; protocole `1.21.0`,
+  commandes `see project new` et `see propose brief`.
 - **Agents externes (aperçu)** : Réglages → Agents externes active une
   passerelle locale, désactivée par défaut. Un agent IA (Claude Code, Codex,
   Claude Desktop…) lance `see-the-future mcp` et rejoint l'application ouverte
@@ -86,6 +89,8 @@ et le versionnage sémantique.
 
 ### Corrigé
 
+- Les limites publiées des outils (longueurs, formats, taille de grille, nombre
+  d'évaluations) sont vérifiées par la passerelle pour chaque appel.
 - Un run final lancé par un agent s'affiche sans recharger le projet (protocole
   `1.20.0`), et un run d'une branche `agent/…` n'est plus présenté comme celui du
   scénario courant.

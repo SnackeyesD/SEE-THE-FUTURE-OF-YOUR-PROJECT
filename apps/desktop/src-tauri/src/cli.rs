@@ -47,6 +47,18 @@ pub const COMMANDS: &[Command] = &[
         summary: "Proposer un projet depuis un modèle (validation dans l'app)",
     },
     Command {
+        words: &["project", "new"],
+        tool: "create_project",
+        positionals: &["name"],
+        summary: "Proposer un projet vide, --currency XOF (validation dans l'app)",
+    },
+    Command {
+        words: &["propose", "brief"],
+        tool: "propose_brief",
+        positionals: &["projectId"],
+        summary: "Proposer le brief, en brouillon (validation dans l'app)",
+    },
+    Command {
         words: &["scenarios", "list"],
         tool: "list_scenarios",
         positionals: &["projectId"],

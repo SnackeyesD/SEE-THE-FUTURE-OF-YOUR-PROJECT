@@ -22,27 +22,28 @@ seule. Le parcours « j'ai une idée » s'arrête donc à la première étape.
 
 ## 3. Livrables
 
-- [ ] Schémas d'entrée dans le protocole.
-- [ ] Outils `create_project` et `propose_brief`, décision `ask` par défaut.
-- [ ] Diff du brief dans la fenêtre de validation.
+- [x] Schémas d'entrée dans le protocole.
+- [x] Outils `create_project` et `propose_brief`, décision `ask` par défaut.
+- [x] Diff du brief dans la fenêtre de validation.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Outils
 
-- [ ] `create_project` : nom, secteur, devise ; crée un projet sans scénario.
-- [ ] `propose_brief` : champs de `BriefDraft`, bornés ; ajoute une version **`draft`**, les versions précédentes restent.
-- [ ] La réponse liste les champs requis encore manquants.
+- [x] `create_project` : nom, secteur, devise ; crée un projet sans scénario.
+- [x] `propose_brief` : champs de `BriefDraft`, bornés ; ajoute une version **`draft`**, les versions précédentes restent.
+- [x] La réponse liste les champs requis encore manquants.
 
 ### Lot B — Validation
 
-- [ ] Champs ajoutés, modifiés ou vidés, avant et après.
-- [ ] Seul l'utilisateur passe le brief à « validé », dans l'écran Brief.
+- [x] Champs ajoutés, modifiés ou vidés, avant et après.
+- [x] Une saisie en cours dans l'écran Brief n'est jamais remplacée.
+- [x] Seul l'utilisateur passe le brief à « validé », dans l'écran Brief.
 
 ## 5. Critères d'acceptation
 
-- [ ] « J'ai une idée de dépôt de boissons » aboutit à un projet et à un brief en brouillon.
-- [ ] Un refus ne laisse ni projet ni version de brief.
+- [x] « J'ai une idée de dépôt de boissons » aboutit à un projet et à un brief en brouillon.
+- [x] Un refus ne laisse ni projet ni version de brief.
 
 ## 6. Tests
 
@@ -61,5 +62,5 @@ seule. Le parcours « j'ai une idée » s'arrête donc à la première étape.
 
 ## 8. Definition of Done
 
-- [ ] Tests de refus et de sécurité verts.
-- [ ] Catalogue, guide et Skill à jour.
+- [x] Tests de refus et de sécurité verts.
+- [x] Catalogue, guide et Skill à jour.

@@ -8,7 +8,7 @@ import {
   InlineAlert,
   TextareaField,
 } from "@see/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 interface Props {
   project: Project;
@@ -90,12 +90,61 @@ function fromRecord(record: BriefRecord | null, project: Project): BriefForm {
   };
 }
 
+function toContent(form: BriefForm, project: Project): Record<string, unknown> {
+  const currency = form.currency.trim().toUpperCase();
+  const content: Record<string, unknown> = {
+    problem: form.problem.trim(),
+    customer: form.customer.trim(),
+    valueProposition: form.valueProposition.trim(),
+    revenueModel: form.revenueModel.trim(),
+    costStructure: form.costStructure.trim(),
+    geography: form.geography.trim(),
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : project.currency,
+    horizonMonths: Number(form.horizonMonths) || 12,
+    keyAssumptions: form.keyAssumptions
+      .split("\n")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  };
+  for (const [key] of OPTIONAL) {
+    if (form[key].trim()) content[key] = form[key].trim();
+  }
+  return content;
+}
+
 export function BriefScreen({ project, brief, busy, error, onSave, onNext }: Props) {
   const [form, setForm] = useState<BriefForm>(() => fromRecord(brief, project));
 
+  const [incoming, setIncoming] = useState<BriefForm | null>(null);
+  const formRef = useRef(form);
+  formRef.current = form;
+  const loaded = useRef({ projectId: project.id, form });
+
+  // Une version arrivée d'ailleurs (agent externe) ne remplace jamais une saisie en cours.
   useEffect(() => {
-    setForm(fromRecord(brief, project));
+    const next = fromRecord(brief, project);
+    const same = (a: BriefForm, b: BriefForm) =>
+      JSON.stringify(toContent(a, project)) === JSON.stringify(toContent(b, project));
+    const previous = loaded.current;
+    if (
+      previous.projectId === project.id &&
+      !same(formRef.current, previous.form) &&
+      !same(formRef.current, next)
+    ) {
+      setIncoming(same(previous.form, next) ? null : next);
+      return;
+    }
+    loaded.current = { projectId: project.id, form: next };
+    setForm(next);
+    setIncoming(null);
   }, [brief, project]);
+
+  const loadIncoming = () => {
+    if (!incoming) return;
+    loaded.current = { projectId: project.id, form: incoming };
+    setForm(incoming);
+    setIncoming(null);
+  };
 
   const missing = useMemo(
     () => REQUIRED.filter(([key]) => !form[key].trim()).map(([, label]) => label),
@@ -106,30 +155,8 @@ export function BriefScreen({ project, brief, busy, error, onSave, onNext }: Pro
     setForm((current) => ({ ...current, [key]: value }));
   };
 
-  const payload = (): Record<string, unknown> => {
-    const currency = form.currency.trim().toUpperCase();
-    const content: Record<string, unknown> = {
-      problem: form.problem.trim(),
-      customer: form.customer.trim(),
-      valueProposition: form.valueProposition.trim(),
-      revenueModel: form.revenueModel.trim(),
-      costStructure: form.costStructure.trim(),
-      geography: form.geography.trim(),
-      currency: /^[A-Z]{3}$/.test(currency) ? currency : project.currency,
-      horizonMonths: Number(form.horizonMonths) || 12,
-      keyAssumptions: form.keyAssumptions
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    };
-    for (const [key] of OPTIONAL) {
-      if (form[key].trim()) content[key] = form[key].trim();
-    }
-    return content;
-  };
-
   const save = async (status: "draft" | "validated") => {
-    await onSave(payload(), status);
+    await onSave(toContent(form, project), status);
   };
 
   const canValidate = missing.length === 0;
@@ -153,6 +180,14 @@ export function BriefScreen({ project, brief, busy, error, onSave, onNext }: Pro
       </div>
 
       {error ? <InlineAlert tone="danger" title="Action impossible">{error}</InlineAlert> : null}
+      {incoming ? (
+        <InlineAlert tone="warn" title="Une nouvelle version du brief est disponible">
+          Votre saisie est conservée. Charger la version {brief?.version} la remplacera.{" "}
+          <Button variant="ghost" size="small" onClick={loadIncoming}>
+            Charger la version {brief?.version}
+          </Button>
+        </InlineAlert>
+      ) : null}
       {missing.length > 0 ? (
         <InlineAlert tone="warn" title="Champs requis manquants">
           {missing.join(", ")}

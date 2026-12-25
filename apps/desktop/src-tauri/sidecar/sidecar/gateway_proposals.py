@@ -25,9 +25,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from agent_core.guardrails import scrub_secrets
+from agent_core.models import BriefDraft
 from engine import EngineError, Scenario, get_model
 from pydantic import ValidationError
-from see_storage import AGENT_BRANCH_PREFIX, ProjectStore, StorageError
+from see_storage import AGENT_BRANCH_PREFIX, Brief, ProjectStore, StorageError
 
 from . import agent_service, project_service, template_service
 from .gateway_compute import _branch, _scenario
@@ -36,7 +38,9 @@ from .mcp_server import AppNotifier, CallCancelled, CallContext, Tool, ToolError
 from .protocol_models import (
     GATEWAY_TOOL_SCHEMAS,
     GatewayToolCreateProjectFromTemplateInput,
+    GatewayToolCreateProjectInput,
     GatewayToolExportReportInput,
+    GatewayToolProposeBriefInput,
     GatewayToolProposeEventsInput,
     GatewayToolProposeHypothesesInput,
 )
@@ -332,6 +336,110 @@ def propose_events(arguments: dict[str, Any], context: CallContext) -> dict[str,
                            params.scenarioId, change)
 
 
+def create_project(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+    params = _parse(GatewayToolCreateProjectInput, arguments)
+    name = params.name.strip()
+    if not name:
+        raise ToolError("arguments invalides : name est vide", outcome="arguments invalides")
+    details = {"description": params.description, "currency": params.currency,
+               "sector": params.sector}
+    decision = broker.request(context, "create_project", {
+        "kind": "project",
+        "title": f"Nouveau projet « {name} »",
+        "projectName": name,
+        **{key: value for key, value in details.items() if value},
+    })
+    if decision != "accept":
+        raise _declined(decision)
+    try:
+        project = with_store(lambda store: store.create_project(
+            name, description=params.description or "", currency=params.currency,
+            sector=params.sector))
+    except StorageError as error:
+        raise ToolError(str(error)) from error
+    context.project_changed(project.id, "project")
+    return {
+        "status": "accepté",
+        "projectId": project.id,
+        "notice": "Projet vide créé : décrivez-le avec propose_brief. Il n'a ni hypothèses ni "
+                  "résultats.",
+    }
+
+
+def propose_brief(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
+    _parse(GatewayToolProposeBriefInput, arguments)
+    changes = {key: _clean(value) for key, value in arguments.items() if key != "projectId"}
+    project_id = arguments["projectId"]
+    if not changes:
+        raise ToolError("arguments invalides : au moins un champ du brief est requis",
+                        outcome="arguments invalides")
+    _ensure_idle(project_id)
+
+    def prepare(store: ProjectStore) -> tuple[str, Brief | None, dict[str, Any], dict[str, Any]]:
+        project = store.projects.require(project_id)
+        latest = store.briefs.latest(project_id)
+        before = dict(latest.content) if latest is not None else {}
+        merged = {key: value for key, value in {**before, **changes}.items()
+                  if value not in ("", [], None)}
+        try:
+            after = BriefDraft.model_validate(merged).to_dict()
+        except ValidationError as error:
+            raise ToolError("le brief enregistré est illisible : corrigez-le dans "
+                            "l'application") from error
+        return project.name, latest, before, after
+
+    project_name, base, before, after = _read(prepare)
+    if _filled(after) == _filled(before):
+        raise ToolError("la proposition ne change rien au brief")
+    decision = broker.request(context, "propose_brief", {
+        "kind": "brief",
+        "title": f"Brief proposé pour « {project_name} »",
+        "projectId": project_id,
+        "projectName": project_name,
+        "briefBefore": before,
+        "briefWasValidated": base is not None and base.status == "validated",
+        "briefAfter": after,
+    })
+    if decision != "accept":
+        raise _declined(decision)
+    _ensure_idle(project_id)
+
+    def apply(store: ProjectStore) -> dict[str, Any]:
+        latest = store.briefs.latest(project_id)
+        if (latest.id if latest else None) != (base.id if base else None):
+            raise ToolError("le brief a changé pendant la validation : relisez-le avec "
+                            "get_project et proposez de nouveau")
+        return project_service.save_brief(
+            store, {"projectId": project_id, "content": after, "status": "draft"})["brief"]
+
+    try:
+        saved = with_store(apply)
+    except StorageError as error:
+        raise ToolError(str(error)) from error
+    context.project_changed(project_id, "brief")
+    return {
+        "status": "accepté",
+        "projectId": project_id,
+        "briefVersion": saved["version"],
+        "briefStatus": "draft",
+        "missingFields": BriefDraft.model_validate(after).missing_fields(),
+        "notice": "Brief enregistré en brouillon. Seul l'utilisateur peut le valider, dans "
+                  "l'écran Brief.",
+    }
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, str):
+        return scrub_secrets(value).strip()
+    if isinstance(value, list):
+        return [text for item in value if (text := _clean(item))]
+    return value
+
+
+def _filled(content: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in content.items() if value not in ("", [], None)}
+
+
 def create_project_from_template(arguments: dict[str, Any],
                                  context: CallContext) -> dict[str, Any]:
     params = _parse(GatewayToolCreateProjectFromTemplateInput, arguments)
@@ -423,6 +531,19 @@ PROPOSAL_TOOLS: tuple[Tool, ...] = (
         "Propose d'ajouter, remplacer ou retirer des événements (catalogue du moteur). Validée "
         "dans l'application, elle crée une branche agent/….",
         "GatewayToolProposeEventsInput", propose_events,
+    ),
+    _proposal(
+        "create_project", "Créer un projet",
+        "Propose de créer un projet vide à partir d'une idée, après validation dans "
+        "l'application. Demandez la devise si elle n'est pas connue.",
+        "GatewayToolCreateProjectInput", create_project,
+    ),
+    _proposal(
+        "propose_brief", "Proposer le brief",
+        "Propose tout ou partie du brief, validé dans l'application et enregistré en "
+        "brouillon. La réponse liste les champs requis manquants : posez la question à "
+        "l'utilisateur, n'inventez rien.",
+        "GatewayToolProposeBriefInput", propose_brief,
     ),
     _proposal(
         "create_project_from_template", "Créer un projet depuis un modèle",

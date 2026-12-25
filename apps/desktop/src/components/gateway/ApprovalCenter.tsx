@@ -12,12 +12,15 @@ import {
   respondToApproval,
 } from "../../lib/ipc";
 import { downloadBase64, downloadText } from "../../lib/download";
+import { diffBriefs } from "../../lib/briefDiff";
 import { diffScenarios } from "../../lib/scenarioDiff";
 import { BranchDiff } from "../branches/BranchDiff";
 
 export const GATEWAY_TOOL_LABELS: Record<string, string> = {
   propose_hypotheses: "Proposer des hypothèses",
   propose_events: "Proposer des événements",
+  create_project: "Créer un projet",
+  propose_brief: "Proposer le brief",
   create_project_from_template: "Créer un projet depuis un modèle",
   export_report: "Exporter le dossier",
 };
@@ -190,6 +193,11 @@ function ApprovalCard({
         : [],
     [request],
   );
+  const briefEntries = useMemo(
+    () =>
+      request.kind === "brief" ? diffBriefs(request.briefBefore ?? {}, request.briefAfter ?? {}) : [],
+    [request],
+  );
   const titleId = `approval-${request.approvalId}`;
 
   return (
@@ -214,7 +222,39 @@ function ApprovalCard({
         </>
       ) : null}
       {request.kind === "project" ? (
-        <p>Un nouveau projet sera créé ; vos projets existants ne changent pas.</p>
+        <>
+          <p>Un nouveau projet sera créé ; vos projets existants ne changent pas.</p>
+          {request.currency || request.sector || request.description ? (
+            <dl className="approval-brief">
+              {request.currency ? <BriefLine label="Devise" after={request.currency} /> : null}
+              {request.sector ? <BriefLine label="Secteur" after={request.sector} /> : null}
+              {request.description ? (
+                <BriefLine label="Description" after={request.description} />
+              ) : null}
+            </dl>
+          ) : null}
+        </>
+      ) : null}
+      {request.kind === "brief" ? (
+        <>
+          <p>Accepté, il est enregistré en brouillon ; vous seul pouvez valider le brief.</p>
+          {request.briefWasValidated ? (
+            <p>
+              <strong>Votre brief validé repassera en brouillon.</strong> La version actuelle
+              reste enregistrée.
+            </p>
+          ) : null}
+          <dl className="approval-brief">
+            {briefEntries.map((entry) => (
+              <BriefLine
+                key={entry.key}
+                label={entry.label}
+                before={entry.before}
+                after={entry.after}
+              />
+            ))}
+          </dl>
+        </>
       ) : null}
       {request.kind === "export" ? (
         <p>
@@ -242,5 +282,27 @@ function ApprovalCard({
         </div>
       </footer>
     </article>
+  );
+}
+
+function BriefLine({
+  label,
+  before = null,
+  after,
+}: {
+  label: string;
+  before?: string | null;
+  after: string | null;
+}) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      {before ? (
+        <dd className="ui-muted">
+          Avant : {before}
+        </dd>
+      ) : null}
+      <dd>{after ?? "Champ vidé"}</dd>
+    </div>
   );
 }

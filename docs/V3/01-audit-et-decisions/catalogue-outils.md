@@ -21,6 +21,8 @@ nom, la source, les annotations et la permission par défaut.
 | `propose_hypotheses` | 05 | `project.scenario.branch`, `project.scenario.save` | non | non | non | `ask` |
 | `propose_events` | 05 | idem | non | non | non | `ask` |
 | `create_project_from_template` | 05 | `project.createFromTemplate` | non | non | non | `ask` |
+| `create_project` | 11 | `project.create` | non | non | non | `ask` |
+| `propose_brief` | 11 | `project.brief.save` (brouillon) | non | non | non | `ask` |
 | `export_report` | 05 | `report.build`, `report.buildPdf` | non | non | non | `ask` |
 
 `run_simulation` n'est pas en lecture seule : un run `final` est persisté.
@@ -100,3 +102,13 @@ Règles : permission `ask` par défaut ; validation par le moteur avant toute
 fenêtre ; fenêtre de 2 minutes dans l'application (sans réponse : refus) ;
 « Toujours autoriser » par outil et par client, révocable ; refus pendant un
 tour de l'agent interne (`agent_busy`) ; la branche active ne change jamais.
+
+### Phase 11 — créer et décrire (`sidecar/gateway_proposals.py`)
+
+| Outil | Entrée | Acceptée |
+|---|---|---|
+| `create_project` | `name`, `currency`, `description?`, `sector?` | projet vide |
+| `propose_brief` | `projectId` et au moins un champ du brief | nouvelle version en brouillon ; la réponse liste `missingFields` |
+
+Champ absent : inchangé ; chaîne vide : champ vidé. Si le brief change pendant
+la validation, rien n'est écrit.
