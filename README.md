@@ -9,7 +9,7 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
 
 > **État** : pré-release [`v3.0.0-beta.1`](https://github.com/SnackeyesD/SEE-THE-FUTURE-OF-YOUR-PROJECT/releases/tag/v3.0.0-beta.1)
 > (cockpit interactif V3). **V4 — agents externes** : fonctionnalités livrées
-> (passerelle MCP locale, 16 outils, commande `see`, Skill, vue MCP Apps,
+> (passerelle MCP locale, 20 outils, commande `see`, Skill, vue MCP Apps,
 > paquet `.mcpb`) ; validation des parcours clients et publication en cours
 > (jalon D). Voir [`docs/V3`](docs/V3/README.md), la
 > [compatibilité des clients MCP](docs/V3/09-durcissement-distribution/compatibilite.md)
@@ -40,7 +40,7 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
   CLI, Cursor ou tout client MCP stdio consultent les projets, lancent des
   simulations et *proposent* des changements, que l'utilisateur valide dans
   l'application. Passerelle locale désactivée par défaut (socket `0600`, jeton
-  du trousseau, aucun port réseau), 16 outils de lecture, de calcul et de
+  du trousseau, aucun port réseau), 20 outils de lecture, de calcul et de
   proposition, commande `see` pour les agents avec terminal, Skill et vue MCP
   Apps. Voir [Connecter un agent IA](#connecter-un-agent-ia).
 - **Hors ligne d'abord** : sans fournisseur IA, tout fonctionne (brief,
@@ -137,7 +137,7 @@ et `cargo test` dans `apps/desktop/src-tauri`.
    à l'agent quand et comment s'en servir ; le copier dans le dossier de
    Skills de l'agent.
 
-Les 16 outils exposés couvrent la lecture (projets, scénarios, runs finaux,
+Les 20 outils exposés couvrent la lecture (projets, scénarios, runs finaux,
 résultats P10/P50/P90, provenance, benchmarks, modèles), le calcul
 (simulations draft ou finales, comparaison, recherche d'objectif, sensibilité,
 avec progression et annulation) et les propositions (hypothèses, événements,
@@ -174,7 +174,7 @@ UI React ──invoke/events──▶ shell Rust (Tauri 2) ──JSON-RPC 2.0 (N
 ```
 
 - **Protocole** : il est défini une seule fois dans
-  `packages/protocol/schema/messages.schema.json` (version courante `1.22.0`).
+  `packages/protocol/schema/messages.schema.json` (version courante `1.23.0`).
   Les types TypeScript et Python en sont générés.
 - **Moteur** : il est le seul à produire des chiffres. Il dépend uniquement de
   numpy et pydantic, et ses tirages sont reproductibles par préfixe

@@ -22,27 +22,27 @@ interne. Un agent externe travaille aujourd'hui sans elles.
 
 ## 3. Livrables
 
-- [ ] Consignes externes dérivées de `agent_core.roles`.
-- [ ] `prompts/list` et `prompts/get`.
-- [ ] Outil de lecture `get_role_guide`, pour les clients sans prompts.
+- [x] Consignes externes dérivées de `agent_core.roles`.
+- [x] `prompts/list` et `prompts/get`.
+- [x] Outil de lecture `get_role_guide`, pour les clients sans prompts.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Consignes
 
-- [ ] Version des consignes dans la réponse.
-- [ ] Noms d'outils de la passerelle, pas ceux de l'agent interne.
-- [ ] Aucune donnée de projet dans la consigne : l'agent la lit par les outils.
+- [x] Version des consignes dans la réponse.
+- [x] Noms d'outils de la passerelle, pas ceux de l'agent interne.
+- [x] Aucune donnée de projet dans la consigne : l'agent la lit par les outils.
 
 ### Lot B — Exposition
 
-- [ ] Capacité `prompts` déclarée ; résultats conformes à la révision `2026-07-28`.
-- [ ] Skill mis à jour : ordre interviewer → modélisateur → narrateur.
+- [x] Capacité `prompts` déclarée ; résultats conformes à la révision `2026-07-28`.
+- [x] Skill mis à jour : ordre interviewer → modélisateur → narrateur.
 
 ## 5. Critères d'acceptation
 
-- [ ] Claude Code et OpenCode mènent un entretien complet sans fournisseur configuré dans l'application.
-- [ ] Aucun appel à `packages/providers` pendant le parcours.
+- [x] Claude Code et OpenCode mènent un entretien complet sans fournisseur configuré dans l'application.
+- [x] Aucun appel à `packages/providers` pendant le parcours.
 
 ## 6. Tests
 
@@ -59,7 +59,18 @@ interne. Un agent externe travaille aujourd'hui sans elles.
 | L'agent ignore la consigne | Les règles restent appliquées par les outils |
 | Dérive entre les deux agents | Une seule source, test de cohérence |
 
+## 7 bis. Parcours réels (2026-12-24, Linux, aucun fournisseur configuré dans l'application)
+
+| Client | Parcours | Résultat |
+|---|---|---|
+| Claude Code, prompts MCP | Pressing à Bouaké : interviewer, puis modeler | Entretien en deux tours, brief complet ; le modélisateur s'arrête, car le seul modèle de calcul est un dépôt de revente |
+| Claude Code, prompt narrator | Dépôt de boissons à Yopougon | Explication avec P10/P50/P90, graine et estimations signalées |
+| OpenCode, `get_role_guide` | Boutique de savon à Dakar | Trois rôles enchaînés, du projet vide au run final |
+
+**Limite constatée** : une activité de service (pressing, coiffure, transport) n'a pas de
+modèle de calcul. L'agent le dit au lieu d'approcher.
+
 ## 8. Definition of Done
 
-- [ ] Parcours réel consigné avec deux agents.
-- [ ] Catalogue et guide à jour.
+- [x] Parcours réel consigné avec deux agents.
+- [x] Catalogue et guide à jour.

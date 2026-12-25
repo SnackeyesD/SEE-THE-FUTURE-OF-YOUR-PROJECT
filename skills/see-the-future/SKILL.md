@@ -26,6 +26,14 @@ chiffres viennent du moteur local de l'application.
   elles-mêmes : l'utilisateur valide dans l'application. Un refus (code 4)
   n'est pas une erreur à contourner.
 
+## Mener un projet de bout en bout
+
+Lis la consigne de chaque rôle avant de le jouer, dans cet ordre :
+
+1. `see role interviewer` : décrire le projet, une question à la fois.
+2. `see role modeler` : poser les hypothèses et lancer le run final.
+3. `see role narrator` : expliquer les résultats.
+
 ## Commandes clés
 
 ```sh
@@ -41,6 +49,7 @@ see sensitivity <projectId> --metric profit_p50 --axis-x unit_price:15:25 --axis
 see project new "Dépôt de boissons" --currency XOF
 see propose brief <projectId> --problem "…" --customer "…"   # brouillon ; missingFields = à demander
 see propose hypotheses <projectId> --set unit_price=22
+see role interviewer|modeler|narrator     # consigne à suivre pour mener un projet
 see models list                           # hypothèses attendues et lois, pour un projet vide
 see propose hypotheses <projectId> --args '<json>'   # premières hypothèses : model + changes
 see tools                                 # catalogue complet et options

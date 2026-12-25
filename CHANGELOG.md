@@ -8,6 +8,9 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Agents externes, phase 13** : un agent peut jouer l'interviewer, le modélisateur et le
+  narrateur avec les consignes de l'application, sans clé API (prompts MCP,
+  `get_role_guide`, `see role`). Protocole `1.23.0`.
 - **Agents externes, phase 12** : un agent peut proposer les premières hypothèses d'un
   projet vide (`propose_hypotheses` avec `model`) après avoir lu les modèles de calcul
   (`list_models`, `see models list`). Protocole `1.22.0`.

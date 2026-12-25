@@ -15,6 +15,7 @@ nom, la source, les annotations et la permission par défaut.
 | `lookup_benchmark` | 03 | `benchmark.lookup` | oui | non | oui | `allow` |
 | `list_templates` | 03 | `template.list` | oui | non | oui | `allow` |
 | `list_models` | 12 | moteur (`MODELS`) | oui | non | oui | `allow` |
+| `get_role_guide` | 13 | `agent_core.roles` | oui | non | oui | `allow` |
 | `run_simulation` | 04 | `simulation.start`, `simulation.cancel` | non | non | non | `allow` |
 | `compare_runs` | 04 | `project.run.compare` | oui | non | oui | `allow` |
 | `goal_seek` | 04 | `simulation.goalseek` | oui | non | oui | `allow` |
@@ -53,6 +54,7 @@ Schémas d'entrée : définitions `GatewayTool*Input` de
 | `lookup_benchmark` | `indicator`, `country?`, `region?`, `sector?`, `subsector?`, `asOf?` | résultat de `benchmark.lookup` |
 | `list_templates` | — | `templates[]` |
 | `list_models` | — | `models[]` (clés, unités, bornes, requis), `distributions[]` |
+| `get_role_guide` | `role` | `guide`, `version`, `nextRole` ; même texte que les prompts MCP |
 
 Règles appliquées à toutes les réponses (`mcp_server.clean_output`) :
 

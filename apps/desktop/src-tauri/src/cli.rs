@@ -89,6 +89,12 @@ pub const COMMANDS: &[Command] = &[
         summary: "Valeur de référence sourcée",
     },
     Command {
+        words: &["role"],
+        tool: "get_role_guide",
+        positionals: &["role"],
+        summary: "Consigne d'un rôle : interviewer, modeler ou narrator",
+    },
+    Command {
         words: &["models", "list"],
         tool: "list_models",
         positionals: &[],

@@ -39,7 +39,14 @@ from .models import (
     UpdateBriefInput,
 )
 from .permissions import ALWAYS_ASK, DEFAULT_PERMISSIONS, PermissionResolver
-from .roles import PROMPT_VERSION, system_message, system_prompt
+from .roles import (
+    EXTERNAL_ROLES,
+    PROMPT_VERSION,
+    ExternalRole,
+    external_role_prompt,
+    system_message,
+    system_prompt,
+)
 from .state_machine import (
     JOURNEY_STATES,
     ROLE_FOR_STATE,
@@ -58,6 +65,9 @@ from .trace import TraceEvent, TraceRecorder
 __version__ = "0.1.0"
 
 __all__ = [
+    "EXTERNAL_ROLES",
+    "ExternalRole",
+    "external_role_prompt",
     "ALWAYS_ASK",
     "AgentConfigurationError",
     "AgentError",
