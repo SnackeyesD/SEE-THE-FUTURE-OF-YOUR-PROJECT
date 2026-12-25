@@ -216,4 +216,34 @@ describe("ApprovalCenter", () => {
     expect(screen.queryByText("Problème")).not.toBeInTheDocument();
     expect(screen.getByText("Votre brief validé repassera en brouillon.")).toBeInTheDocument();
   });
+
+  it("montre toutes les premières hypothèses et signale les estimations", async () => {
+    render(<ApprovalCenter />);
+    await showRequest(
+      scenarioRequest({
+        title: "Premières hypothèses pour « Dépôt »",
+        before: undefined,
+        after: {
+          name: "Dépôt — base",
+          currency: "XOF",
+          horizonMonths: 24,
+          assumptions: {
+            unit_price: {
+              value: 600,
+              source: "estimation de l'agent",
+              distribution: { kind: "triangular", low: 500, mode: 600, high: 700 },
+            },
+            initial_cash: { value: 500, source: "l'utilisateur" },
+          },
+        },
+      }),
+    );
+    expect(screen.getByText("600 XOF/unité")).toBeInTheDocument();
+    expect(screen.getByText("Entre 500 et 700, le plus probable 600")).toBeInTheDocument();
+    expect(screen.getByText("Estimation de l'agent")).toBeInTheDocument();
+    expect(screen.getByText("Donnée comme certaine")).toBeInTheDocument();
+    expect(screen.getByText("Source citée par l'agent : l'utilisateur")).toBeInTheDocument();
+    expect(screen.getByText(/1 hypothèse sur 2 est une estimation/)).toBeInTheDocument();
+    expect(screen.getByText(/Valeurs par défaut du moteur : .*Taux de perte/)).toBeInTheDocument();
+  });
 });

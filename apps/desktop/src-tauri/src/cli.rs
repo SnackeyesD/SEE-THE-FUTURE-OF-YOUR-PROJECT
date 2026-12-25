@@ -89,6 +89,12 @@ pub const COMMANDS: &[Command] = &[
         summary: "Valeur de référence sourcée",
     },
     Command {
+        words: &["models", "list"],
+        tool: "list_models",
+        positionals: &[],
+        summary: "Modèles de calcul et hypothèses attendues",
+    },
+    Command {
         words: &["templates", "list"],
         tool: "list_templates",
         positionals: &[],

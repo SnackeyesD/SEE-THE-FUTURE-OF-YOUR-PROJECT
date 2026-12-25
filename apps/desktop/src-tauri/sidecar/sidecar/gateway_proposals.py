@@ -28,6 +28,7 @@ from typing import Any
 from agent_core.guardrails import scrub_secrets
 from agent_core.models import BriefDraft
 from engine import EngineError, Scenario, get_model
+from engine.models import MODELS
 from pydantic import ValidationError
 from see_storage import AGENT_BRANCH_PREFIX, Brief, ProjectStore, StorageError
 
@@ -51,6 +52,9 @@ _POLL = 0.2
 _CLIENT_SLUG = re.compile(r"[^a-z0-9-]+")
 # Paramètres de loi proportionnels à la valeur centrale (la loi lognormale est à part).
 _SCALED_PARAMETERS = ("mean", "std", "low", "mode", "high")
+AGENT_ESTIMATE = "estimation de l'agent"
+_ESTIMATE_CONFIDENCE = 0.3
+DEFAULT_HORIZON_MONTHS = 12
 
 
 @dataclass
@@ -261,7 +265,22 @@ def _merge_hypothesis(key: str, previous: dict[str, Any],
     ancien chiffre ne valent plus pour le nouveau.
     """
 
+    proposal = dict(proposal)
+    certain = proposal.pop("certain", False)
+    if certain and "distribution" in proposal:
+        raise ToolError(f"arguments invalides : {key} ne peut pas être certaine et suivre une loi",
+                        outcome="arguments invalides")
     merged = {**previous, **proposal}
+    if certain:
+        merged.pop("distribution", None)
+        for name in ("min", "max"):
+            if name not in proposal:
+                merged.pop(name, None)
+        if proposal["value"] != previous.get("value"):
+            for name in ("source", "confidence", "provenance"):
+                if name not in proposal:
+                    merged.pop(name, None)
+        return merged
     if proposal["value"] == previous.get("value") and "distribution" not in proposal:
         return merged
     for name in ("source", "confidence", "provenance"):
@@ -298,21 +317,156 @@ def _merge_hypothesis(key: str, previous: dict[str, Any],
     return merged
 
 
+def _mark_estimate(hypothesis: dict[str, Any]) -> dict[str, Any]:
+    """Une valeur d'agent sans source est une estimation, et le dit."""
+
+    source = str(hypothesis.get("source") or "").strip()
+    if source and source != AGENT_ESTIMATE:
+        return hypothesis
+    confidence = hypothesis.get("confidence")
+    return {**hypothesis, "source": AGENT_ESTIMATE,
+            "confidence": min(_ESTIMATE_CONFIDENCE if confidence is None else confidence,
+                              _ESTIMATE_CONFIDENCE)}
+
+
+def _check_law(key: str, hypothesis: dict[str, Any]) -> None:
+    """Refuse une loi qui ne correspond pas à la valeur affichée.
+
+    Le moteur tire la loi : si elle ignore la valeur, l'utilisateur validerait
+    un chiffre qui n'est pas celui simulé.
+    """
+
+    law = hypothesis.get("distribution")
+    if not isinstance(law, dict):
+        return
+    value, kind = float(hypothesis["value"]), law.get("kind")
+    expected: float | None = None
+    try:
+        if kind in ("triangular", "uniform"):
+            if not float(law["low"]) <= value <= float(law["high"]):
+                raise ToolError(f"proposition invalide : {key}, la valeur {value:g} est hors de "
+                                f"la loi ({law['low']:g} à {law['high']:g})")
+            expected = float(law["mode"]) if kind == "triangular" else None
+        elif kind in ("normal", "poisson"):
+            expected = float(law["mean"])
+        elif kind == "lognormal":
+            expected = math.exp(min(float(law["mean"]), 700.0))
+    except (KeyError, TypeError):
+        return  # paramètre manquant : le moteur renvoie le message exact
+    if expected is not None and abs(expected - value) > 0.1 * max(abs(value), abs(expected)):
+        hint = " (mean = ln(value))" if kind == "lognormal" else ""
+        raise ToolError(f"proposition invalide : {key}, la loi est centrée sur {expected:g} et "
+                        f"non sur {value:g}{hint}")
+
+
 def _scaled(value: float, ratio: float) -> float:
     return float(f"{value * ratio:.10g}")
 
 
 def propose_hypotheses(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
     params = _parse(GatewayToolProposeHypothesesInput, arguments)
+    for key, proposal in params.changes.items():
+        _check_law(key, proposal)
+    if params.scenarioId is None and _read(
+            lambda store: store.projects.require(params.projectId)
+            and store.scenarios.default(params.projectId)) is None:
+        return _propose_first_scenario(context, params)
 
     def change(scenario: dict[str, Any]) -> dict[str, Any]:
         assumptions = scenario.setdefault("assumptions", {})
         for key, proposal in params.changes.items():
-            assumptions[key] = _merge_hypothesis(key, assumptions.get(key) or {}, proposal)
+            previous = assumptions.get(key) or {}
+            merged = _merge_hypothesis(key, previous, proposal)
+            moved = proposal["value"] != previous.get("value")
+            assumptions[key] = _mark_estimate(merged) if moved else merged
         return scenario
 
     return _propose_branch(context, "propose_hypotheses", params.projectId,
                            params.scenarioId, change)
+
+
+def _first_hypotheses(model_name: str, changes: dict[str, Any]) -> dict[str, Any]:
+    specs = {spec.key: spec for spec in MODELS[model_name].inputs}
+    missing = [f"{spec.key} ({spec.label})" for spec in specs.values()
+               if spec.required and spec.key not in changes]
+    if missing:
+        raise ToolError("hypothèses requises manquantes : " + ", ".join(missing)
+                        + ". Demandez-les à l'utilisateur ou proposez une estimation.")
+    undecided = [key for key, proposal in changes.items()
+                 if "distribution" not in proposal and not proposal.get("certain")]
+    if undecided:
+        raise ToolError("incertitude non précisée : " + ", ".join(undecided)
+                        + ". Donnez une distribution (list_models), ou certain: true.")
+    assumptions = {}
+    for key, proposal in changes.items():
+        hypothesis = _merge_hypothesis(key, {}, proposal)
+        assumptions[key] = _mark_estimate(hypothesis)
+    return assumptions
+
+
+def _propose_first_scenario(context: CallContext,
+                            params: GatewayToolProposeHypothesesInput) -> dict[str, Any]:
+    """Premier scénario d'un projet : rien à comparer, tout est montré à l'utilisateur."""
+
+    project_id = params.projectId
+    _ensure_idle(project_id)
+    if params.model is None:
+        known = " ; ".join(f"{model.name} : {model.summary}" for model in MODELS.values())
+        raise ToolError("ce projet n'a pas encore de scénario : précisez model. " + known
+                        + " Si aucun ne convient, dites-le à l'utilisateur.")
+    assumptions = _first_hypotheses(params.model, params.changes)
+
+    def prepare(store: ProjectStore) -> tuple[str, dict[str, Any]]:
+        project = store.projects.require(project_id)
+        brief = store.briefs.latest(project_id)
+        horizon = brief.content.get("horizonMonths") if brief is not None else None
+        scenario = _validate({
+            "name": f"{project.name} — base"[:200],
+            "model": params.model,
+            "currency": project.currency,
+            "horizonMonths": horizon or DEFAULT_HORIZON_MONTHS,
+            "assumptions": assumptions,
+            "notes": "Premières hypothèses proposées par un agent.",
+        })
+        return project.name, scenario.model_dump(by_alias=True, mode="json")
+
+    project_name, after = _read(prepare)
+    decision = broker.request(context, "propose_hypotheses", {
+        "kind": "scenario",
+        "title": f"Premières hypothèses pour « {project_name} »",
+        "projectId": project_id,
+        "projectName": project_name,
+        "after": after,
+    })
+    if decision != "accept":
+        raise _declined(decision)
+    _ensure_idle(project_id)
+
+    def apply(store: ProjectStore) -> dict[str, Any]:
+        with store.db.transaction(immediate=True):
+            if store.scenarios.default(project_id) is not None:
+                raise ToolError("un scénario a été créé pendant la validation : relisez le "
+                                "projet avant de proposer")
+            label = _branch_label(store, project_id, context.client)
+            record = store.scenarios.add(project_id, after["name"], after["model"], after,
+                                         branch_label=label)
+            project_service.mark_hypotheses_set(store, project_id)
+        return {"id": record.id, "label": label}
+
+    try:
+        branch = with_store(apply)
+    except StorageError as error:
+        raise ToolError(str(error)) from error
+    context.project_changed(project_id, "scenario", scenario_id=branch["id"])
+    return {
+        "status": "accepté",
+        "branch": branch,
+        "horizonMonths": after["horizonMonths"],
+        "estimated": sorted(key for key, item in assumptions.items()
+                            if item["source"] == AGENT_ESTIMATE),
+        "notice": "Premier scénario créé. Chiffrez-le avec run_simulation, et rappelez quelles "
+                  "hypothèses sont des estimations.",
+    }
 
 
 def propose_events(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
@@ -523,7 +677,10 @@ PROPOSAL_TOOLS: tuple[Tool, ...] = (
     _proposal(
         "propose_hypotheses", "Proposer des hypothèses",
         "Propose de nouvelles valeurs d'hypothèses, validées dans l'application : crée une "
-        "branche agent/…. Une valeur seule déplace la loi et ses bornes en proportion.",
+        "branche agent/…. Une valeur seule déplace la loi et ses bornes en proportion. Sur un "
+        "projet sans scénario, crée le premier : model, toutes les hypothèses requises "
+        "(list_models), et pour chacune une distribution ou certain. Sans source, elle est "
+        "marquée comme estimation de l'agent.",
         "GatewayToolProposeHypothesesInput", propose_hypotheses,
     ),
     _proposal(

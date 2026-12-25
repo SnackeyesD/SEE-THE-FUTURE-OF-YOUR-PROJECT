@@ -15,6 +15,7 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from engine import Scenario, SimulationResult, build_provenance
+from engine.models import MODELS
 from pydantic import BaseModel, ValidationError
 from see_storage import ProjectStore, StorageError
 from see_storage.models import Project, SimulationRun
@@ -444,6 +445,49 @@ def list_templates(arguments: dict[str, Any], _context: OptionalContext = None) 
     return {"templates": listing["templates"]}
 
 
+DISTRIBUTIONS: tuple[dict[str, str], ...] = (
+    {"kind": "triangular", "parameters": "low, mode, high",
+     "use": "minimum, plus probable et maximum connus ; value = mode"},
+    {"kind": "uniform", "parameters": "low, high",
+     "use": "seules les bornes sont connues ; value entre les deux"},
+    {"kind": "normal", "parameters": "mean, std", "use": "écarts symétriques ; value = mean"},
+    {"kind": "lognormal", "parameters": "mean, sigma",
+     "use": "toujours positif ; mean = ln(value), sigma relatif (0.1 pour environ 10 %)"},
+    {"kind": "poisson", "parameters": "mean", "use": "comptage ; value = mean"},
+)
+
+
+def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> dict[str, Any]:
+    if arguments:
+        raise ToolError(f"arguments invalides : {', '.join(sorted(arguments))}",
+                        outcome="arguments invalides")
+    return {
+        "models": [
+            {
+                "name": model.name,
+                "title": model.title,
+                "summary": model.summary,
+                "inputs": [
+                    {
+                        "key": spec.key,
+                        "label": spec.label,
+                        "unit": spec.unit.replace("FCFA", "devise du projet"),
+                        "required": spec.required,
+                        "minimum": spec.minimum,
+                        "maximum": spec.maximum,
+                        "default": spec.default,
+                    }
+                    for spec in model.inputs
+                ],
+            }
+            for model in MODELS.values()
+        ],
+        "distributions": list(DISTRIBUTIONS),
+        "notice": "Si l'activité ne correspond à aucun modèle, dites-le à l'utilisateur au lieu "
+                  "d'en approcher un.",
+    }
+
+
 def _schema(name: str) -> dict[str, Any]:
     schema = dict(GATEWAY_TOOL_SCHEMAS[name])
     schema.pop("description", None)
@@ -507,6 +551,14 @@ READ_TOOLS: tuple[Tool, ...] = (
         "avec sa fiabilité et sa fraîcheur.",
         input_schema=_schema("GatewayToolLookupBenchmarkInput"),
         handler=lookup_benchmark,
+    ),
+    Tool(
+        name="list_models",
+        title="Lister les modèles de calcul",
+        description="Modèles de calcul du moteur, hypothèses attendues (clé, unité, bornes, "
+        "requise ou non) et lois disponibles. À lire avant de proposer les premières hypothèses.",
+        input_schema=_schema("GatewayToolListModelsInput"),
+        handler=list_models,
     ),
     Tool(
         name="list_templates",

@@ -22,26 +22,26 @@ rien à modifier.
 
 ## 3. Livrables
 
-- [ ] Lecture des modèles de calcul et de leurs hypothèses attendues.
-- [ ] `propose_hypotheses` accepté sur un projet sans scénario.
+- [x] Lecture des modèles de calcul et de leurs hypothèses attendues.
+- [x] `propose_hypotheses` accepté sur un projet sans scénario.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Lecture
 
-- [ ] Clés, unités et bornes attendues par modèle, lues dans le moteur.
+- [x] Clés, unités et bornes attendues par modèle, lues dans le moteur.
 
 ### Lot B — Proposition
 
-- [ ] Hypothèses requises manquantes refusées, avec leur liste.
-- [ ] Chaque hypothèse porte une loi, ou l'indication explicite qu'elle est certaine.
-- [ ] Chaque hypothèse porte une source ou « estimation de l'agent », visible dans la fenêtre.
-- [ ] Premier scénario créé dans une branche `agent/…` ; elle est courante tant qu'elle est seule.
+- [x] Hypothèses requises manquantes refusées, avec leur liste.
+- [x] Chaque hypothèse porte une loi, ou l'indication explicite qu'elle est certaine.
+- [x] Chaque hypothèse porte une source ou « estimation de l'agent », visible dans la fenêtre.
+- [x] Premier scénario créé dans une branche `agent/…` ; elle est courante tant qu'elle est seule.
 
 ## 5. Critères d'acceptation
 
-- [ ] Un projet créé en phase 11 se simule après une seule proposition acceptée.
-- [ ] Aucune hypothèse estimée n'est présentée comme sourcée.
+- [x] Un projet créé en phase 11 se simule après une seule proposition acceptée.
+- [x] Aucune hypothèse estimée n'est présentée comme sourcée.
 
 ## 6. Tests
 
@@ -58,7 +58,18 @@ rien à modifier.
 | Valeurs inventées par l'agent | Source obligatoire, confiance basse, fenêtre de validation |
 | Projet hors des modèles existants | Message clair ; pas de modèle approché en silence |
 
+## 7 bis. Choix faits
+
+- Outil `list_models` : modèles, clés, unités, bornes et lois, lus dans le moteur.
+- `model` est obligatoire sur un projet sans scénario : aucun modèle n'est choisi en silence.
+- Une loi qui ne correspond pas à la valeur proposée est refusée (cas de la log-normale,
+  dont la moyenne est un logarithme).
+- Sans source, l'hypothèse porte « estimation de l'agent » et une confiance de 0,3 au plus.
+- Quand un projet n'a que des branches d'agent, la première reste la branche par défaut.
+- L'écran Hypothèses ne réécrit plus la source, la loi ni les bornes d'une ligne inchangée,
+  et ne remplace jamais une saisie en cours.
+
 ## 8. Definition of Done
 
-- [ ] Tests verts, dont préfixe et graine.
-- [ ] Catalogue, guide et Skill à jour.
+- [x] Tests verts, dont préfixe et graine.
+- [x] Catalogue, guide et Skill à jour.

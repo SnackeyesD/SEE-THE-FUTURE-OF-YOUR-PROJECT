@@ -41,6 +41,9 @@ class BatchResult:
 
 class SimulationModel(Protocol):
     name: str
+    title: str
+    summary: str
+    inputs: tuple[InputSpec, ...]
 
     def resolve(self, scenario: Scenario) -> dict[str, Hypothesis]: ...
 

@@ -14,6 +14,7 @@ nom, la source, les annotations et la permission par défaut.
 | `get_provenance` | 03 | `simulation.provenance` | oui | non | oui | `allow` |
 | `lookup_benchmark` | 03 | `benchmark.lookup` | oui | non | oui | `allow` |
 | `list_templates` | 03 | `template.list` | oui | non | oui | `allow` |
+| `list_models` | 12 | moteur (`MODELS`) | oui | non | oui | `allow` |
 | `run_simulation` | 04 | `simulation.start`, `simulation.cancel` | non | non | non | `allow` |
 | `compare_runs` | 04 | `project.run.compare` | oui | non | oui | `allow` |
 | `goal_seek` | 04 | `simulation.goalseek` | oui | non | oui | `allow` |
@@ -51,6 +52,7 @@ Schémas d'entrée : définitions `GatewayTool*Input` de
 | `get_provenance` | `projectId`, `runId`, `metric`, `month?` | `run`, `provenance` (payload du moteur), `notice` |
 | `lookup_benchmark` | `indicator`, `country?`, `region?`, `sector?`, `subsector?`, `asOf?` | résultat de `benchmark.lookup` |
 | `list_templates` | — | `templates[]` |
+| `list_models` | — | `models[]` (clés, unités, bornes, requis), `distributions[]` |
 
 Règles appliquées à toutes les réponses (`mcp_server.clean_output`) :
 
@@ -93,7 +95,7 @@ Règles de calcul :
 
 | Outil | Entrée | Acceptée |
 |---|---|---|
-| `propose_hypotheses` | `projectId`, `scenarioId?`, `changes` {clé → hypothèse} | branche `agent/<client>/<horodatage>` depuis la source |
+| `propose_hypotheses` | `projectId`, `scenarioId?`, `changes` {clé → hypothèse}, `model` si le projet n'a pas de scénario | branche `agent/<client>/<horodatage>` depuis la source, ou premier scénario |
 | `propose_events` | `projectId`, `scenarioId?`, `add?` (événements du catalogue), `remove?` (ids) | idem |
 | `create_project_from_template` | `templateId`, `name?` | nouveau projet, aucun run |
 | `export_report` | `projectId`, `format?` (`markdown`/`pdf`), `runId?` (run final) | export fait par l'utilisateur ; l'agent reçoit « exporté » |

@@ -1,4 +1,4 @@
-import type { GatewayApprovalRequestParams } from "@see/protocol";
+import type { GatewayApprovalRequestParams, Scenario } from "@see/protocol";
 import { Badge, Button } from "@see/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -13,6 +13,7 @@ import {
 } from "../../lib/ipc";
 import { downloadBase64, downloadText } from "../../lib/download";
 import { diffBriefs } from "../../lib/briefDiff";
+import { defaultedLabels, firstHypotheses } from "../../lib/firstScenario";
 import { diffScenarios } from "../../lib/scenarioDiff";
 import { BranchDiff } from "../branches/BranchDiff";
 
@@ -213,7 +214,10 @@ function ApprovalCard({
         {gatewayToolLabel(request.tool)}
         {request.projectName ? ` · ${request.projectName}` : ""}
       </p>
-      {request.kind === "scenario" ? (
+      {request.kind === "scenario" && !request.before && request.after ? (
+        <FirstScenario scenario={request.after} />
+      ) : null}
+      {request.kind === "scenario" && request.before ? (
         <>
           <p>
             Acceptée, elle crée une nouvelle branche ; votre branche active ne change pas.
@@ -282,6 +286,39 @@ function ApprovalCard({
         </div>
       </footer>
     </article>
+  );
+}
+
+function FirstScenario({ scenario }: { scenario: Scenario }) {
+  const hypotheses = firstHypotheses(scenario);
+  const defaults = defaultedLabels(scenario);
+  const estimated = hypotheses.filter((item) => item.estimated).length;
+  return (
+    <>
+      <p>
+        Accepté, ce sera le premier scénario du projet, sur {scenario.horizonMonths} mois.
+        {estimated > 0
+          ? ` ${estimated} hypothèse${estimated > 1 ? "s" : ""} sur ${hypotheses.length} ${
+              estimated > 1 ? "sont des estimations" : "est une estimation"
+            } de l'agent, sans source.`
+          : ""}
+      </p>
+      <dl className="approval-brief">
+        {hypotheses.map((item) => (
+          <div key={item.key}>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
+            <dd className="ui-muted">{item.law}</dd>
+            <dd className="ui-muted">
+              {item.estimated ? "Estimation de l'agent" : `Source citée par l'agent : ${item.source}`}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {defaults.length > 0 ? (
+        <p className="ui-muted">Valeurs par défaut du moteur : {defaults.join(", ")}.</p>
+      ) : null}
+    </>
   );
 }
 

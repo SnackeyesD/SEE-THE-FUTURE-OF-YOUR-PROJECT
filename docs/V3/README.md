@@ -42,7 +42,7 @@ Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 | 09 — Durcissement & distribution | **livrée** (2026-12-18), jalon D à valider (parcours clients, `.mcpb` réel) | [`IMPLEMENTATION.md`](09-durcissement-distribution/IMPLEMENTATION.md), [`securite.md`](09-durcissement-distribution/securite.md), [`compatibilite.md`](09-durcissement-distribution/compatibilite.md) |
 | 10 — Rafraîchissement | **terminée** (2026-12-24) | Protocole `1.20.0`, relecture après l'écriture d'un agent, dernier run par branche |
 | 11 — Créer et décrire | **terminée** (2026-12-24), parcours réel validé avec Claude Code | [`README.md`](11-creation-et-brief/README.md) |
-| 12 — Premières hypothèses | à faire (V4.1) | [`README.md`](12-premieres-hypotheses/README.md) |
+| 12 — Premières hypothèses | **terminée** (2026-12-24), parcours réel validé avec Claude Code | [`README.md`](12-premieres-hypotheses/README.md) |
 | 13 — Rôles joués par l'agent | à faire (V4.1) | [`README.md`](13-roles-joues-par-l-agent/README.md) |
 | 14 — Accord de parcours | à faire (V4.1), revue de sécurité | [`README.md`](14-accord-de-parcours/README.md) |
 | 15 — Acteurs simulés | à faire (V4.2) | [`README.md`](15-acteurs-simules/README.md) |

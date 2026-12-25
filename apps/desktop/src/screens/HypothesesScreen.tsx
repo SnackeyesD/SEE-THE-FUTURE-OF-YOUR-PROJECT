@@ -17,7 +17,7 @@ import {
   InlineAlert,
   SelectField,
 } from "@see/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ASSUMPTION_SPECS as SPECS } from "../lib/assumptions";
 import { formatDateTime } from "../lib/format";
 import { benchmarkLookup, ipcAvailable } from "../lib/ipc";
@@ -66,6 +66,30 @@ function defaultRows(): Rows {
   return rows;
 }
 
+/**
+ * Anciennes versions : la moyenne d'une log-normale était enregistrée en valeur
+ * brute au lieu de son logarithme (ln v < v, l'égalité est donc impossible).
+ */
+function isBrokenLognormal(hypothesis: Hypothesis): boolean {
+  const law = hypothesis.distribution;
+  return law?.kind === "lognormal" && law.mean === hypothesis.value;
+}
+
+function sameRow(a: Row, b: Row): boolean {
+  if (a.kind !== b.kind || parseNumber(a.value) !== parseNumber(b.value)) return false;
+  if (a.kind === "uniform" || a.kind === "triangular") {
+    return parseNumber(a.low) === parseNumber(b.low) && parseNumber(a.high) === parseNumber(b.high);
+  }
+  if (a.kind === "normal" || a.kind === "lognormal") {
+    return parseNumber(a.spread) === parseNumber(b.spread);
+  }
+  return true;
+}
+
+function sameRows(a: Rows, b: Rows): boolean {
+  return SPECS.every((spec) => sameRow(a[spec.key], b[spec.key]));
+}
+
 function rowsFromScenario(scenario: Scenario | null): Rows {
   const rows = defaultRows();
   if (!scenario) return rows;
@@ -78,7 +102,11 @@ function rowsFromScenario(scenario: Scenario | null): Rows {
       kind: distribution?.kind ?? "none",
       low: String(distribution?.low ?? hypothesis.min ?? spec.defaultValue * 0.8),
       high: String(distribution?.high ?? hypothesis.max ?? spec.defaultValue * 1.2),
-      spread: String(distribution?.std ?? distribution?.sigma ?? spec.defaultValue * 0.1),
+      spread: String(
+        isBrokenLognormal(hypothesis)
+          ? Number(((distribution?.sigma ?? 0) / hypothesis.value).toFixed(4))
+          : (distribution?.std ?? distribution?.sigma ?? spec.defaultValue * 0.1),
+      ),
     };
   }
   return rows;
@@ -153,7 +181,7 @@ function distributionFrom(row: Row, value: number): DistributionSpec | undefined
     case "normal":
       return { kind: "normal", mean: value, std: Math.max(parseNumber(row.spread) || 0, 1e-9) };
     case "lognormal":
-      return { kind: "lognormal", mean: value, sigma: Math.max(parseNumber(row.spread) || 0, 1e-9) };
+      return { kind: "lognormal", mean: Math.log(value), sigma: Math.max(parseNumber(row.spread) || 0, 1e-9) };
     case "triangular":
       return {
         kind: "triangular",
@@ -192,13 +220,40 @@ export function HypothesesScreen({
     () => new Set(Object.keys(provenanceFromScenario(scenario?.scenario ?? null))),
   );
 
-  useEffect(() => {
-    setName(scenario?.name ?? `${project.name} - base`);
-    setRows(rowsFromScenario(scenario?.scenario ?? null));
+  const defaultName = `${project.name} — base`;
+  const loaded = useRef({
+    projectId: project.id,
+    name: scenario?.name ?? defaultName,
+    rows: rowsFromScenario(scenario?.scenario ?? null),
+  });
+  const typed = useRef({ name, rows });
+  typed.current = { name, rows };
+  const [incoming, setIncoming] = useState(false);
+
+  const load = useCallback(() => {
+    const next = {
+      projectId: project.id,
+      name: scenario?.name ?? `${project.name} — base`,
+      rows: rowsFromScenario(scenario?.scenario ?? null),
+    };
     const provenance = provenanceFromScenario(scenario?.scenario ?? null);
+    loaded.current = next;
+    setName(next.name);
+    setRows(next.rows);
     setSavedProvenance(provenance);
     setApplied(new Set(Object.keys(provenance)));
-  }, [scenario, project.name]);
+    setIncoming(false);
+  }, [scenario, project.id, project.name]);
+
+  // Une saisie en cours n'est jamais remplacée par le scénario d'un agent.
+  useEffect(() => {
+    const current = typed.current;
+    const untouched =
+      current.name === loaded.current.name && sameRows(current.rows, loaded.current.rows);
+    const ownSave = sameRows(current.rows, rowsFromScenario(scenario?.scenario ?? null));
+    if (loaded.current.projectId !== project.id || untouched || ownSave) load();
+    else setIncoming(true);
+  }, [load, project.id, scenario]);
 
   const geography = useMemo(
     () => geographyFromBrief(brief?.content ?? {}),
@@ -290,12 +345,22 @@ export function HypothesesScreen({
     setApplied(new Set(Object.keys(benchmarks)));
   };
 
+  const savedRows = useMemo(() => rowsFromScenario(scenario?.scenario ?? null), [scenario]);
+
   const assumptions = useMemo(() => {
     const result: Record<string, Hypothesis> = {};
     for (const spec of SPECS) {
       const row = rows[spec.key];
       const value = parseNumber(row.value);
       if (!Number.isFinite(value)) continue;
+      const saved = scenario?.scenario.assumptions?.[spec.key];
+      const sameReference = applied.has(spec.key) === (saved?.provenance?.kind === "benchmark");
+      if (saved && !incoming && sameReference && !isBrokenLognormal(saved)
+        && sameRow(row, savedRows[spec.key])) {
+        // Inchangée : sa source, sa confiance et ses bornes restent celles enregistrées.
+        result[spec.key] = saved;
+        continue;
+      }
       const distribution = distributionFrom(row, value);
       const record = applied.has(spec.key) ? benchmarks[spec.key] : undefined;
       const provenance = record
@@ -316,7 +381,7 @@ export function HypothesesScreen({
       };
     }
     return result;
-  }, [applied, benchmarks, rows, savedProvenance]);
+  }, [applied, benchmarks, incoming, rows, savedProvenance, savedRows, scenario]);
 
   const validate = (): string => {
     for (const spec of SPECS) {
@@ -337,6 +402,9 @@ export function HypothesesScreen({
       }
       if ((row.kind === "normal" || row.kind === "lognormal") && !(parseNumber(row.spread) > 0)) {
         return `${spec.label}: l'écart-type doit être strictement positif.`;
+      }
+      if (row.kind === "lognormal" && (!(value > 0) || parseNumber(row.spread) > 2)) {
+        return `${spec.label}: une log-normale exige une valeur positive et un sigma relatif (0,1 pour environ 10 %).`;
       }
     }
     if (!name.trim()) return "Le nom du scénario est requis.";
@@ -389,6 +457,15 @@ export function HypothesesScreen({
         </div>
       </div>
 
+      {incoming ? (
+        <InlineAlert tone="warn" title="Un autre scénario vient d'arriver">
+          <p>Votre saisie est conservée. Le charger remplacera ce que vous avez modifié.</p>
+          <Button variant="ghost" size="small" onClick={load}>
+            Charger le nouveau scénario
+          </Button>
+        </InlineAlert>
+      ) : null}
+
       {message ? <InlineAlert tone="danger" title="Action impossible">{message}</InlineAlert> : null}
 
       <Card>
@@ -432,7 +509,7 @@ export function HypothesesScreen({
               <div className="assumption-row" key={spec.key}>
                 <div className="assumption-row__label">
                   <strong>{spec.label}</strong>
-                  <span className="ui-muted">{spec.unit}{spec.required ? " � requis" : ""}</span>
+                  <span className="ui-muted">{spec.unit}{spec.required ? " · requis" : ""}</span>
                   {record ? (
                     <div className="ui-actions">
                       <Badge tone="accent">référence signée</Badge>
@@ -463,7 +540,16 @@ export function HypothesesScreen({
                 <SelectField
                   label="Distribution"
                   value={row.kind}
-                  onChange={(event) => update(spec.key, { kind: event.target.value })}
+                  onChange={(event) => {
+                    const kind = event.target.value;
+                    const spread =
+                      kind === "lognormal"
+                        ? { spread: "0.1" }
+                        : kind === "normal" && row.kind === "lognormal"
+                          ? { spread: String(Number((parseNumber(row.value) * 0.1).toFixed(4))) }
+                          : {};
+                    update(spec.key, { kind, ...spread });
+                  }}
                 >
                   {DISTRIBUTIONS.map(([value, label]) => (
                     <option key={value} value={value}>
@@ -489,7 +575,7 @@ export function HypothesesScreen({
                 ) : null}
                 {row.kind === "normal" || row.kind === "lognormal" ? (
                   <Field
-                    label={row.kind === "normal" ? "Écart-type" : "Sigma"}
+                    label={row.kind === "normal" ? "Écart-type" : "Sigma (0,1 ≈ 10 %)"}
                     value={row.spread}
                     inputMode="decimal"
                     onChange={(event) => update(spec.key, { spread: event.target.value })}

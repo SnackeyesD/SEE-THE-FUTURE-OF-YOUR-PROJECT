@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.21.0
+# Protocol version: 1.22.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.21.0"
+PROTOCOL_VERSION = "1.22.0"
 
 RequestId = int | str
 
@@ -1717,6 +1717,7 @@ class GatewayToolProposeHypothesesInput(BaseModel):
 
     projectId: str
     scenarioId: str | None = None
+    model: Literal["retail_depot"] | None = None
     changes: dict[str, dict[str, Any]]
 
 
@@ -1980,6 +1981,9 @@ class GatewayToolLookupBenchmarkInput(BaseModel):
     sector: str | None = None
     subsector: str | None = None
     asOf: str | None = None
+
+
+GatewayToolListModelsInput = dict[str, Any]
 
 
 GatewayToolListTemplatesInput = dict[str, Any]
@@ -2864,11 +2868,17 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "maxLength": 64,
         "description": "Branche source ; par défaut la branche active."
       },
+      "model": {
+        "enum": [
+          "retail_depot"
+        ],
+        "description": "Modèle de calcul (list_models), requis pour un projet sans scénario."
+      },
       "changes": {
         "type": "object",
         "minProperties": 1,
         "maxProperties": 30,
-        "description": "Hypothèses remplacées, par clé (get_project).",
+        "description": "Hypothèses par clé (get_project, list_models).",
         "additionalProperties": {
           "type": "object",
           "additionalProperties": false,
@@ -2887,7 +2897,11 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
             },
             "distribution": {
               "type": "object",
-              "description": "Loi : kind (normal, triangular…) et ses paramètres."
+              "description": "Loi : kind et ses paramètres (list_models)."
+            },
+            "certain": {
+              "type": "boolean",
+              "description": "true si la valeur est connue avec certitude (sans loi)."
             },
             "confidence": {
               "type": "number",
@@ -3394,6 +3408,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "description": "Date de référence AAAA-MM-JJ."
       }
     }
+  },
+  "GatewayToolListModelsInput": {
+    "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
   },
   "GatewayToolListTemplatesInput": {
     "description": "Entrée de l'outil MCP de la passerelle (ADR 0022).",
