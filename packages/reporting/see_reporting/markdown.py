@@ -151,18 +151,20 @@ def _source_label(source: str | None) -> str:
     return t(source) if source in {msg("estimation de l'agent"), msg("utilisateur")} else source
 
 
-def _format_input(value: float, spec: InputSpec | None, currency: str) -> str:
+def format_input(
+    value: float, spec: InputSpec | None, currency: str, decimals: int = 2
+) -> str:
     """Unité déclarée par le moteur, jamais devinée par le rapport."""
 
     if spec is None:
-        return format_number(value, 2)
+        return format_number(value, decimals)
     if spec.unit == "currency":
-        return format_money(value, currency, decimals=2)
+        return format_money(value, currency, decimals)
     if spec.unit == "fraction":
-        return format_ratio(value, 2)
+        return format_ratio(value, decimals)
     if spec.unit == "sans unité":
-        return format_number(value, 2)
-    return f"{format_number(value, 2)} {_unit(spec.unit, currency)}"
+        return format_number(value, decimals)
+    return f"{format_number(value, decimals)} {_unit(spec.unit, currency)}"
 
 
 def _unit(unit: str, currency: str) -> str:
@@ -219,12 +221,12 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
     for key in sorted(scenario.assumptions):
         hypothesis = scenario.assumptions[key]
         spec = model.input(key)
-        value = _format_input(hypothesis.value, spec, currency)
+        value = format_input(hypothesis.value, spec, currency)
         bounds: list[str] = []
         if hypothesis.min is not None:
-            bounds.append(f"min {_format_input(hypothesis.min, spec, currency)}")
+            bounds.append(f"min {format_input(hypothesis.min, spec, currency)}")
         if hypothesis.max is not None:
-            bounds.append(f"max {_format_input(hypothesis.max, spec, currency)}")
+            bounds.append(f"max {format_input(hypothesis.max, spec, currency)}")
         source, reliability, source_date = hypothesis_source(hypothesis)
         lines.append(
             "| "
@@ -261,7 +263,7 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
         )
 
 
-def _render(fact: Fact, currency: str) -> str:
+def render_fact(fact: Fact, currency: str) -> str:
     def one(value: float) -> str:
         if fact.kind == "money":
             return format_money(value, currency)
@@ -278,9 +280,9 @@ def _render(fact: Fact, currency: str) -> str:
 
 
 def _results(lines: list[str], report: ReportInput, currency: str) -> None:
-    rows = [(fact.label, _render(fact, currency)) for fact in result_facts(report)]
+    rows = [(fact.label, render_fact(fact, currency)) for fact in result_facts(report)]
     break_even_rows = [
-        (fact.label, _render(fact, currency)) for fact in break_even_facts(report)
+        (fact.label, render_fact(fact, currency)) for fact in break_even_facts(report)
     ]
     lines.extend(
         ["## " + t("Résultats du calcul final"), "", *_header(t("Indicateur"), t("Valeur"))]

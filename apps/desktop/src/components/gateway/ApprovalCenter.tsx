@@ -131,7 +131,7 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
       const report = await buildReportPdf(params);
       return downloadBase64(report.filename, report.contentBase64, "application/pdf");
     }
-    if (request.format === "xlsx") {
+    if (request.format === "xlsx" || request.format === "pptx") {
       const report = await buildReportOffice({ ...params, format: request.format });
       return downloadBase64(report.filename, report.contentBase64, OFFICE_MIME[request.format]);
     }

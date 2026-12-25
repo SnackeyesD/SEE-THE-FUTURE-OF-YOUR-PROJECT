@@ -65,6 +65,18 @@ class ReportOpinion(ReportModel):
     created_at: str | None = None
 
 
+class ReportBrief(ReportModel):
+    """Texte du brief, écrit par l'utilisateur ou proposé par un agent."""
+
+    problem: str | None = None
+    customer: str | None = None
+    value_proposition: str | None = None
+    revenue_model: str | None = None
+    cost_structure: str | None = None
+    geography: str | None = None
+    competitors: str | None = None
+
+
 class ReportInput(ReportModel):
     """Faits nécessaires au dossier, tous déjà produits ailleurs.
 
@@ -80,6 +92,7 @@ class ReportInput(ReportModel):
     result: SimulationResult
     branches: list[ReportBranch] = Field(default_factory=list)
     versions: list[ReportVersion] = Field(default_factory=list)
+    brief: ReportBrief | None = None
     opinions: list[ReportOpinion] = Field(default_factory=list)
     generated_at: str
     narration: str | None = None

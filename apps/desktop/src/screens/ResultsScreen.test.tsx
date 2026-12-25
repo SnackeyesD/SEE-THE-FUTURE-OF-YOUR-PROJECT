@@ -124,6 +124,8 @@ describe("ResultsScreen", () => {
     expect(props.onExportPdf).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole("button", { name: "Exporter en Excel" }));
     expect(props.onExportOffice).toHaveBeenCalledWith("xlsx");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en PowerPoint" }));
+    expect(props.onExportOffice).toHaveBeenLastCalledWith("pptx");
   });
 
   it("affiche un état vide sans run", () => {

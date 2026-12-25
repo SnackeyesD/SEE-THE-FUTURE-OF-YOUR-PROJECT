@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.33.0
+// Protocol version: 1.34.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.33.0";
+export const PROTOCOL_VERSION = "1.34.0";
 
 export type RequestId = number | string;
 
@@ -356,7 +356,7 @@ export interface ReportPdfResult {
   engineVersion: string;
 }
 
-export type ReportOfficeFormat = "xlsx";
+export type ReportOfficeFormat = "xlsx" | "pptx";
 
 export interface ReportOfficeParams {
   projectId: string;
@@ -1296,7 +1296,7 @@ export interface GatewayToolProposeBriefInput {
 
 export interface GatewayToolExportReportInput {
   projectId: string;
-  format?: "markdown" | "pdf" | "xlsx";
+  format?: "markdown" | "pdf" | "xlsx" | "pptx";
   runId?: string;
 }
 
@@ -1324,7 +1324,7 @@ export interface GatewayApprovalRequestParams {
   sector?: string;
   templateId?: string;
   templateName?: string;
-  format?: "markdown" | "pdf" | "xlsx";
+  format?: "markdown" | "pdf" | "xlsx" | "pptx";
   runId?: string;
 }
 

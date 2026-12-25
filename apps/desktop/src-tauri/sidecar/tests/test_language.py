@@ -17,7 +17,7 @@ from engine import (
     validate_explanation,
 )
 from engine.i18n import LANGUAGES
-from see_reporting import ReportInput, build_markdown, build_pdf, build_xlsx
+from see_reporting import ReportInput, build_markdown, build_pdf, build_pptx, build_xlsx
 
 from sidecar import language
 from sidecar.gateway_roles import role_prompts
@@ -78,8 +78,16 @@ def test_report_is_written_in_the_language(code: str) -> None:
     book = "".join(archive.read(name).decode() for name in archive.namelist())
     names = re.findall(r'<sheet name="([^"]+)"', book)
     assert len(set(names)) == 5 and all(len(name) <= 31 for name in names)
+    archive = zipfile.ZipFile(io.BytesIO(build_pptx(report)))
+    deck = "".join(re.findall(r"<(?:a:t|c:v)>([^<]*)<", "".join(
+        archive.read(name).decode() for name in archive.namelist() if name.endswith(".xml"))))
+    for row in re.findall(r"<a:tr .*?</a:tr>", "".join(
+            archive.read(name).decode() for name in archive.namelist() if "/slides/slide" in name)):
+        _, value, span, _ = re.findall(r"<a:tc>.*?<a:t>(.*?)</a:t>", row)
+        assert "…" not in value + span, "un chiffre n'est jamais coupé"
     if code != "fr":
         assert not re.search(r"Hypothèse|Trésorerie|non disponible|Graine|classeur", book)
+        assert not re.search(r"Hypothèse|Trésorerie|Risques|graine|Résultats|prévision", deck)
 
 
 def test_the_language_method_refuses_an_unknown_language() -> None:

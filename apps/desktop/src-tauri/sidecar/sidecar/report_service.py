@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import Any
 
 from pydantic import ValidationError
-from see_reporting import ReportInput, build_markdown, build_xlsx
+from see_reporting import ReportInput, build_markdown, build_pptx, build_xlsx
 from see_reporting import build_pdf as render_pdf
 from see_storage import (
     ProjectStore,
@@ -50,11 +50,13 @@ def build_pdf(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
     return _binary(store, params, "pdf", render_pdf)
 
 
-OFFICE_FORMATS: dict[str, Callable[[ReportInput], bytes]] = {"xlsx": build_xlsx}
+OFFICE_FORMATS: dict[str, Callable[[ReportInput], bytes]] = {
+    "xlsx": build_xlsx, "pptx": build_pptx
+}
 
 
 def build_office(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
-    """Dossier Excel : mêmes faits, cellules typées, aucune formule (ADR 0029)."""
+    """Classeur Excel ou pitch PowerPoint : mêmes faits, aucun recalcul (ADR 0029)."""
 
     kind = params.get("format")
     if not isinstance(kind, str) or kind not in OFFICE_FORMATS:
@@ -101,6 +103,7 @@ def _assemble(
     scenario = project_service.scenario_at_run(store, run)
     generated_at = _optional_text(params, "generatedAt") or utc_now()
     branches = project_service.list_branches(store, {"projectId": project_id})["branches"]
+    brief = store.briefs.latest(project_id)
     versions = project_service.list_versions(store, {"projectId": project_id})["versions"]
 
     payload = {
@@ -115,6 +118,7 @@ def _assemble(
         "result": result,
         "branches": branches,
         "versions": versions,
+        "brief": brief.content if brief is not None else None,
         # Un avis sur un autre run citerait des chiffres absents de ce dossier.
         "opinions": [
             {**opinion.content, "createdAt": opinion.created_at}

@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.33.0",
+  "version": "1.34.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -847,7 +847,7 @@
         "engineVersion": { "type": "string" }
       }
     },
-    "ReportOfficeFormat": { "enum": ["xlsx"] },
+    "ReportOfficeFormat": { "enum": ["xlsx", "pptx"] },
     "ReportOfficeParams": {
       "description": "Dossier au format Office (ADR 0029), depuis un run final.",
       "type": "object",
@@ -2685,7 +2685,7 @@
       "required": ["projectId"],
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "format": { "enum": ["markdown", "pdf", "xlsx"], "description": "markdown by default." },
+        "format": { "enum": ["markdown", "pdf", "xlsx", "pptx"], "description": "markdown by default." },
         "runId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Final run; defaults to the latest." }
       }
     },
@@ -2728,7 +2728,7 @@
         "sector": { "type": "string" },
         "templateId": { "type": "string" },
         "templateName": { "type": "string" },
-        "format": { "enum": ["markdown", "pdf", "xlsx"] },
+        "format": { "enum": ["markdown", "pdf", "xlsx", "pptx"] },
         "runId": { "type": "string" }
       }
     },

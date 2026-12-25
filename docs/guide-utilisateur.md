@@ -113,7 +113,10 @@ Dans **Résultats** :
 - **Exporter en PDF** produit le même contenu, paginé, hors ligne ;
 - **Exporter en Excel** produit un classeur : résumé, hypothèses, trésorerie mois par mois,
   événements et provenance. Il contient les chiffres du moteur, sans formule : modifier une
-  cellule ne relance pas la simulation.
+  cellule ne relance pas la simulation ;
+- **Exporter en PowerPoint** produit un pitch de dix diapositives au plus, tirées du brief,
+  du run et des avis simulés. Une diapositive sans donnée est omise. Un texte trop long est
+  coupé, et repris en entier dans les notes de l'orateur.
 
 Si vous avez modifié le scénario depuis le run, le dossier omet les hypothèses et le dit :
 relancez une simulation pour les retrouver.

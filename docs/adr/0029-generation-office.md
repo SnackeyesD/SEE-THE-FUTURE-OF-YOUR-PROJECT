@@ -14,7 +14,8 @@ hors ligne et de façon vérifiable.
 
 - `packages/reporting` écrit directement le format Office Open XML, une archive ZIP de
   documents XML, avec la bibliothèque standard de Python. `see_reporting.ooxml` porte
-  ce qui est commun aux formats, `see_reporting.xlsx` le classeur.
+  ce qui est commun aux formats, `see_reporting.xlsx` le classeur,
+  `see_reporting.pptx` la présentation.
 - Les lignes de résultats sont définies une seule fois, dans `see_reporting.facts`. Le
   Markdown et le PDF les arrondissent, le classeur écrit la valeur brute du moteur dans
   une cellule numérique typée.
@@ -24,7 +25,11 @@ hors ligne et de façon vérifiable.
   tableur n'a que 15 chiffres significatifs.
 - Dates d'archive fixes et aucune métadonnée personnelle : deux exports identiques
   donnent les mêmes octets.
-- Une seule méthode, `report.buildOffice`, reçoit le format (`xlsx`). L'outil externe
+- La présentation suit un plan fixe de dix diapositives au plus ; une diapositive sans donnée
+  est omise. Ses graphiques sont natifs et embarquent leurs valeurs dans un classeur.
+- La place des textes est estimée avec des largeurs majorées (`see_reporting.textfit`) : un
+  texte trop long est coupé, et repris en entier dans les notes de l'orateur.
+- Une seule méthode, `report.buildOffice`, reçoit le format (`xlsx` ou `pptx`). L'outil externe
   `export_report` l'accepte et reste toujours validé dans l'application.
 - Si le scénario a changé depuis le run, tous les formats du dossier omettent hypothèses
   et événements et le disent.
@@ -40,4 +45,4 @@ hors ligne et de façon vérifiable.
 
 - La compatibilité avec Excel, LibreOffice et les autres tableurs est à notre charge :
   elle se vérifie à la main avant une version publiée.
-- Un graphique natif demanderait plus de XML ; à revoir s'il est demandé.
+- Le classeur n'a pas de graphique ; la mise en page de la présentation n'est pas réglable.
