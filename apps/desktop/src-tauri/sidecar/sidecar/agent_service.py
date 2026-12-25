@@ -28,6 +28,7 @@ from agent_core import (
     validate_state,
 )
 from agent_core.tools.base import ToolRegistry
+from engine.models import MODELS, SimulationModel
 from providers import (
     ChatMessage,
     ChatRequest,
@@ -36,6 +37,7 @@ from providers import (
     estimate_tokens,
     estimate_usage,
 )
+from see_benchmarks import resolve_place
 from see_storage import AgentSession, ProjectStore, StorageValidationError
 
 from . import benchmark_service, provider_service
@@ -367,27 +369,23 @@ def _latest_result(
     return payload, run.id
 
 
-def _benchmark_hint(brief: dict[str, Any] | None, sector: str | None) -> dict[str, Any]:
-    geography = str((brief or {}).get("geography") or "").lower()
-    country = None
-    region = None
-    if "brazzaville" in geography:
-        country, region = "CG", "Brazzaville"
-    elif "bangui" in geography:
-        country, region = "CF", "Bangui"
-    elif "centrafrique" in geography or "rca" in geography:
-        country = "CF"
-    elif "congo" in geography:
-        country = "CG"
-    hint: dict[str, Any] = {
-        "sector": sector if sector in {"retail"} else "retail",
-        "subsector": "alimentation_generale",
-        "allowFallback": True,
-    }
-    if country is not None:
-        hint["country"] = country
-    if region is not None:
-        hint["region"] = region
+def _scenario_model(scenario: dict[str, Any] | None) -> SimulationModel | None:
+    name = (scenario or {}).get("model")
+    return MODELS.get(name) if isinstance(name, str) else None
+
+
+def _benchmark_hint(
+    brief: dict[str, Any] | None, scenario: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Pays du brief et secteur du modèle de calcul : ils priment sur le LLM."""
+    hint: dict[str, Any] = {"allowFallback": True}
+    place = resolve_place(str((brief or {}).get("geography") or ""))
+    if place is not None:
+        hint["country"], hint["region"] = place
+    model = _scenario_model(scenario)
+    if model is not None and model.benchmark_sector is not None:
+        hint["sector"] = model.benchmark_sector
+        hint["subsector"] = model.benchmark_subsector
     return hint
 
 
@@ -411,13 +409,13 @@ def _benchmark_query(
     payload: dict[str, Any],
     *,
     brief: dict[str, Any] | None,
-    sector: str | None,
+    scenario: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     query = dict(payload)
     indicator = query.get("indicator")
     if isinstance(indicator, str):
         query["indicator"] = _normalize_benchmark_indicator(indicator)
-    return {**query, **_benchmark_hint(brief, sector)}
+    return {**query, **_benchmark_hint(brief, scenario)}
 
 
 def _benchmark_unavailable(
@@ -645,10 +643,17 @@ async def _run_turn(
     benchmark_indicators = _benchmark_indicator_names()
 
     def query_benchmark(payload: dict[str, Any]) -> dict[str, Any]:
+        model = _scenario_model(context.scenario)
+        if model is not None and model.benchmark_sector is None:
+            return _benchmark_unavailable(
+                "aucun référentiel ne couvre ce modèle de calcul : estime la valeur "
+                "avec l'utilisateur et dis que c'est une estimation",
+                [],
+            )
         query = _benchmark_query(
             payload,
             brief=context.brief,
-            sector=project.sector,
+            scenario=context.scenario,
         )
         try:
             result = benchmark_service.get_service().lookup(query)

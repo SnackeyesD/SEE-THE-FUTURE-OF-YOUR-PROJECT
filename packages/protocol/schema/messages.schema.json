@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.30.0",
+  "version": "1.31.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -2913,7 +2913,7 @@
       "required": ["indicator"],
       "properties": {
         "indicator": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Canonical indicator, for example gross_margin_rate." },
-        "country": { "type": "string", "maxLength": 8, "description": "ISO country code, for example US, DE or CI." },
+        "country": { "type": "string", "maxLength": 8, "description": "ISO country code (US, DE, CI). Without it, only worldwide values." },
         "region": { "type": "string", "maxLength": 120 },
         "sector": { "type": "string", "maxLength": 80 },
         "subsector": { "type": "string", "maxLength": 80 },
@@ -3537,6 +3537,10 @@
         "indicator": { "type": "string" },
         "country": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
         "region": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "place": {
+          "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": "null" }],
+          "description": "Free-text place, used when country is absent."
+        },
         "sector": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
         "subsector": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
         "asOf": { "anyOf": [{ "type": "string" }, { "type": "null" }] },

@@ -62,13 +62,30 @@ def test_benchmark_query_normalizes_indicator_and_prefers_brief_geography() -> N
             "sector": "autre",
         },
         brief={"geography": "Brazzaville, Congo"},
-        sector="retail",
+        scenario={"model": "retail_depot"},
     )
     assert query["indicator"] == "loyer_commercial_mensuel"
     assert query["country"] == "CG"
     assert query["region"] == "Brazzaville"
     assert query["sector"] == "retail"
     assert query["subsector"] == "alimentation_generale"
+
+
+def test_benchmark_query_never_guesses_a_country_or_a_sector() -> None:
+    query = _benchmark_query({"indicator": "unit_price"}, brief={"geography": "Lyon"})
+    assert query == {"indicator": "unit_price", "allowFallback": True}
+
+
+@pytest.mark.parametrize(
+    ("place", "country"), [("Bangui", "CF"), ("Lyon", None), ("Kinshasa, Congo", None)]
+)
+def test_lookup_resolves_a_free_text_place(
+    tmp_path: Path, place: str, country: str | None
+) -> None:
+    result = BenchmarkService(user_dir=tmp_path / "user").lookup(
+        {"indicator": "unit_price", "place": place, "sector": "retail"}
+    )
+    assert (result["record"] or {}).get("country") == country
 
 
 def test_normalize_benchmark_indicator_handles_accents_and_separators() -> None:

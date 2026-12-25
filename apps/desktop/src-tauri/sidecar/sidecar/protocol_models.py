@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.30.0
+# Protocol version: 1.31.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.30.0"
+PROTOCOL_VERSION = "1.31.0"
 
 RequestId = int | str
 
@@ -2502,6 +2502,7 @@ class BenchmarkLookupParams(BaseModel):
     indicator: str
     country: str | None = None
     region: str | None = None
+    place: str | None = None
     sector: str | None = None
     subsector: str | None = None
     asOf: str | None = None
@@ -3515,7 +3516,7 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "country": {
         "type": "string",
         "maxLength": 8,
-        "description": "ISO country code, for example US, DE or CI."
+        "description": "ISO country code (US, DE, CI). Without it, only worldwide values."
       },
       "region": {
         "type": "string",
