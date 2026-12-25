@@ -13,10 +13,12 @@ from .base import (
 from .choice import FIT_QUESTIONS, CarriedScenario, carry_over
 from .retail_depot import RetailDepotModel
 from .service import ServiceModel
+from .subscription import SubscriptionModel
 
 MODELS: dict[str, SimulationModel] = {
     RetailDepotModel.name: RetailDepotModel(),
     ServiceModel.name: ServiceModel(),
+    SubscriptionModel.name: SubscriptionModel(),
 }
 
 
@@ -38,6 +40,7 @@ __all__ = [
     "RetailDepotModel",
     "ServiceModel",
     "SimulationModel",
+    "SubscriptionModel",
     "carry_over",
     "get_model",
     "is_money",

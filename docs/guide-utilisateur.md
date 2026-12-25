@@ -43,14 +43,24 @@ Une valeur absente s'affiche « non disponible », jamais `0`.
 |---|---|---|
 | **Dépôt de revente** | boutique, négoce, revente en ligne | le stock disponible |
 | **Service** | agence, salon, artisan, conseil | la capacité : postes, prestations par jour, jours ouvrés, taux d'occupation |
+| **Abonnement** | logiciel en ligne, salle de sport, newsletter payante | le nombre de clients : arrivées, départs, maximum facultatif |
 
-Deux options existent pour les deux modèles (**Afficher les options**) :
+Deux options existent pour tous les modèles (**Afficher les options**) :
 
 - **Investissement de départ** : il sort de la trésorerie le premier mois et se
   répartit dans le profit sur sa durée d'amortissement. La trésorerie initiale est
   donc le montant **avant** cet achat.
 - **Démarrage progressif** : part de la demande atteinte le premier mois, et mois où
   elle atteint 100 %.
+
+**Lire un modèle Abonnement** :
+
+- le **taux de départ** est mensuel et s'écrit comme une fraction : `0,05` pour 5 % des
+  clients par mois. L'app vous alerte au-delà de `0,15` ;
+- un nouveau client coûte une acquisition, puis paie dès son premier mois ;
+- le **seuil de rentabilité** est le nombre de clients actifs à garder ; il compte le
+  remplacement des départs ;
+- sans aucun départ, la durée d'un abonnement est « non disponible ».
 
 **Choisir un modèle** : dans **Hypothèses**, répondez à trois questions, ou cliquez sur
 **Demander à l'IA** si une IA est configurée pour le rôle modélisateur. Chaque modèle

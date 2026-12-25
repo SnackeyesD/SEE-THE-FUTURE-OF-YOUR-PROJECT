@@ -8,14 +8,22 @@ import {
 } from "@see/ui";
 import { useMemo } from "react";
 
-import { formatCurrency, formatProbability } from "../../lib/format";
+import { formatCurrency, formatNumber, formatProbability } from "../../lib/format";
 
-export type FanMode = "cash" | "profit";
+export type FanMode = "cash" | "profit" | "clients";
 
 const MODES = [
   { id: "cash", label: "Trésorerie" },
   { id: "profit", label: "Profit" },
 ];
+
+const CLIENTS_MODE = { id: "clients", label: "Clients" };
+
+const TITLES: Record<FanMode, string> = {
+  cash: "Trésorerie par mois",
+  profit: "Profit par mois",
+  clients: "Clients actifs par mois",
+};
 
 /** Convertit les bandes mensuelles du moteur en points d'éventail. */
 export function fanPointsFromMonthly(
@@ -24,9 +32,11 @@ export function fanPointsFromMonthly(
 ): FanPoint[] {
   const points: FanPoint[] = [];
   for (const entry of monthly) {
-    const p10 = mode === "cash" ? entry.cashP10 : entry.profitP10;
-    const p50 = mode === "cash" ? entry.cashP50 : entry.profitP50;
-    const p90 = mode === "cash" ? entry.cashP90 : entry.profitP90;
+    const [p10, p50, p90] = {
+      cash: [entry.cashP10, entry.cashP50, entry.cashP90],
+      profit: [entry.profitP10, entry.profitP50, entry.profitP90],
+      clients: [entry.clientsP10, entry.clientsP50, entry.clientsP90],
+    }[mode];
     if (
       typeof p10 !== "number" ||
       typeof p50 !== "number" ||
@@ -43,7 +53,7 @@ export function fanPointsFromMonthly(
 }
 
 /**
- * Éventail du cockpit : sélection trésorerie / profit, seuil de trésorerie
+ * Éventail du cockpit : sélection trésorerie / profit / clients (modèle à abonnés), seuil de trésorerie
  * minimale et fantômes épinglés. La probabilité sous le seuil vient de la CDF
  * du moteur, jamais d'un recalcul.
  */
@@ -51,7 +61,7 @@ export function FanChartPanel({
   monthly,
   currency,
   cdf,
-  mode,
+  mode: requestedMode,
   ghosts,
   threshold,
   selectedMonth,
@@ -70,14 +80,17 @@ export function FanChartPanel({
   onThresholdChange: (value: number, commit: boolean) => void;
   onSelectMonth: (month: number) => void;
 }) {
+  const clients = useMemo(() => fanPointsFromMonthly(monthly, "clients"), [monthly]);
+  // Un autre modèle n'a pas de clients : l'éventail revient à la trésorerie.
+  const mode = requestedMode === "clients" && clients.length === 0 ? "cash" : requestedMode;
   const points = useMemo(() => fanPointsFromMonthly(monthly, mode), [monthly, mode]);
 
   return (
     <section className="cockpit-fan" aria-label="Éventail des résultats">
       <Tabs
-        items={MODES}
+        items={clients.length > 0 ? [...MODES, CLIENTS_MODE] : MODES}
         value={mode}
-        onChange={(id) => onModeChange(id === "profit" ? "profit" : "cash")}
+        onChange={(id) => onModeChange(id as FanMode)}
         ariaLabel="Mesure affichée dans l'éventail"
       />
 
@@ -102,19 +115,27 @@ export function FanChartPanel({
           }
           selectedMonth={selectedMonth}
           onSelectMonth={onSelectMonth}
-          formatValue={(value) => formatCurrency(value, currency, { compact: true })}
+          formatValue={(value) =>
+            mode === "clients"
+              ? formatNumber(value)
+              : formatCurrency(value, currency, { compact: true })
+          }
           formatMonth={(month) => `M${month}`}
           formatProbability={(probability) => formatProbability(probability)}
-          title={mode === "cash" ? "Trésorerie par mois" : "Profit par mois"}
+          title={TITLES[mode]}
           description={
             mode === "cash"
               ? "Bande P10–P90 de la trésorerie mensuelle. Le seuil interroge la CDF du moteur."
-              : "Bande P10–P90 du profit mensuel, tous runs retenus."
+              : mode === "profit"
+                ? "Bande P10–P90 du profit mensuel, tous runs retenus."
+                : "Bande P10–P90 des clients actifs : clients restés, plus les nouveaux."
           }
           ariaLabel={
             mode === "cash"
               ? "Éventail de trésorerie avec bande P10–P90, seuil de trésorerie minimale et fantômes"
-              : "Éventail de profit avec bande P10–P90"
+              : mode === "profit"
+                ? "Éventail de profit avec bande P10–P90"
+                : "Éventail des clients actifs avec bande P10–P90"
           }
         />
       )}

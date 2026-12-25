@@ -11,6 +11,7 @@ import {
 } from "@see/ui";
 import { useMemo } from "react";
 import { MonthlyProfitChart, ProfitHistogram, SensitivityTornado } from "../components/Charts";
+import { ClientsFan, SubscriptionStats } from "../components/results/SubscriptionResults";
 import {
   formatCurrency,
   formatDateTime,
@@ -70,6 +71,7 @@ export function ResultsScreen({
 
   const metrics = result.metrics;
   const soldLabel = modelOf(result.model)?.soldLabel ?? "unités";
+  const hasClients = modelOf(result.model)?.metrics.includes("clients") ?? false;
   const capacity = metrics.meanCapacityMonthly;
   const beyondCapacity =
     typeof capacity === "number" && (result.breakEven.breakEvenUnitsMonthly ?? 0) > capacity;
@@ -130,7 +132,7 @@ export function ResultsScreen({
           value={
             result.breakEven.breakEvenUnitsMonthly === null
               ? "Non atteint"
-              : `${formatNumber(result.breakEven.breakEvenUnitsMonthly, 1)} ${soldLabel}/mois`
+              : `${formatNumber(result.breakEven.breakEvenUnitsMonthly, 1)} ${soldLabel}${hasClients ? "" : "/mois"}`
           }
           hint={
             result.breakEven.breakEvenRevenueMonthly === null
@@ -166,6 +168,7 @@ export function ResultsScreen({
             />
           </>
         ) : null}
+        {hasClients ? <SubscriptionStats result={result} /> : null}
       </div>
 
       {result.sensitivity.some((entry) => entry.hypothesis === "investment") ? (
@@ -194,6 +197,7 @@ export function ResultsScreen({
         <Card className="chart-card chart-card--wide">
           <MonthlyProfitChart values={result.monthly.values} currency={result.currency} />
         </Card>
+        <ClientsFan result={result} />
       </div>
 
       <Card>

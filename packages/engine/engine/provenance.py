@@ -143,6 +143,24 @@ _AGGREGATE_METRICS: dict[str, tuple[str, str, str, str]] = {
         "Postes × prestations par jour × jours ouvrés × taux d'occupation maximal.",
         "units",
     ),
+    "acquisition_costs_mean": (
+        "metrics.mean_acquisition_costs",
+        "Dépenses d'acquisition sur l'horizon, en moyenne.",
+        "Moyenne, sur les runs, des nouveaux clients × coût d'acquisition par client.",
+        "currency",
+    ),
+    "client_lifetime_months": (
+        "break_even.client_lifetime_months",
+        "Durée moyenne d'un abonnement.",
+        "Inverse du taux de départ mensuel moyen.",
+        "months",
+    ),
+    "acquisition_payback_months": (
+        "break_even.acquisition_payback_months",
+        "Mois d'abonnement nécessaires pour rembourser l'acquisition d'un client.",
+        "Coût d'acquisition moyen divisé par (prix mensuel moyen − coût mensuel par client).",
+        "months",
+    ),
 }
 
 _POINT_METRICS: dict[str, tuple[str, str, str, str]] = {
@@ -200,6 +218,24 @@ _POINT_METRICS: dict[str, tuple[str, str, str, str]] = {
         "Moyenne de la demande du mois sur les runs.",
         "units",
     ),
+    **{
+        f"clients_p{q}": (
+            f"clients_p{q}",
+            f"Clients actifs {label} (P{q}) pour le mois demandé.",
+            f"Quantile P{q} des clients actifs du mois : clients restés + nouveaux clients.",
+            "units",
+        )
+        for q, label in ((10, "pessimistes"), (50, "médians"), (90, "favorables"))
+    },
+    **{
+        f"recurring_revenue_p{q}": (
+            f"recurring_revenue_p{q}",
+            f"Revenu mensuel récurrent {label} (P{q}) pour le mois demandé.",
+            f"Quantile P{q} de : clients actifs du mois × prix mensuel de l'abonnement.",
+            "currency",
+        )
+        for q, label in ((10, "pessimiste"), (50, "médian"), (90, "favorable"))
+    },
     "break_even_probability": (
         "break_even_probability",
         "Probabilité d'atteindre le point mort au plus tard au mois demandé.",
@@ -268,6 +304,10 @@ def _resolve_metric(
         range_values = [entry.profit_p10, entry.profit_p90]
     elif metric == "cash_p50" and entry.cash_p10 is not None and entry.cash_p90 is not None:
         range_values = [entry.cash_p10, entry.cash_p90]
+    elif metric == "clients_p50" and entry.clients_p10 is not None:
+        range_values = [entry.clients_p10, entry.clients_p90]
+    elif metric == "recurring_revenue_p50" and entry.recurring_revenue_p10 is not None:
+        range_values = [entry.recurring_revenue_p10, entry.recurring_revenue_p90]
     return value, definition, formula, unit_kind, range_values
 
 

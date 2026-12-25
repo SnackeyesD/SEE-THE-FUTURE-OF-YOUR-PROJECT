@@ -165,6 +165,7 @@ def simulate(
         "cash_monthly": sample_cash_monthly,
         "revenue_monthly": sample_revenue_monthly,
     }
+    sample_clients_monthly: np.ndarray | None = None
     sample_filled = 0
 
     # Les hypothèses complètes restent nécessaires à la sensibilité et au
@@ -184,6 +185,11 @@ def simulate(
                 key: values[:sample_filled]
                 for key, values in sample_parameters.items()
             },
+            clients_monthly=(
+                None
+                if sample_clients_monthly is None
+                else sample_clients_monthly[:sample_filled]
+            ),
         )
 
     notify_progress(0.0)
@@ -251,6 +257,10 @@ def simulate(
             source = slice(0, take)
             for name in _SAMPLE_ARRAYS:
                 sample_arrays[name][destination] = getattr(batch, name)[source]
+            if batch.clients_monthly is not None:
+                if sample_clients_monthly is None:
+                    sample_clients_monthly = np.empty_like(sample_profit_monthly)
+                sample_clients_monthly[destination] = batch.clients_monthly[source]
             for key in sample_parameters:
                 sample_parameters[key][destination] = batch_inputs[key][source]
             sample_filled += take

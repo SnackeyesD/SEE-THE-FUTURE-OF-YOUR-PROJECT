@@ -702,6 +702,13 @@ export function HypothesesScreen({
                         />
                       </>
                     ) : null}
+                    {spec.warning !== null &&
+                    spec.warnAbove !== null &&
+                    parseNumber(row.value) > spec.warnAbove ? (
+                      <InlineAlert tone="warn" title="Valeur élevée">
+                        {spec.warning}
+                      </InlineAlert>
+                    ) : null}
                     {row.kind === "normal" || row.kind === "lognormal" ? (
                       <Field
                         label={row.kind === "normal" ? "Écart-type" : "Sigma (0,1 ≈ 10 %)"}

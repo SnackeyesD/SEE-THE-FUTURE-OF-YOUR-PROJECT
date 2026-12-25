@@ -34,6 +34,9 @@ export type ModelInput = {
   default: number | null;
   /** Option commune à tous les modèles, sans effet tant qu'elle n'est pas saisie. */
   option: boolean;
+  /** Au-delà, la valeur reste permise mais `warning` est montré. */
+  warnAbove: number | null;
+  warning: string | null;
 };
 
 export type ModelDeclaration = {
@@ -329,7 +332,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "unit_price",
@@ -340,7 +345,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "unit_cost",
@@ -351,7 +358,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "fixed_costs_monthly",
@@ -362,7 +371,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "demand_mean_monthly",
@@ -373,7 +384,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "demand_cv",
@@ -384,7 +397,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 5.0,
         "default": 0.2,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "loss_rate",
@@ -395,7 +410,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 1.0,
         "default": 0.02,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "logistics_cost_per_unit",
@@ -406,7 +423,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": 0.0,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "target_stock_months",
@@ -417,7 +436,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 24.0,
         "default": 1.0,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "reorder_lead_time_months",
@@ -428,7 +449,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 24.0,
         "default": 1.0,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "initial_stock",
@@ -439,7 +462,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": 0.0,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "tax_rate",
@@ -450,7 +475,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 1.0,
         "default": 0.0,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "investment",
@@ -461,7 +488,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": 0.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "investment_life_months",
@@ -472,7 +501,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 1.0,
         "maximum": 600.0,
         "default": 60.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "ramp_start_share",
@@ -483,7 +514,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 1.0,
         "default": 1.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "ramp_months",
@@ -494,7 +527,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 1.0,
         "maximum": 120.0,
         "default": 6.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       }
     ],
     "eventTargets": [
@@ -542,7 +577,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "unit_price",
@@ -553,7 +590,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "unit_cost",
@@ -564,7 +603,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "wage_per_post_monthly",
@@ -575,7 +616,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "fixed_costs_monthly",
@@ -586,7 +629,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "demand_mean_monthly",
@@ -597,7 +642,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "demand_cv",
@@ -608,7 +655,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 5.0,
         "default": 0.2,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "staff_count",
@@ -619,7 +668,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.01,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "services_per_day",
@@ -630,7 +681,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.001,
         "maximum": null,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "working_days_monthly",
@@ -641,7 +694,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 1.0,
         "maximum": 31.0,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "max_occupancy",
@@ -652,7 +707,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.01,
         "maximum": 1.0,
         "default": null,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "tax_rate",
@@ -663,7 +720,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 1.0,
         "default": 0.0,
-        "option": false
+        "option": false,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "investment",
@@ -674,7 +733,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": null,
         "default": 0.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "investment_life_months",
@@ -685,7 +746,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 1.0,
         "maximum": 600.0,
         "default": 60.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "ramp_start_share",
@@ -696,7 +759,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 0.0,
         "maximum": 1.0,
         "default": 1.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       },
       {
         "key": "ramp_months",
@@ -707,7 +772,9 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
         "minimum": 1.0,
         "maximum": 120.0,
         "default": 6.0,
-        "option": true
+        "option": true,
+        "warnAbove": null,
+        "warning": null
       }
     ],
     "eventTargets": [
@@ -732,6 +799,238 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       ],
       "billing": [
         "purchase"
+      ]
+    },
+    "benchmarkSector": null,
+    "benchmarkSubsector": null
+  },
+  {
+    "name": "subscription",
+    "title": "Abonnement",
+    "summary": "Clients qui paient chaque mois, comme un logiciel en ligne, une salle de sport ou une newsletter payante. Clients d'un mois = clients du mois précédent moins les départs, plus les nouveaux. Un nouveau client coûte une acquisition, puis paie dès son premier mois. Au-delà du nombre maximal de clients, s'il est précisé, les nouveaux sont refusés.",
+    "inputs": [
+      {
+        "key": "initial_cash",
+        "label": "Trésorerie initiale",
+        "unit": "currency",
+        "group": "finance",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "unit_price",
+        "label": "Prix mensuel de l'abonnement",
+        "unit": "currency/month",
+        "group": "prix",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "unit_cost",
+        "label": "Coût mensuel par client actif",
+        "unit": "currency/month",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "acquisition_cost",
+        "label": "Coût d'acquisition par nouveau client",
+        "unit": "currency/unit",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "fixed_costs_monthly",
+        "label": "Coûts fixes mensuels",
+        "unit": "currency/month",
+        "group": "couts",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "demand_mean_monthly",
+        "label": "Nouveaux clients par mois",
+        "unit": "clients/mois",
+        "group": "demande",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": null,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "churn_rate_monthly",
+        "label": "Part des clients qui partent chaque mois",
+        "unit": "fraction par mois",
+        "group": "demande",
+        "required": true,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": null,
+        "option": false,
+        "warnAbove": 0.15,
+        "warning": "Vérifiez que ce taux est mensuel : à 15 % par mois, environ 86 % des clients sont partis au bout d'un an."
+      },
+      {
+        "key": "initial_clients",
+        "label": "Clients déjà abonnés au départ",
+        "unit": "clients",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "demand_cv",
+        "label": "Coefficient de variation des nouveaux clients",
+        "unit": "sans unité",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 5.0,
+        "default": 0.2,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "max_clients",
+        "label": "Nombre maximal de clients actifs (0 : sans limite)",
+        "unit": "clients",
+        "group": "capacite",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "tax_rate",
+        "label": "Taux d'imposition sur le bénéfice",
+        "unit": "fraction",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.0,
+        "option": false,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "investment",
+        "label": "Investissement de départ",
+        "unit": "currency",
+        "group": "finance",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": null,
+        "default": 0.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "investment_life_months",
+        "label": "Durée d'amortissement de l'investissement",
+        "unit": "mois",
+        "group": "finance",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 600.0,
+        "default": 60.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "ramp_start_share",
+        "label": "Part de la demande atteinte le premier mois",
+        "unit": "fraction",
+        "group": "demande",
+        "required": false,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 1.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null
+      },
+      {
+        "key": "ramp_months",
+        "label": "Mois où la demande atteint 100 %",
+        "unit": "mois",
+        "group": "demande",
+        "required": false,
+        "minimum": 1.0,
+        "maximum": 120.0,
+        "default": 6.0,
+        "option": true,
+        "warnAbove": null,
+        "warning": null
+      }
+    ],
+    "eventTargets": [
+      "unit_cost",
+      "fixed_costs_monthly",
+      "demand_mean_monthly"
+    ],
+    "metrics": [
+      "clients",
+      "recurring_revenue",
+      "acquisition_costs",
+      "unmet_demand"
+    ],
+    "soldLabel": "clients actifs",
+    "limitation": "Une seule formule, payée au mois ; le taux de départ est le même pour les anciens et les nouveaux clients, et les paiements annuels d'avance ne sont pas comptés.",
+    "fits": {
+      "sells": [
+        "goods",
+        "service",
+        "made",
+        "other"
+      ],
+      "limit": [
+        "capacity",
+        "demand"
+      ],
+      "billing": [
+        "subscription"
       ]
     },
     "benchmarkSector": null,

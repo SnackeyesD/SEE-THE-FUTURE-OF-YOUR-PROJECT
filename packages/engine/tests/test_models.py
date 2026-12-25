@@ -59,6 +59,7 @@ def test_every_model_declares_known_groups_targets_and_metrics() -> None:
         assert set(model.metrics) <= set(OPTIONAL_METRICS)
         assert all(spec.required or spec.default is not None for spec in model.inputs)
         assert "FCFA" not in " ".join(spec.unit for spec in model.inputs)
+        assert all((spec.warn_above is None) == (spec.warning is None) for spec in model.inputs)
 
 
 def test_stock_metrics_are_unavailable_never_zero(stockless) -> None:
