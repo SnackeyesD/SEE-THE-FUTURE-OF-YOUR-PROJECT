@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
+import zipfile
 
 import pytest
 from engine import (
@@ -15,7 +17,7 @@ from engine import (
     validate_explanation,
 )
 from engine.i18n import LANGUAGES
-from see_reporting import ReportInput, build_markdown, build_pdf
+from see_reporting import ReportInput, build_markdown, build_pdf, build_xlsx
 
 from sidecar import language
 from sidecar.gateway_roles import role_prompts
@@ -72,6 +74,12 @@ def test_report_is_written_in_the_language(code: str) -> None:
     if code != "fr":
         assert not re.search(r"Hypothèse|Trésorerie|non disponible|Graine", text)
     assert build_pdf(report).startswith(b"%PDF")
+    archive = zipfile.ZipFile(io.BytesIO(build_xlsx(report)))
+    book = "".join(archive.read(name).decode() for name in archive.namelist())
+    names = re.findall(r'<sheet name="([^"]+)"', book)
+    assert len(set(names)) == 5 and all(len(name) <= 31 for name in names)
+    if code != "fr":
+        assert not re.search(r"Hypothèse|Trésorerie|non disponible|Graine|classeur", book)
 
 
 def test_the_language_method_refuses_an_unknown_language() -> None:

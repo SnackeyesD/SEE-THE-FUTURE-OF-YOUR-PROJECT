@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.32.0
+// Protocol version: 1.33.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.32.0";
+export const PROTOCOL_VERSION = "1.33.0";
 
 export type RequestId = number | string;
 
@@ -27,7 +27,7 @@ export interface JSONRPCResponse {
   error?: JSONRPCErrorObject;
 }
 
-export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.opinion.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "model.propose" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "app.setLanguage" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "gateway.approval.respond" | "gateway.approval.pending" | "gateway.journey.list" | "gateway.journey.stop" | "gateway.permission.list" | "gateway.permission.revoke" | "gateway.permission.set" | "gateway.permission.reset" | "gateway.tools" | "gateway.journal.list" | "gateway.journal.clear" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
+export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.opinion.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "report.buildOffice" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "model.propose" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "app.setLanguage" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "gateway.approval.respond" | "gateway.approval.pending" | "gateway.journey.list" | "gateway.journey.stop" | "gateway.permission.list" | "gateway.permission.revoke" | "gateway.permission.set" | "gateway.permission.reset" | "gateway.tools" | "gateway.journal.list" | "gateway.journal.clear" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
 
 export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta" | "gateway.event" | "gateway.approval.request" | "gateway.approval.closed" | "gateway.journey.changed" | "gateway.project.changed";
 
@@ -347,6 +347,26 @@ export interface ReportBuildResult {
 
 export interface ReportPdfResult {
   format: "pdf";
+  contentBase64: string;
+  byteLength: number;
+  filename: string;
+  generatedAt: string;
+  runId: string;
+  seed: number | null;
+  engineVersion: string;
+}
+
+export type ReportOfficeFormat = "xlsx";
+
+export interface ReportOfficeParams {
+  projectId: string;
+  format: ReportOfficeFormat;
+  runId?: string;
+  generatedAt?: string;
+}
+
+export interface ReportOfficeResult {
+  format: ReportOfficeFormat;
   contentBase64: string;
   byteLength: number;
   filename: string;
@@ -1276,7 +1296,7 @@ export interface GatewayToolProposeBriefInput {
 
 export interface GatewayToolExportReportInput {
   projectId: string;
-  format?: "markdown" | "pdf";
+  format?: "markdown" | "pdf" | "xlsx";
   runId?: string;
 }
 
@@ -1304,7 +1324,7 @@ export interface GatewayApprovalRequestParams {
   sector?: string;
   templateId?: string;
   templateName?: string;
-  format?: "markdown" | "pdf";
+  format?: "markdown" | "pdf" | "xlsx";
   runId?: string;
 }
 

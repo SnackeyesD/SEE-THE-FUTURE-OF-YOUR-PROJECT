@@ -112,6 +112,15 @@ beforeEach(() => {
 });
 
 describe("App — parcours critique", () => {
+  it("redit la langue au moteur local tant qu'il ne l'a pas confirmée", async () => {
+    ipc.setAppLanguage.mockReset();
+    ipc.setAppLanguage.mockRejectedValueOnce(new Error("pas prêt"));
+    ipc.setAppLanguage.mockResolvedValue({ language: "fr" });
+    render(<App />);
+    await waitFor(() => expect(ipc.setAppLanguage).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(ipc.setAppLanguage).toHaveBeenLastCalledWith("fr");
+  });
+
   it("affiche le run final lancé par un agent externe sans recharger le projet", async () => {
     const user = userEvent.setup();
     let emit: (change: { projectId: string; change: string; client: string }) => void = () =>

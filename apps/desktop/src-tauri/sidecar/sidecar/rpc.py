@@ -539,6 +539,11 @@ def report_build_pdf(params: dict[str, Any], _context: RequestContext) -> dict[s
 
 
 @_storage_handler
+def report_build_office(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return report_service.build_office(get_store(), params)
+
+
+@_storage_handler
 def project_open(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
     return _project_result(get_store().open_project(_require_text(params, "projectId")))
 
@@ -1042,6 +1047,7 @@ def default_handlers() -> dict[str, Handler]:
         "template.list": template_list,
         "report.build": report_build,
         "report.buildPdf": report_build_pdf,
+        "report.buildOffice": report_build_office,
         "project.open": project_open,
         "project.rename": project_rename,
         "project.duplicate": project_duplicate,

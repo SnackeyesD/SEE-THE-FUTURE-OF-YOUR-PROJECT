@@ -112,7 +112,7 @@ export const screens: Record<string, () => ReactNode> = {
   ),
   résultats: () => (
     <ResultsScreen run={run} opinions={opinions} narration="" narrationBusy={false} reportBusy={false} error=""
-      onNarrate={later} onExportReport={later} onExportPdf={later} onBack={nothing} />
+      onNarrate={later} onExportReport={later} onExportPdf={later} onExportOffice={later} onBack={nothing} />
   ),
   cockpit: () => (
     <CockpitScreen project={project} scenario={scenario} run={run} branchKey={null} onBack={nothing}

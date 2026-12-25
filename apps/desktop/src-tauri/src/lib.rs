@@ -380,6 +380,11 @@ async fn report_build_pdf(state: ManagerState<'_>, params: Value) -> Result<Valu
 }
 
 #[tauri::command]
+async fn report_build_office(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "report.buildOffice", params).await
+}
+
+#[tauri::command]
 async fn project_data(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
     sidecar_request(&state, "project.data", params).await
 }
@@ -998,6 +1003,7 @@ pub fn run() {
             template_list,
             report_build,
             report_build_pdf,
+            report_build_office,
             project_data,
             project_brief_save,
             project_scenario_save,

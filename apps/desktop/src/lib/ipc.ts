@@ -99,6 +99,8 @@ import type {
   ProviderUsageResult,
   ReportBuildParams,
   ReportBuildResult,
+  ReportOfficeParams,
+  ReportOfficeResult,
   ReportPdfResult,
   RoleAssignment,
   RoleAssignmentResult,
@@ -404,6 +406,10 @@ export function buildReport(params: ReportBuildParams): Promise<ReportBuildResul
 
 export function buildReportPdf(params: ReportBuildParams): Promise<ReportPdfResult> {
   return invoke("report_build_pdf", { params });
+}
+
+export function buildReportOffice(params: ReportOfficeParams): Promise<ReportOfficeResult> {
+  return invoke("report_build_office", { params });
 }
 
 export function getProjectData(params: ProjectDataParams): Promise<ProjectDataResult> {

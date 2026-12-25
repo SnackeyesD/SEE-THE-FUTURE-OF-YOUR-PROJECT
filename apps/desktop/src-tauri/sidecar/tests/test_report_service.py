@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from see_storage import ProjectStore, StorageValidationError
 
-from sidecar import report_service, template_service
+from sidecar import project_service, report_service, template_service
 
 TEMPLATE_ID = "retail-depot-brazzaville"
 
@@ -260,3 +260,68 @@ def test_pdf_report_rejects_a_draft_or_missing_run(
     imported = _import(store, service)
     with pytest.raises(StorageValidationError):
         report_service.build_pdf(store, {"projectId": imported["project"]["id"]})
+
+
+def test_a_run_saved_by_the_application_can_be_exported(
+    store: ProjectStore, service: template_service.TemplateService
+) -> None:
+    """Le détail d'un run ordinaire est gardé en base, pas dans un fichier."""
+
+    from engine import Scenario, SimulationConfig, simulate
+
+    imported = _import(store, service)
+    project_id = imported["project"]["id"]
+    scenario = Scenario.model_validate(imported["scenario"]["scenario"])
+    result = simulate(scenario, SimulationConfig(runs=40, seed=7))
+    saved = project_service.persist_result(
+        store, project_id, scenario, result, scenario_id=imported["scenario"]["id"])
+    assert store.runs.get(saved["run"]["id"]).result_path is None
+    for build in (report_service.build, report_service.build_pdf, _latest_office):
+        assert build(store, {"projectId": project_id})["runId"] == saved["run"]["id"]
+    assert "a changé depuis ce run" not in report_service.build(
+        store, {"projectId": project_id})["content"]
+
+
+def _latest_office(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
+    return report_service.build_office(store, {**params, "format": "xlsx"})
+
+
+def _office(store: ProjectStore, project_id: str, run_id: str, **extra: Any) -> dict[str, Any]:
+    return report_service.build_office(
+        store, {"projectId": project_id, "runId": run_id, "format": "xlsx",
+                "generatedAt": "2026-12-25T12:00:00+00:00", **extra})
+
+
+def test_excel_report_is_deterministic_and_refuses_other_formats(
+    store: ProjectStore, service: template_service.TemplateService
+) -> None:
+    import base64
+
+    project_id, run, _payload = _final_run(store, service)
+    first = _office(store, project_id, run.id)
+    assert first == _office(store, project_id, run.id)
+    assert first["format"] == "xlsx"
+    assert first["filename"].endswith("-dossier-20261225.xlsx")
+    content = base64.b64decode(first["contentBase64"])
+    assert content.startswith(b"PK") and len(content) == first["byteLength"]
+    for unknown in ("docx", "", None, ["xlsx"]):
+        with pytest.raises(StorageValidationError, match="format"):
+            _office(store, project_id, run.id, format=unknown)
+
+
+def test_assumptions_edited_after_the_run_are_not_shown_beside_old_figures(
+    store: ProjectStore, service: template_service.TemplateService
+) -> None:
+    project_id, run, payload = _final_run(store, service)
+    params = {"projectId": project_id, "runId": run.id}
+    before = report_service.build(store, params)["content"]
+    assert "a changé depuis ce run" not in before
+    record = store.scenarios.get(run.scenario_id)
+    scenario = {**record.scenario, "assumptions": {
+        **record.scenario["assumptions"], "unit_price": {"value": 987654.0}}}
+    store.scenarios.update(record.id, scenario=scenario)
+    after = report_service.build(store, params)["content"]
+    assert "a changé depuis ce run" in after
+    assert "987" not in after.split("## Résultats")[0]
+    assert after.split("## Résultats")[1].split("## Événements")[0] == (
+        before.split("## Résultats")[1].split("## Événements")[0])
