@@ -745,7 +745,7 @@ def create_project_from_template(arguments: dict[str, Any],
     }
 
 
-EXPORT_FORMATS = {"markdown": "Markdown", "pdf": "PDF", "xlsx": "Excel"}
+EXPORT_FORMATS = {"markdown": "Markdown", "pdf": "PDF", "xlsx": "Excel", "pptx": "PowerPoint"}
 
 
 def export_report(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:

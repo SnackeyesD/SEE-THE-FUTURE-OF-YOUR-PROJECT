@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.33.0
+# Protocol version: 1.34.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.33.0"
+PROTOCOL_VERSION = "1.34.0"
 
 RequestId = int | str
 
@@ -564,6 +564,7 @@ class ReportPdfResult(BaseModel):
 
 ReportOfficeFormat = Literal[
     "xlsx",
+    "pptx",
 ]
 
 
@@ -1863,7 +1864,7 @@ class GatewayToolExportReportInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     projectId: str
-    format: Literal["markdown", "pdf", "xlsx"] | None = None
+    format: Literal["markdown", "pdf", "xlsx", "pptx"] | None = None
     runId: str | None = None
 
 
@@ -1893,7 +1894,7 @@ class GatewayApprovalRequestParams(BaseModel):
     sector: str | None = None
     templateId: str | None = None
     templateName: str | None = None
-    format: Literal["markdown", "pdf", "xlsx"] | None = None
+    format: Literal["markdown", "pdf", "xlsx", "pptx"] | None = None
     runId: str | None = None
 
 
@@ -3442,7 +3443,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "enum": [
           "markdown",
           "pdf",
-          "xlsx"
+          "xlsx",
+          "pptx"
         ],
         "description": "markdown by default."
       },

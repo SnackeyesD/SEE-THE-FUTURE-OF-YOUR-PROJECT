@@ -11,6 +11,7 @@ export function downloadText(
 
 export const OFFICE_MIME: Record<ReportOfficeFormat, string> = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 
 /** Décode une charge base64 (export binaire validé par le sidecar) et la télécharge. */

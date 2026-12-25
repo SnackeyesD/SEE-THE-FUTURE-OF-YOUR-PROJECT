@@ -111,6 +111,9 @@ export function ResultsScreen({
           <Button variant="secondary" onClick={() => void onExportOffice("xlsx")} disabled={reportBusy}>
             {reportBusy ? t("Préparation…") : t("Exporter en Excel")}
           </Button>
+          <Button variant="secondary" onClick={() => void onExportOffice("pptx")} disabled={reportBusy}>
+            {reportBusy ? t("Préparation…") : t("Exporter en PowerPoint")}
+          </Button>
         </div>
       </div>
 

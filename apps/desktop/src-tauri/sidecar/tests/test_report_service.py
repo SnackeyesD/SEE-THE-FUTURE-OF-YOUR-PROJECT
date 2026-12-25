@@ -304,6 +304,9 @@ def test_excel_report_is_deterministic_and_refuses_other_formats(
     assert first["filename"].endswith("-dossier-20261225.xlsx")
     content = base64.b64decode(first["contentBase64"])
     assert content.startswith(b"PK") and len(content) == first["byteLength"]
+    deck = _office(store, project_id, run.id, format="pptx")
+    assert deck["filename"].endswith("-dossier-20261225.pptx")
+    assert base64.b64decode(deck["contentBase64"]).startswith(b"PK")
     for unknown in ("docx", "", None, ["xlsx"]):
         with pytest.raises(StorageValidationError, match="format"):
             _office(store, project_id, run.id, format=unknown)
