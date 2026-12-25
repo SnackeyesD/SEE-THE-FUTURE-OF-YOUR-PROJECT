@@ -42,7 +42,7 @@ de l'OS.
   dans `_meta` (`io.modelcontextprotocol/protocolVersion`, `clientInfo`,
   `clientCapabilities`). Chaque résultat doit porter `resultType` (et `ttlMs`,
   `cacheScope` pour les listes) : OpenCode refuse le serveur sinon.
-- **Rafraîchissement** : un run final lancé par un agent est enregistré, mais
-  les écrans Simulation et Résultats déjà ouverts ne se mettent pas à jour.
+- **Rafraîchissement** : corrigé en phase 10, vérifié dans l'application réelle
+  (Linux, 2026-12-24).
 - **Copilot** : la configuration VS Code utilise la clé `servers` (et non
   `mcpServers`) ; la ligne JSON affichée doit être adaptée.

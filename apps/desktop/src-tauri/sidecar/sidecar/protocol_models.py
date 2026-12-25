@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.19.0
+# Protocol version: 1.20.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.19.0"
+PROTOCOL_VERSION = "1.20.0"
 
 RequestId = int | str
 
@@ -148,6 +148,7 @@ NotificationName = Literal[
     "gateway.event",
     "gateway.approval.request",
     "gateway.approval.closed",
+    "gateway.project.changed",
 ]
 
 
@@ -1769,6 +1770,16 @@ class GatewayApprovalClosedParams(BaseModel):
 
     approvalId: str
     reason: Literal["accepted", "refused", "timeout", "cancelled", "failed"]
+
+
+class GatewayProjectChangedParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    change: Literal["run", "scenario", "project"]
+    client: str
+    scenarioId: str | None = None
+    runId: str | None = None
 
 
 class GatewayApprovalRespondParams(BaseModel):

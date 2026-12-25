@@ -119,6 +119,24 @@ def test_runs_and_prune(store: ProjectStore) -> None:
     assert store.runs.list(project.id)[0].summary == {"index": 2}
 
 
+def test_latest_run_is_read_per_branch(store: ProjectStore) -> None:
+    project = store.create_project("Branches")
+    base = store.scenarios.add(project.id, "Base", "retail_depot", {})
+    other = store.scenarios.add(project.id, "Agent", "retail_depot", {})
+
+    def add(scenario_id: str | None, second: int) -> str:
+        return store.runs.add(project.id, "0.1.0", 10, {}, scenario_id=scenario_id,
+                              created_at=f"2026-01-01T00:00:{second:02d}+00:00").id
+
+    assert store.runs.latest(project.id, base.id) is None
+    legacy = add(None, 0)
+    assert store.runs.latest(project.id, base.id).id == legacy
+    own = add(base.id, 1)
+    newest = add(other.id, 2)
+    assert store.runs.latest(project.id, base.id).id == own
+    assert store.runs.latest(project.id, None).id == newest
+
+
 def test_runs_reject_path_traversal(store: ProjectStore) -> None:
     project = store.create_project("Runs sûrs")
     with pytest.raises(StorageValidationError, match="interdit"):

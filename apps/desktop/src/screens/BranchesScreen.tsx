@@ -38,6 +38,8 @@ export interface BranchesScreenProps {
   currency: string;
   onOpenBranch: (scenarioId: string) => Promise<void> | void;
   onChanged?: () => void;
+  /** Incrémentée quand un agent externe écrit dans le projet : la liste est relue. */
+  revision?: number;
 }
 
 const TABS = [
@@ -69,6 +71,7 @@ export function BranchesScreen({
   currency,
   onOpenBranch,
   onChanged,
+  revision = 0,
 }: BranchesScreenProps) {
   const stackRef = useRef<CommandStack | null>(null);
   if (stackRef.current === null) stackRef.current = new CommandStack();
@@ -112,7 +115,7 @@ export function BranchesScreen({
     return () => {
       cancelled = true;
     };
-  }, [reload]);
+  }, [reload, revision]);
 
   // Diff des deux branches sélectionnées.
   useEffect(() => {

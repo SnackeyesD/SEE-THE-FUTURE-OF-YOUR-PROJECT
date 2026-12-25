@@ -146,7 +146,7 @@ export function ResultsScreen({
           />
         </Card>
         <Card className="chart-card">
-          <SensitivityTornado entries={result.sensitivity} currency={result.currency} />
+          <SensitivityTornado entries={result.sensitivity} />
         </Card>
         <Card className="chart-card chart-card--wide">
           <MonthlyProfitChart values={result.monthly.values} currency={result.currency} />

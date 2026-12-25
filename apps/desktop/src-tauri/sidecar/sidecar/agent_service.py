@@ -354,10 +354,10 @@ def _is_retry_of_last_message(thread: list[dict[str, Any]], message: str) -> boo
 def _latest_result(
     store: ProjectStore, project_id: str
 ) -> tuple[dict[str, Any] | None, str | None]:
-    runs = store.runs.list(project_id, limit=1)
-    if not runs:
+    scenario = store.scenarios.default(project_id)
+    run = store.runs.latest(project_id, scenario.id if scenario is not None else None)
+    if run is None:
         return None, None
-    run = runs[0]
     payload = run.result
     if payload is None and run.result_path is not None:
         try:

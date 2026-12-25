@@ -220,6 +220,8 @@ function CockpitBody({
   useEffect(() => {
     const result = initialRun?.result;
     if (!result) return;
+    // Un run arrivé pendant une saisie ne correspond pas aux entrées affichées.
+    if (JSON.stringify(store.getState().session.scenario) !== savedScenario.current) return;
     if (!store.getState().runs[result.runId]) {
       store.getState().hydrateRun(result, initialRun?.createdAt ?? null);
     }

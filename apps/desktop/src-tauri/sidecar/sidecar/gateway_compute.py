@@ -185,6 +185,7 @@ def run_simulation(arguments: dict[str, Any], context: CallContext) -> dict[str,
             run = with_store(persist)
         except StorageError as error:
             raise ToolError(str(error)) from error
+    context.project_changed(params.projectId, "run", scenario_id=record.id, run_id=run.id)
     return {
         "run": {**_run_item(run), "quality": "final", "persisted": True},
         **figures(dict(run.summary or {}), result, result.currency),

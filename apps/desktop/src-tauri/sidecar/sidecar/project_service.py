@@ -108,12 +108,12 @@ def data(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
     project_id = _required_text(params, "projectId")
     store.projects.require(project_id)
     scenario = store.scenarios.default(project_id)
-    runs = store.runs.list(project_id, limit=1)
+    run = store.runs.latest(project_id, scenario.id if scenario is not None else None)
     return {
         "projectId": project_id,
         "brief": _brief_payload(store.briefs.latest(project_id)),
         "scenario": _scenario_payload(scenario),
-        "run": _run_payload(store, runs[0] if runs else None),
+        "run": _run_payload(store, run),
     }
 
 
