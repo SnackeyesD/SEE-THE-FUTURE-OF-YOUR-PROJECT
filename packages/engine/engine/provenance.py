@@ -23,6 +23,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from .errors import UnknownModelError
+from .i18n import format_months, format_number, format_percent, msg, normalize_numbers, t
 from .models import get_model
 from .scenario import Scenario, SimulationResult
 
@@ -43,122 +44,122 @@ def scenario_hash(scenario: Scenario) -> str:
 _AGGREGATE_METRICS: dict[str, tuple[str, str, str, str]] = {
     "profit_p50": (
         "metrics.p50",
-        "Profit cumulé médian (P50) sur l'horizon.",
-        "Quantile P50 des profits cumulés des runs.",
+        msg("Profit cumulé médian (P50) sur l'horizon."),
+        msg("Quantile P50 des profits cumulés des runs."),
         "currency",
     ),
     "profit_p10": (
         "metrics.p10",
-        "Profit cumulé pessimiste (P10) sur l'horizon.",
-        "Quantile P10 des profits cumulés des runs.",
+        msg("Profit cumulé pessimiste (P10) sur l'horizon."),
+        msg("Quantile P10 des profits cumulés des runs."),
         "currency",
     ),
     "profit_p90": (
         "metrics.p90",
-        "Profit cumulé favorable (P90) sur l'horizon.",
-        "Quantile P90 des profits cumulés des runs.",
+        msg("Profit cumulé favorable (P90) sur l'horizon."),
+        msg("Quantile P90 des profits cumulés des runs."),
         "currency",
     ),
     "mean_profit": (
         "metrics.mean_profit",
-        "Profit cumulé moyen sur l'horizon.",
-        "Moyenne des profits cumulés des runs.",
+        msg("Profit cumulé moyen sur l'horizon."),
+        msg("Moyenne des profits cumulés des runs."),
         "currency",
     ),
     "loss_probability": (
         "metrics.loss_probability",
-        "Probabilité que le profit cumulé soit négatif.",
-        "Part des runs dont le profit cumulé est strictement négatif.",
+        msg("Probabilité que le profit cumulé soit négatif."),
+        msg("Part des runs dont le profit cumulé est strictement négatif."),
         "probability",
     ),
     "profit_positive_probability": (
         "metrics.profit_positive_probability",
-        "Probabilité que le profit cumulé soit positif.",
-        "Part des runs dont le profit cumulé est positif.",
+        msg("Probabilité que le profit cumulé soit positif."),
+        msg("Part des runs dont le profit cumulé est positif."),
         "probability",
     ),
     "cash_negative_probability": (
         "metrics.cash_negative_probability",
-        "Probabilité que la trésorerie minimale devienne négative.",
-        "Part des runs dont la trésorerie mensuelle passe sous zéro.",
+        msg("Probabilité que la trésorerie minimale devienne négative."),
+        msg("Part des runs dont la trésorerie mensuelle passe sous zéro."),
         "probability",
     ),
     "min_cash_p10": (
         "metrics.min_cash_p10",
-        "Trésorerie minimale pessimiste (P10).",
-        "Quantile P10 des trésoreries minimales des runs.",
+        msg("Trésorerie minimale pessimiste (P10)."),
+        msg("Quantile P10 des trésoreries minimales des runs."),
         "currency",
     ),
     "min_cash_p50": (
         "metrics.min_cash_p50",
-        "Trésorerie minimale médiane (P50).",
-        "Quantile P50 des trésoreries minimales des runs.",
+        msg("Trésorerie minimale médiane (P50)."),
+        msg("Quantile P50 des trésoreries minimales des runs."),
         "currency",
     ),
     "min_cash_p90": (
         "metrics.min_cash_p90",
-        "Trésorerie minimale favorable (P90).",
-        "Quantile P90 des trésoreries minimales des runs.",
+        msg("Trésorerie minimale favorable (P90)."),
+        msg("Quantile P90 des trésoreries minimales des runs."),
         "currency",
     ),
     "financing_need_p50": (
         "metrics.financing_need_p50",
-        "Besoin de financement médian (P50).",
-        "Opposé de la trésorerie minimale P50 lorsqu'elle est négative, sinon zéro.",
+        msg("Besoin de financement médian (P50)."),
+        msg("Opposé de la trésorerie minimale P50 lorsqu'elle est négative, sinon zéro."),
         "currency",
     ),
     "financing_need_p90": (
         "metrics.financing_need_p90",
-        "Besoin de financement pessimiste (P90).",
-        "Opposé de la trésorerie minimale P90 lorsqu'elle est négative, sinon zéro.",
+        msg("Besoin de financement pessimiste (P90)."),
+        msg("Opposé de la trésorerie minimale P90 lorsqu'elle est négative, sinon zéro."),
         "currency",
     ),
     "break_even_probability": (
         "metrics.break_even_probability",
-        "Probabilité d'atteindre le point mort sur l'horizon.",
-        "Part des runs dont le profit cumulé devient positif avant la fin de l'horizon.",
+        msg("Probabilité d'atteindre le point mort sur l'horizon."),
+        msg("Part des runs dont le profit cumulé devient positif avant la fin de l'horizon."),
         "probability",
     ),
     "break_even_months_p50": (
         "metrics.median_break_even_month",
-        "Mois médian d'atteinte du point mort.",
-        "Quantile P50 du mois où le profit cumulé devient positif.",
+        msg("Mois médian d'atteinte du point mort."),
+        msg("Quantile P50 du mois où le profit cumulé devient positif."),
         "months",
     ),
     "unmet_demand_mean": (
         "metrics.mean_unmet_demand",
-        "Demande refusée faute de capacité, en moyenne sur l'horizon.",
-        "Moyenne, sur les runs, de la demande moins les ventes, additionnées mois par mois.",
+        msg("Demande refusée faute de capacité, en moyenne sur l'horizon."),
+        msg("Moyenne, sur les runs, de la demande moins les ventes, additionnées mois par mois."),
         "units",
     ),
     "occupancy_mean": (
         "metrics.mean_occupancy",
-        "Taux d'occupation moyen de la capacité théorique.",
-        "Ventes divisées par postes × prestations par jour × jours ouvrés, sur l'horizon.",
+        msg("Taux d'occupation moyen de la capacité théorique."),
+        msg("Ventes divisées par postes × prestations par jour × jours ouvrés, sur l'horizon."),
         "probability",
     ),
     "capacity_monthly_mean": (
         "metrics.mean_capacity_monthly",
-        "Capacité de vente mensuelle moyenne.",
-        "Postes × prestations par jour × jours ouvrés × taux d'occupation maximal.",
+        msg("Capacité de vente mensuelle moyenne."),
+        msg("Postes × prestations par jour × jours ouvrés × taux d'occupation maximal."),
         "units",
     ),
     "acquisition_costs_mean": (
         "metrics.mean_acquisition_costs",
-        "Dépenses d'acquisition sur l'horizon, en moyenne.",
-        "Moyenne, sur les runs, des nouveaux clients × coût d'acquisition par client.",
+        msg("Dépenses d'acquisition sur l'horizon, en moyenne."),
+        msg("Moyenne, sur les runs, des nouveaux clients × coût d'acquisition par client."),
         "currency",
     ),
     "client_lifetime_months": (
         "break_even.client_lifetime_months",
-        "Durée moyenne d'un abonnement.",
-        "Inverse du taux de départ mensuel moyen.",
+        msg("Durée moyenne d'un abonnement."),
+        msg("Inverse du taux de départ mensuel moyen."),
         "months",
     ),
     "acquisition_payback_months": (
         "break_even.acquisition_payback_months",
-        "Mois d'abonnement nécessaires pour rembourser l'acquisition d'un client.",
-        "Coût d'acquisition moyen divisé par (prix mensuel moyen − coût mensuel par client).",
+        msg("Mois d'abonnement nécessaires pour rembourser l'acquisition d'un client."),
+        msg("Coût d'acquisition moyen divisé par (prix mensuel moyen − coût mensuel par client)."),
         "months",
     ),
 }
@@ -166,80 +167,98 @@ _AGGREGATE_METRICS: dict[str, tuple[str, str, str, str]] = {
 _POINT_METRICS: dict[str, tuple[str, str, str, str]] = {
     "profit_p50": (
         "profit_p50",
-        "Profit mensuel médian (P50) pour le mois demandé.",
-        "Quantile P50 des profits du mois sur les runs.",
+        msg("Profit mensuel médian (P50) pour le mois demandé."),
+        msg("Quantile P50 des profits du mois sur les runs."),
         "currency",
     ),
     "profit_p10": (
         "profit_p10",
-        "Profit mensuel pessimiste (P10) pour le mois demandé.",
-        "Quantile P10 des profits du mois sur les runs.",
+        msg("Profit mensuel pessimiste (P10) pour le mois demandé."),
+        msg("Quantile P10 des profits du mois sur les runs."),
         "currency",
     ),
     "profit_p90": (
         "profit_p90",
-        "Profit mensuel favorable (P90) pour le mois demandé.",
-        "Quantile P90 des profits du mois sur les runs.",
+        msg("Profit mensuel favorable (P90) pour le mois demandé."),
+        msg("Quantile P90 des profits du mois sur les runs."),
         "currency",
     ),
     "profit_mean": (
         "mean_profit",
-        "Profit mensuel moyen pour le mois demandé.",
-        "Moyenne des profits du mois sur les runs.",
+        msg("Profit mensuel moyen pour le mois demandé."),
+        msg("Moyenne des profits du mois sur les runs."),
         "currency",
     ),
     "cash_p50": (
         "cash_p50",
-        "Trésorerie mensuelle médiane (P50) pour le mois demandé.",
-        "Quantile P50 de la trésorerie du mois sur les runs.",
+        msg("Trésorerie mensuelle médiane (P50) pour le mois demandé."),
+        msg("Quantile P50 de la trésorerie du mois sur les runs."),
         "currency",
     ),
     "cash_p10": (
         "cash_p10",
-        "Trésorerie mensuelle pessimiste (P10) pour le mois demandé.",
-        "Quantile P10 de la trésorerie du mois sur les runs.",
+        msg("Trésorerie mensuelle pessimiste (P10) pour le mois demandé."),
+        msg("Quantile P10 de la trésorerie du mois sur les runs."),
         "currency",
     ),
     "cash_p90": (
         "cash_p90",
-        "Trésorerie mensuelle favorable (P90) pour le mois demandé.",
-        "Quantile P90 de la trésorerie du mois sur les runs.",
+        msg("Trésorerie mensuelle favorable (P90) pour le mois demandé."),
+        msg("Quantile P90 de la trésorerie du mois sur les runs."),
         "currency",
     ),
     "revenue_mean": (
         "mean_revenue",
-        "Revenu mensuel moyen pour le mois demandé.",
-        "Moyenne des revenus du mois sur les runs.",
+        msg("Revenu mensuel moyen pour le mois demandé."),
+        msg("Moyenne des revenus du mois sur les runs."),
         "currency",
     ),
     "demand_mean": (
         "mean_demand",
-        "Demande mensuelle moyenne pour le mois demandé.",
-        "Moyenne de la demande du mois sur les runs.",
+        msg("Demande mensuelle moyenne pour le mois demandé."),
+        msg("Moyenne de la demande du mois sur les runs."),
         "units",
     ),
-    **{
-        f"clients_p{q}": (
-            f"clients_p{q}",
-            f"Clients actifs {label} (P{q}) pour le mois demandé.",
-            f"Quantile P{q} des clients actifs du mois : clients restés + nouveaux clients.",
-            "units",
-        )
-        for q, label in ((10, "pessimistes"), (50, "médians"), (90, "favorables"))
-    },
-    **{
-        f"recurring_revenue_p{q}": (
-            f"recurring_revenue_p{q}",
-            f"Revenu mensuel récurrent {label} (P{q}) pour le mois demandé.",
-            f"Quantile P{q} de : clients actifs du mois × prix mensuel de l'abonnement.",
-            "currency",
-        )
-        for q, label in ((10, "pessimiste"), (50, "médian"), (90, "favorable"))
-    },
+    "clients_p10": (
+        "clients_p10",
+        msg("Clients actifs pessimistes (P10) pour le mois demandé."),
+        msg("Quantile P10 des clients actifs du mois : clients restés + nouveaux clients."),
+        "units",
+    ),
+    "clients_p50": (
+        "clients_p50",
+        msg("Clients actifs médians (P50) pour le mois demandé."),
+        msg("Quantile P50 des clients actifs du mois : clients restés + nouveaux clients."),
+        "units",
+    ),
+    "clients_p90": (
+        "clients_p90",
+        msg("Clients actifs favorables (P90) pour le mois demandé."),
+        msg("Quantile P90 des clients actifs du mois : clients restés + nouveaux clients."),
+        "units",
+    ),
+    "recurring_revenue_p10": (
+        "recurring_revenue_p10",
+        msg("Revenu mensuel récurrent pessimiste (P10) pour le mois demandé."),
+        msg("Quantile P10 de : clients actifs du mois × prix mensuel de l'abonnement."),
+        "currency",
+    ),
+    "recurring_revenue_p50": (
+        "recurring_revenue_p50",
+        msg("Revenu mensuel récurrent médian (P50) pour le mois demandé."),
+        msg("Quantile P50 de : clients actifs du mois × prix mensuel de l'abonnement."),
+        "currency",
+    ),
+    "recurring_revenue_p90": (
+        "recurring_revenue_p90",
+        msg("Revenu mensuel récurrent favorable (P90) pour le mois demandé."),
+        msg("Quantile P90 de : clients actifs du mois × prix mensuel de l'abonnement."),
+        "currency",
+    ),
     "break_even_probability": (
         "break_even_probability",
-        "Probabilité d'atteindre le point mort au plus tard au mois demandé.",
-        "Part des runs dont le point mort est atteint avant ou pendant le mois.",
+        msg("Probabilité d'atteindre le point mort au plus tard au mois demandé."),
+        msg("Part des runs dont le point mort est atteint avant ou pendant le mois."),
         "probability",
     ),
 }
@@ -352,7 +371,7 @@ def _input_label(model: str, key: str) -> str:
         spec = get_model(model).input(key)
     except UnknownModelError:
         return key
-    return spec.label if spec is not None else key
+    return t(spec.label) if spec is not None else key
 
 
 def build_provenance(
@@ -401,25 +420,28 @@ def build_provenance(
         )
 
     caveats = [
-        "La sensibilité est une corrélation, pas une relation causale.",
-        "Les valeurs sont conditionnelles aux hypothèses du scénario et à la graine.",
-        "La provenance décrit ce calcul ; elle ne constitue pas une prévision.",
+        t("La sensibilité est une corrélation, pas une relation causale."),
+        t("Les valeurs sont conditionnelles aux hypothèses du scénario et à la graine."),
+        t("La provenance décrit ce calcul ; elle ne constitue pas une prévision."),
     ]
     if result.quality == "draft":
-        caveats.append("Ce résultat est un brouillon et ne doit pas servir de référence finale.")
+        caveats.append(
+            t("Ce résultat est un brouillon et ne doit pas servir de référence finale.")
+        )
     if result.approximations:
         caveats.append(
-            "Approximations de distribution utilisées : "
-            + ", ".join(result.approximations)
-            + "."
+            t(
+                "Approximations de distribution utilisées : {items}.",
+                items=", ".join(result.approximations),
+            )
         )
 
     return {
         "runId": result.run_id,
         "metric": metric,
         "point": point,
-        "definition": definition,
-        "formula": formula,
+        "definition": t(definition),
+        "formula": t(formula),
         "value": value,
         "unit": _unit_label(unit_kind, result.currency),
         "range": range_values,
@@ -462,11 +484,11 @@ def _clean_thousands(text: str) -> str:
     while previous != cleaned:
         previous = cleaned
         cleaned = pattern.sub("", cleaned)
-    return cleaned.replace("\u2019", "").replace("'", "")
+    return normalize_numbers(cleaned.replace("\u2019", "").replace("'", ""))
 
 
 def extract_numbers(text: str) -> list[tuple[float, bool]]:
-    """Extrait les nombres d'un texte français.
+    """Extrait les nombres d'un texte écrit dans la langue courante.
 
     Retourne ``(valeur, est_pourcentage)``. Les libellés ``P10``, ``P50`` et
     ``P90`` sont retirés avant l'extraction : ce sont des noms de quantiles,
@@ -482,9 +504,8 @@ def extract_numbers(text: str) -> list[tuple[float, bool]]:
         raw = match.group(0)
         if not raw or raw in {"-", "+"}:
             continue
-        normalized = raw.replace(",", ".")
         try:
-            value = float(normalized)
+            value = float(raw.replace(",", "."))
         except ValueError:
             continue
         following = cleaned[match.end() : match.end() + 2]
@@ -548,46 +569,47 @@ def validate_explanation(
 
 
 def _render_unknown(value: float, *, is_percent: bool) -> str:
-    """Rend un nombre inconnu au format français, pour le message d'erreur."""
+    """Rend un nombre inconnu dans la langue courante, pour le message d'erreur."""
 
-    rendered = f"{value:,.6f}".rstrip("0").rstrip(".")
-    rendered = rendered.replace(",", " ").replace(".", ",")
+    decimals = len(f"{value:.6f}".rstrip("0").partition(".")[2])
     if is_percent:
-        rendered += " %"
-    return rendered
+        return format_percent(value / 100, decimals)
+    return format_number(value, decimals)
 
 
 def _format_number(value: float, unit: str) -> str:
     if unit == "%":
-        return f"{value * 100:.1f} %".replace(".", ",")
+        return format_percent(value)
     if unit == "mois":
-        return f"{value:.1f} mois".replace(".", ",")
+        return format_months(value)
     if unit == "unités":
-        return f"{value:,.0f} unités".replace(",", " ")
-    rendered = f"{value:,.0f}".replace(",", " ")
-    return f"{rendered} {unit}".strip()
+        return t("{value} unités", value=format_number(value))
+    return f"{format_number(value)} {unit}".strip()
 
 
 def deterministic_explanation(provenance: Mapping[str, Any]) -> dict[str, Any]:
     """Repli sans fournisseur, construit uniquement à partir du payload."""
 
     unit = str(provenance.get("unit", ""))
-    value = float(provenance.get("value", 0.0))
-    seed = provenance.get("seed")
-    runs = provenance.get("runs")
+    value = _format_number(float(provenance.get("value", 0.0)), unit)
     point = provenance.get("point")
     range_values = provenance.get("range")
-    horizon = f" au mois {point}" if point is not None else ""
-    summary = (
-        f"{provenance.get('definition', '')} La valeur retenue{horizon} est "
-        f"{_format_number(value, unit)}. Elle provient de {runs} runs reproductibles "
-        f"avec la graine {seed}."
+    kept = (
+        t("La valeur retenue est {value}.", value=value)
+        if point is None
+        else t("La valeur retenue au mois {point} est {value}.", point=point, value=value)
+    )
+    origin = t(
+        "Elle provient de {runs} runs reproductibles avec la graine {seed}.",
+        runs=provenance.get("runs"),
+        seed=provenance.get("seed"),
     )
     points: list[dict[str, Any]] = [
         {
-            "text": (
-                f"Formule : {provenance.get('formula', '')} "
-                f"Le moteur {provenance.get('engineVersion', '')} a produit cette valeur."
+            "text": t(
+                "Formule : {formula} Le moteur {version} a produit cette valeur.",
+                formula=provenance.get("formula", ""),
+                version=provenance.get("engineVersion", ""),
             ),
             "references": ["formula", "engineVersion"],
         }
@@ -595,10 +617,10 @@ def deterministic_explanation(provenance: Mapping[str, Any]) -> dict[str, Any]:
     if isinstance(range_values, list) and len(range_values) == 2:
         points.append(
             {
-                "text": (
-                    "La fourchette P10–P90 est "
-                    f"{_format_number(float(range_values[0]), unit)} – "
-                    f"{_format_number(float(range_values[1]), unit)}."
+                "text": t(
+                    "La fourchette P10–P90 est {low} – {high}.",
+                    low=_format_number(float(range_values[0]), unit),
+                    high=_format_number(float(range_values[1]), unit),
                 ),
                 "references": ["p10", "p90"],
             }
@@ -608,16 +630,17 @@ def deterministic_explanation(provenance: Mapping[str, Any]) -> dict[str, Any]:
         top = max(inputs, key=lambda item: abs(float(item.get("contribution", 0.0))))
         points.append(
             {
-                "text": (
-                    f"L'hypothèse la plus contributive est {top.get('label')} "
-                    f"({_format_number(float(top.get('contribution', 0.0)), '%')} "
-                    "de la variance observée). C'est une corrélation, pas une causalité."
+                "text": t(
+                    "L'hypothèse la plus contributive est {label} ({share} de la variance "
+                    "observée). C'est une corrélation, pas une causalité.",
+                    label=top.get("label"),
+                    share=_format_number(float(top.get("contribution", 0.0)), "%"),
                 ),
                 "references": [str(top.get("key", ""))],
             }
         )
     return {
-        "summary": summary,
+        "summary": f"{provenance.get('definition', '')} {kept} {origin}",
         "points": points,
         "caveats": list(provenance.get("caveats") or []),
     }

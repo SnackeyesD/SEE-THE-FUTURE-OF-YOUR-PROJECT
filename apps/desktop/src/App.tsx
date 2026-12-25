@@ -1,3 +1,4 @@
+import { getLocale, t } from "@see/i18n";
 import type {
   AgentPendingPermission,
   AgentSession,
@@ -12,6 +13,7 @@ import type {
   SidecarStatus,
   TemplateSummary,
 } from "@see/protocol";
+import { chooseLanguage, useLanguage } from "./lib/language";
 import { PROTOCOL_VERSION } from "@see/protocol";
 import { Badge, Button, InlineAlert } from "@see/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -90,6 +92,7 @@ import {
   saveProjectBrief,
   saveProjectScenario,
   setAgentPermission,
+  setAppLanguage,
   simulateProject,
 } from "./lib/ipc";
 import type { LogEntry, LogLevel } from "./lib/logs";
@@ -117,16 +120,16 @@ const VIEW_IDS: View[] = [
   "settings",
 ];
 
-const NAV: Array<{ id: View; fr: string; en: string }> = [
-  { id: "projects", fr: "Projets", en: "Projects" },
-  { id: "interview", fr: "Entretien", en: "Interview" },
-  { id: "brief", fr: "Brief", en: "Brief" },
-  { id: "hypotheses", fr: "Hypothèses", en: "Assumptions" },
-  { id: "simulation", fr: "Simulation", en: "Simulation" },
-  { id: "results", fr: "Résultats", en: "Results" },
-  { id: "cockpit", fr: "Cockpit", en: "Cockpit" },
-  { id: "branches", fr: "Branches", en: "Branches" },
-  { id: "settings", fr: "Réglages", en: "Settings" },
+const NAV: Array<{ id: View; label: string }> = [
+  { id: "projects", get label() { return t("Projets"); } },
+  { id: "interview", get label() { return t("Entretien"); } },
+  { id: "brief", get label() { return t("Brief"); } },
+  { id: "hypotheses", get label() { return t("Hypothèses"); } },
+  { id: "simulation", get label() { return t("Simulation"); } },
+  { id: "results", get label() { return t("Résultats"); } },
+  { id: "cockpit", get label() { return t("Cockpit"); } },
+  { id: "branches", get label() { return t("Branches"); } },
+  { id: "settings", get label() { return t("Réglages"); } },
 ];
 
 let nextLogId = 1;
@@ -134,7 +137,7 @@ let nextLogId = 1;
 const DEMO_TEMPLATE_ID = "retail-depot-brazzaville";
 
 function timestamp(): string {
-  return new Date().toLocaleTimeString("fr-FR", { hour12: false });
+  return new Date().toLocaleTimeString(getLocale(), { hour12: false });
 }
 
 function newTurnId(): string {
@@ -222,9 +225,7 @@ export function App() {
   const [errorAction, setErrorAction] = useState<ErrorAction>(null);
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
-  const [locale, setLocale] = useState<"fr" | "en">(() =>
-    localStorage.getItem("seefuture.locale") === "en" ? "en" : "fr",
-  );
+  const language = useLanguage();
 
   const pushLog = useCallback((level: LogLevel, message: string) => {
     setLogs((current) => [
@@ -308,7 +309,7 @@ export function App() {
   }, []);
 
   const handleProposalApplied = useCallback(() => {
-    pushLog("success", "Proposition d'un agent acceptée.");
+    pushLog("success", t("Proposition d'un agent acceptée."));
   }, [pushLog]);
 
   // Un agent externe a écrit : seuls les résultats sont relus, jamais la saisie en cours.
@@ -319,7 +320,7 @@ export function App() {
     void onGatewayProjectChanged((change) => {
       void loadProjects().catch(() => undefined);
       if (change.change === "run") {
-        pushLog("info", `${change.client} a enregistré un run final.`);
+        pushLog("info", t("{client} a enregistré un run final.", { client: change.client }));
       }
       if (change.projectId !== activeProjectId.current) return;
       setExternalRevision((value) => value + 1);
@@ -350,8 +351,8 @@ export function App() {
 
   const bootstrap = useCallback(async () => {
     if (!ipcAvailable) {
-      pushLog("error", "Mode navigateur : IPC Tauri indisponible.");
-      setError("Ouvrez l'application Tauri pour accéder au stockage local et au sidecar.");
+      pushLog("error", t("Mode navigateur : IPC Tauri indisponible."));
+      setError(t("Ouvrez l'application Tauri pour accéder au stockage local et au sidecar."));
       return;
     }
     setBusy(true);
@@ -360,8 +361,8 @@ export function App() {
       pushLog(
         nextStatus.running ? "success" : "error",
         nextStatus.running
-          ? `Sidecar actif${nextStatus.pid ? ` (pid ${nextStatus.pid})` : ""}.`
-          : nextStatus.error ?? "Sidecar arrêté.",
+          ? t("Sidecar actif{value}.", { value: nextStatus.pid ? ` (pid ${nextStatus.pid})` : "" })
+          : nextStatus.error ?? t("Sidecar arrêté."),
       );
       const loaded = await loadProjects();
       try {
@@ -378,7 +379,7 @@ export function App() {
         setView(suggestedView(workspace.data, workspace.session));
       }
     } catch (reason) {
-      pushLog("error", `Initialisation: ${humanize(reason)}`);
+      pushLog("error", t("Initialisation: {reason}", { reason: humanize(reason) }));
       setError(humanize(reason));
     } finally {
       setBusy(false);
@@ -388,6 +389,12 @@ export function App() {
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
+
+  // Un moteur redémarré repart en français : la langue lui est redite à chaque processus.
+  useEffect(() => {
+    if (!status?.running) return;
+    void setAppLanguage(language).catch(() => undefined);
+  }, [language, status?.running, status?.pid]);
 
   useEffect(() => installCrashLogger(), []);
   useEffect(() => installTechnicalLogger(), []);
@@ -400,9 +407,9 @@ export function App() {
       const wasRunning = runningRef.current;
       runningRef.current = event.running;
       if (event.running && wasRunning === false) {
-        pushLog("success", "Moteur local redémarré.");
+        pushLog("success", t("Moteur local redémarré."));
       } else if (!event.running && wasRunning !== false) {
-        pushLog("error", event.error ?? "Moteur local arrêté.");
+        pushLog("error", event.error ?? t("Moteur local arrêté."));
       }
       setStatus((current) => ({
         running: event.running,
@@ -463,16 +470,11 @@ export function App() {
     setSandboxProposal(null);
   }, [activeProject?.id]);
 
-  useEffect(() => {
-    localStorage.setItem("seefuture.locale", locale);
-    document.documentElement.lang = locale;
-  }, [locale]);
-
   const confirmDiscardCockpit = useCallback((): boolean => {
     if (!cockpitDirty.current) return true;
     try {
       return window.confirm(
-        "Le scénario du cockpit contient des modifications non enregistrées. Quitter et les perdre ?",
+        t("Le scénario du cockpit contient des modifications non enregistrées. Quitter et les perdre ?"),
       );
     } catch {
       // Environnement sans `confirm` (tests, webview restreinte).
@@ -513,7 +515,7 @@ export function App() {
       setError("");
       try {
         const result = await createProject(name, currency, description);
-        pushLog("success", `Projet « ${result.project.name} » créé.`);
+        pushLog("success", t("Projet « {name} » créé.", { name: result.project.name }));
         await loadProjects();
         await openProject(result.project);
         return true;
@@ -535,7 +537,7 @@ export function App() {
         const result = await createProjectFromTemplate(templateId);
         pushLog(
           "success",
-          `Projet d'exemple « ${result.project.name} » importé (${result.seed}).`,
+          t("Projet d'exemple « {name} » importé ({seed}).", { name: result.project.name, seed: result.seed }),
         );
         await loadProjects();
         await openProject(result.project);
@@ -560,10 +562,10 @@ export function App() {
         runId: data?.run?.id,
       });
       if (!downloadText(report.filename, report.content)) {
-        setError("Le téléchargement du dossier n'est pas disponible dans cet environnement.");
+        setError(t("Le téléchargement du dossier n'est pas disponible dans cet environnement."));
         return;
       }
-      pushLog("success", `Dossier exporté : ${report.filename}.`);
+      pushLog("success", t("Dossier exporté : {filename}.", { filename: report.filename }));
     } catch (reason) {
       setError(humanize(reason));
     } finally {
@@ -587,12 +589,12 @@ export function App() {
           "application/pdf",
         )
       ) {
-        setError("Le téléchargement du PDF n'est pas disponible dans cet environnement.");
+        setError(t("Le téléchargement du PDF n'est pas disponible dans cet environnement."));
         return;
       }
       pushLog(
         "success",
-        `Dossier PDF exporté : ${report.filename} (${report.byteLength} octets).`,
+        t("Dossier PDF exporté : {filename} ({byteLength} octets).", { filename: report.filename, byteLength: report.byteLength }),
       );
     } catch (reason) {
       setError(humanize(reason));
@@ -637,27 +639,27 @@ export function App() {
         if (failed.length > 0) {
           pushLog(
             "error",
-            `Outils en échec : ${failed.map((event) => event.tool).join(", ")}`,
+            t("Outils en échec : {join}", { join: failed.map((event) => event.tool).join(", ") }),
           );
         }
         if (result.status === "permission_required") {
-          pushLog("info", "Une permission est requise pour continuer.");
+          pushLog("info", t("Une permission est requise pour continuer."));
         } else if (result.status === "requires_review") {
           if (!review) {
-            setError("Une action attend une revue humaine avant exécution.");
+            setError(t("Une action attend une revue humaine avant exécution."));
           }
         } else if (result.status === "tool_error") {
-          setError("Un outil a échoué. Consultez le détail dans le journal.");
+          setError(t("Un outil a échoué. Consultez le détail dans le journal."));
         } else if (result.status === "permission_denied") {
-          setError("L'action a été refusée. L'agent peut continuer sans elle.");
+          setError(t("L'action a été refusée. L'agent peut continuer sans elle."));
         } else if (result.status === "max_iterations") {
-          setError("L'agent a atteint sa limite d'itérations. Reformulez la demande.");
+          setError(t("L'agent a atteint sa limite d'itérations. Reformulez la demande."));
         }
         return result;
       } catch (reason) {
         const failure = toIpcError(reason);
         if (failure.kind === "cancelled") {
-          pushLog("info", "Réponse de l'agent annulée.");
+          pushLog("info", t("Réponse de l'agent annulée."));
           return null;
         }
         setError(failure.message);
@@ -684,7 +686,7 @@ export function App() {
   const handleCancelTurn = useCallback(() => {
     if (!activeProject || !activeTurnId) return;
     void cancelAgentTurn({ projectId: activeProject.id, turnId: activeTurnId }).catch((reason) =>
-      pushLog("error", `Annulation impossible : ${humanize(reason)}`),
+      pushLog("error", t("Annulation impossible : {reason}", { reason: humanize(reason) })),
     );
   }, [activeProject, activeTurnId, pushLog]);
 
@@ -754,7 +756,7 @@ export function App() {
           status: briefStatus,
         });
         await refreshWorkspace(activeProject.id);
-        pushLog("success", briefStatus === "validated" ? "Brief validé." : "Brief enregistré.");
+        pushLog("success", briefStatus === "validated" ? t("Brief validé.") : t("Brief enregistré."));
       } catch (reason) {
         setError(humanize(reason));
       } finally {
@@ -774,13 +776,13 @@ export function App() {
           await branchProjectScenario({
             projectId: activeProject.id,
             scenarioId: branchFrom,
-            label: `Modèle ${modelOf(scenario.model)?.title ?? scenario.model}`,
+            label: t("Modèle {title}", { title: modelOf(scenario.model)?.title ?? scenario.model }),
             name,
             scenario,
           });
           setOpenedScenario(null);
           await refreshWorkspace(activeProject.id);
-          pushLog("success", `Branche créée avec un autre modèle : « ${name} ».`);
+          pushLog("success", t("Branche créée avec un autre modèle : « {name} ».", { name }));
           return true;
         }
         const saved = await saveProjectScenario({
@@ -792,7 +794,7 @@ export function App() {
         });
         if (openedScenario) setOpenedScenario(saved.scenario);
         await refreshWorkspace(activeProject.id);
-        pushLog("success", `Scénario « ${name} » enregistré.`);
+        pushLog("success", t("Scénario « {name} » enregistré.", { name }));
         return true;
       } catch (reason) {
         setError(humanize(reason));
@@ -843,7 +845,7 @@ export function App() {
         setProgress(1);
         pushLog(
           "success",
-          `Simulation terminée : ${result.result.runs} runs en ${Math.round(result.result.durationMs)} ms.`,
+          t("Simulation terminée : {runs} runs en {durationMs} ms.", { runs: result.result.runs, durationMs: Math.round(result.result.durationMs) }),
         );
         navigate("results");
       } catch (reason) {
@@ -865,7 +867,7 @@ export function App() {
         projectId: activeProject.id,
         role: "narrator",
         message:
-          "Rédige la narration des résultats pour un décideur non technique. Explique les chiffres marquants, les risques et les prochaines décisions. N'invente aucun nombre.",
+          t("Rédige la narration des résultats pour un décideur non technique. Explique les chiffres marquants, les risques et les prochaines décisions. N'invente aucun nombre."),
       });
       setSession(result.session);
       setPending(result.pendingPermissions);
@@ -873,7 +875,7 @@ export function App() {
       if (result.text.trim()) {
         setNarration(result.text.trim());
       } else {
-        setError("L'agent n'a pas produit de narration.");
+        setError(t("L'agent n'a pas produit de narration."));
       }
     } catch (reason) {
       setError(humanize(reason));
@@ -885,7 +887,7 @@ export function App() {
   const handlePing = useCallback(async () => {
     try {
       const result = await pingSidecar("ui");
-      pushLog("success", `pong reçu à ${result.timestamp}.`);
+      pushLog("success", t("pong reçu à {timestamp}.", { timestamp: result.timestamp }));
       await refreshStatus();
     } catch (reason) {
       pushLog("error", humanize(reason));
@@ -897,7 +899,7 @@ export function App() {
       const nextStatus = await restartSidecar();
       setStatus(nextStatus);
       setHealth(null);
-      pushLog("info", "Redémarrage du sidecar demandé.");
+      pushLog("info", t("Redémarrage du sidecar demandé."));
       await refreshStatus();
     } catch (reason) {
       pushLog("error", humanize(reason));
@@ -906,7 +908,7 @@ export function App() {
 
   const navLabel = (id: View): string => {
     const item = NAV.find((entry) => entry.id === id);
-    return item ? item[locale] : id;
+    return item?.label ?? id;
   };
 
   // Planche de contrôle des tokens (refont phase 02) — dev uniquement.
@@ -926,21 +928,21 @@ export function App() {
           <span className="brand__mark">SF</span>
           <div>
             <strong>See The Future</strong>
-            <span>{activeProject ? activeProject.name : "Simulation de décisions"}</span>
+            <span>{activeProject ? activeProject.name : t("Simulation de décisions")}</span>
           </div>
         </div>
         <div className="app-header__meta">
-          <Badge tone={online ? "neutral" : "warn"}>{online ? "En ligne" : "Hors ligne"}</Badge>
+          <Badge tone={online ? "neutral" : "warn"}>{online ? t("En ligne") : t("Hors ligne")}</Badge>
           <Badge tone={status?.running ? "ok" : "danger"}>
-            {ipcAvailable ? (status?.running ? "Sidecar actif" : "Sidecar arrêté") : "Navigateur"}
+            {ipcAvailable ? (status?.running ? t("Sidecar actif") : t("Sidecar arrêté")) : t("Navigateur")}
           </Badge>
-          {activeProject ? <Badge>{activeProject.currency} · local-first</Badge> : null}
-          <Badge tone="accent">protocole {PROTOCOL_VERSION}</Badge>
+          {activeProject ? <Badge>{t("{currency} · local-first", { currency: activeProject.currency })}</Badge> : null}
+          <Badge tone="accent">{t("protocole {PROTOCOL_VERSION}", { PROTOCOL_VERSION })}</Badge>
           <AgentActivityBadge />
         </div>
       </header>
 
-      <nav className="app-nav" aria-label="Parcours">
+      <nav className="app-nav" aria-label={t("Parcours")}>
         {NAV.map((item) => (
           <button
             key={item.id}
@@ -964,29 +966,27 @@ export function App() {
       ) : null}
 
       {!ipcAvailable ? (
-        <InlineAlert tone="warn" title="Application desktop requise">
-          Le mode navigateur permet de prévisualiser l'interface, mais le stockage et le sidecar ne
-          sont disponibles que dans Tauri.
+        <InlineAlert tone="warn" title={t("Application desktop requise")}>
+          {t("Le mode navigateur permet de prévisualiser l'interface, mais le stockage et le sidecar ne sont disponibles que dans Tauri.")}
         </InlineAlert>
       ) : null}
 
       {ipcAvailable && status && !status.running ? (
-        <InlineAlert tone="danger" title="Moteur local arrêté">
-          {status.error ?? "Le moteur de calcul ne répond plus."} Les actions qui en dépendent
-          échoueront jusqu'à son redémarrage.{" "}
+        <InlineAlert tone="danger" title={t("Moteur local arrêté")}>
+          {t("{error} Les actions qui en dépendent échoueront jusqu'à son redémarrage.", { error: status.error ?? t("Le moteur de calcul ne répond plus.") })}
           <Button variant="ghost" size="small" onClick={() => void handleRestart()}>
-            Redémarrer le moteur
+            {t("Redémarrer le moteur")}
           </Button>
         </InlineAlert>
       ) : null}
 
       <ErrorBoundary
-        key={view}
+        key={`${view}:${language}`}
         scope={view}
         onLeave={view === "projects" ? undefined : () => navigate("projects")}
-        leaveLabel="Revenir aux projets"
+        leaveLabel={t("Revenir aux projets")}
       >
-      {error && view === "settings" ? <InlineAlert tone="danger" title="Action impossible">{error}</InlineAlert> : null}
+      {error && view === "settings" ? <InlineAlert tone="danger" title={t("Action impossible")}>{error}</InlineAlert> : null}
 
       {view === "projects" || !activeProject ? (
         <ProjectsScreen
@@ -1107,10 +1107,10 @@ export function App() {
           disabled={!ipcAvailable}
           status={status}
           health={health}
-          locale={locale}
+          locale={language}
           logs={logs}
           onLog={pushLog}
-          onLocale={setLocale}
+          onLocale={chooseLanguage}
           onPing={handlePing}
           onRestart={handleRestart}
         />
@@ -1129,17 +1129,17 @@ export function App() {
       ) : null}
 
       <footer className="app-footer">
-        <span>Local-first · BYOK · les chiffres viennent du moteur</span>
+        <span>{t("Local-first · BYOK · les chiffres viennent du moteur")}</span>
         <div className="ui-actions">
           <Button
             variant="ghost"
             size="small"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           >
-            {theme === "dark" ? "Thème clair" : "Thème sombre"}
+            {theme === "dark" ? t("Thème clair") : t("Thème sombre")}
           </Button>
           <Button variant="ghost" size="small" onClick={handleReload} disabled={busy || agentBusy}>
-            Recharger l'application
+            {t("Recharger l'application")}
           </Button>
         </div>
       </footer>

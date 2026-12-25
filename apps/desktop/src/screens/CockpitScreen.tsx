@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type {
   GoalSeekResult,
   Project,
@@ -5,7 +6,7 @@ import type {
   Scenario,
   ScenarioEvent,
 } from "@see/protocol";
-import { EVENT_CATALOG_BY_TYPE } from "@see/protocol";
+import { EVENT_CATALOG_BY_TYPE } from "../lib/models";
 import {
   Badge,
   Button,
@@ -55,7 +56,7 @@ import { useAnalysis } from "../hooks/useAnalysis";
 import { useCockpitHotkeys } from "../hooks/useCockpitHotkeys";
 import { useLiveSimulation } from "../hooks/useLiveSimulation";
 import { usePlayback } from "../hooks/usePlayback";
-import { formatCurrency, formatNumber } from "../lib/format";
+import { formatCurrency, formatMonths, formatNumber } from "../lib/format";
 import { branchProjectScenario } from "../lib/ipc";
 import { modelEvents } from "../lib/models";
 import { CockpitProvider, useCockpitContext } from "../store/CockpitProvider";
@@ -134,11 +135,11 @@ export function CockpitScreen({
   if (!scenario) {
     return (
       <Card>
-        <CardHeader title="Cockpit" description="Aucun scénario enregistré pour ce projet." />
+        <CardHeader title={t("Cockpit")} description={t("Aucun scénario enregistré pour ce projet.")} />
         <EmptyState
-          title="Rien à simuler"
-          description="Enregistrez d'abord un scénario d'hypothèses ; le cockpit affichera ensuite l'éventail P10–P90."
-          action={<Button onClick={onOpenHypotheses}>Ouvrir les hypothèses</Button>}
+          title={t("Rien à simuler")}
+          description={t("Enregistrez d'abord un scénario d'hypothèses ; le cockpit affichera ensuite l'éventail P10–P90.")}
+          action={<Button onClick={onOpenHypotheses}>{t("Ouvrir les hypothèses")}</Button>}
         />
       </Card>
     );
@@ -276,7 +277,7 @@ function CockpitBody({
       const next = clampMonth(current, horizon);
       store.getState().setSelection({ month: next });
       setMonthNotice(
-        `L'horizon est passé à ${horizon} mois : le mois ${current} a été ramené au mois ${next}.`,
+        t("L'horizon est passé à {horizon} mois : le mois {current} a été ramené au mois {next}.", { horizon, current, next }),
       );
     }
   }, [horizon, store]);
@@ -324,8 +325,8 @@ function CockpitBody({
     () =>
       pinnedRuns.slice(-3).map((run) => ({
         id: run.runId,
-        label: `${run.result?.scenarioName ?? "Run"} · ${
-          run.quality === "draft" ? "brouillon" : "final"
+        label: `${run.result?.scenarioName ?? t("Run")} · ${
+          run.quality === "draft" ? t("brouillon") : t("final")
         }`,
         seed: run.seed,
         points: fanPointsFromMonthly(run.result?.monthly.values ?? [], "cash"),
@@ -347,7 +348,7 @@ function CockpitBody({
       };
       inputs.dispatch(
         snapshotCommand({
-          label: `Hypothèse ${key}`,
+          label: t("Hypothèse {key}", { key }),
           before,
           after,
           apply: (scenario) => store.getState().setScenario(scenario),
@@ -367,7 +368,7 @@ function CockpitBody({
       const before = store.getState().session.seed;
       if (seed === before) return;
       inputs.dispatch({
-        label: "Graine",
+        label: t("Graine"),
         undo: () => store.getState().setSeed(before),
         redo: () => store.getState().setSeed(seed),
       });
@@ -418,7 +419,7 @@ function CockpitBody({
         .session.scenario.events?.find((event) => event.id === id);
       const safe = clampWindow(window, Math.max(1, horizon));
       mutateScenario(
-        `Événement ${EVENT_CATALOG_BY_TYPE[target?.type ?? "supply_disruption"]?.label ?? ""} : fenêtre`,
+        t("Événement {label} : fenêtre", { label: EVENT_CATALOG_BY_TYPE[target?.type ?? "supply_disruption"]?.label ?? "" }),
         (scenario) => ({
           ...scenario,
           events: (scenario.events ?? []).map((event) =>
@@ -450,7 +451,7 @@ function CockpitBody({
         magnitude: cloneMagnitude(entry.defaultMagnitude),
         enabled: true,
       };
-      mutateScenario(`Ajouter ${entry.label}`, (scenario) => ({
+      mutateScenario(t("Ajouter {label}", { label: entry.label }), (scenario) => ({
         ...scenario,
         schemaVersion: "1.1.0",
         events: [...(scenario.events ?? []), event],
@@ -463,7 +464,7 @@ function CockpitBody({
   const toggleEvent = useCallback(
     (id: string) => {
       mutateScenario(
-        "Activer/désactiver l'événement",
+        t("Activer/désactiver l'événement"),
         (scenario) => ({
           ...scenario,
           events: (scenario.events ?? []).map((event) =>
@@ -488,7 +489,7 @@ function CockpitBody({
           Math.max(1, horizon - source.durationMonths + 1),
         ),
       };
-      mutateScenario(`Dupliquer ${EVENT_CATALOG_BY_TYPE[source.type]?.label ?? "l'événement"}`, (scenario) => ({
+      mutateScenario(t("Dupliquer {label}", { label: EVENT_CATALOG_BY_TYPE[source.type]?.label ?? t("l'événement") }), (scenario) => ({
         ...scenario,
         events: [...(scenario.events ?? []), copy],
       }));
@@ -498,7 +499,7 @@ function CockpitBody({
 
   const deleteEvent = useCallback(
     (id: string) => {
-      mutateScenario("Supprimer l'événement", (scenario) => ({
+      mutateScenario(t("Supprimer l'événement"), (scenario) => ({
         ...scenario,
         events: (scenario.events ?? []).filter((event) => event.id !== id),
       }));
@@ -511,7 +512,7 @@ function CockpitBody({
   const applyEditor = useCallback(
     async (id: string, patch: Partial<ScenarioEvent>): Promise<boolean> => {
       const changed = mutateScenario(
-        "Éditer l'événement",
+        t("Éditer l'événement"),
         (scenario) => ({
           ...scenario,
           events: (scenario.events ?? []).map((event) =>
@@ -564,8 +565,8 @@ function CockpitBody({
         setDirty(pending);
         setSaveMessage(
           pending
-            ? "Scénario enregistré ; de nouvelles modifications restent à enregistrer."
-            : "Scénario enregistré.",
+            ? t("Scénario enregistré ; de nouvelles modifications restent à enregistrer.")
+            : t("Scénario enregistré."),
         );
       }
     } finally {
@@ -617,7 +618,7 @@ function CockpitBody({
       const after = { ...before, assumptions: { ...before.assumptions, [key]: next } };
       inputs.dispatch(
         snapshotCommand({
-          label: `Retour benchmark ${key}`,
+          label: t("Retour benchmark {key}", { key }),
           before,
           after,
           apply: (scenario) => store.getState().setScenario(scenario),
@@ -670,7 +671,7 @@ function CockpitBody({
   /** Clic sur une cellule : applique les deux axes comme toute autre entrée. */
   const handleApplySurfacePoint = useCallback(
     (points: Record<string, number>) => {
-      mutateScenario("Appliquer un point de surface", (scenario) => {
+      mutateScenario(t("Appliquer un point de surface"), (scenario) => {
         const assumptions = { ...(scenario.assumptions ?? {}) };
         for (const [key, value] of Object.entries(points)) {
           assumptions[key] = { value };
@@ -688,7 +689,7 @@ function CockpitBody({
    */
   const handleApplyGoal = useCallback(
     async (best: GoalSeekResult, label: string) => {
-      setApplyState({ status: "running", message: "Création de la branche…" });
+      setApplyState({ status: "running", message: t("Création de la branche…") });
       const base = store.getState().session.scenario;
       const assumptions = { ...(base.assumptions ?? {}) };
       for (const [key, value] of Object.entries(best.best)) {
@@ -702,10 +703,10 @@ function CockpitBody({
           label,
           scenario,
         });
-        mutateScenario("Appliquer l'objectif", () => branch.scenario.scenario);
+        mutateScenario(t("Appliquer l'objectif"), () => branch.scenario.scenario);
         setApplyState({
           status: "done",
-          message: `Branche « ${label} » créée. Calcul final lancé avec la graine ${session.seed}.`,
+          message: t("Branche « {label} » créée. Calcul final lancé avec la graine {seed}.", { label, seed: session.seed }),
         });
       } catch (error) {
         setApplyState({ status: "error", message: humanize(error) });
@@ -735,49 +736,49 @@ function CockpitBody({
     const actions: PaletteAction[] = [
       {
         id: "save",
-        label: "Enregistrer le scénario",
-        hint: dirty ? "modifications en attente" : "à jour",
+        label: t("Enregistrer le scénario"),
+        hint: dirty ? t("modifications en attente") : t("à jour"),
         run: () => {
           void handleSave();
         },
       },
-      { id: "relaunch", label: "Relancer le calcul final", run: () => live.runFinal() },
-      { id: "pin", label: isPinned ? "Désépingler le run" : "Épingler le run", run: pinCurrent },
-      { id: "help", label: "Afficher les raccourcis", run: () => setHelpOpen(true) },
+      { id: "relaunch", label: t("Relancer le calcul final"), run: () => live.runFinal() },
+      { id: "pin", label: isPinned ? t("Désépingler le run") : t("Épingler le run"), run: pinCurrent },
+      { id: "help", label: t("Afficher les raccourcis"), run: () => setHelpOpen(true) },
       {
         id: "fullscreen",
-        label: layout.fullscreen ? "Quitter le plein écran" : "Plein écran du panneau principal",
+        label: layout.fullscreen ? t("Quitter le plein écran") : t("Plein écran du panneau principal"),
         run: toggleFullscreen,
       },
       {
         id: "month-first",
-        label: "Aller au premier mois",
+        label: t("Aller au premier mois"),
         run: () => changeMonth(1),
       },
       {
         id: "month-middle",
-        label: "Aller au milieu de l'horizon",
+        label: t("Aller au milieu de l'horizon"),
         run: () => changeMonth(Math.round(horizon / 2)),
       },
       {
         id: "month-last",
-        label: "Aller au dernier mois",
+        label: t("Aller au dernier mois"),
         run: () => changeMonth(horizon),
       },
-      { id: "hypotheses", label: "Ouvrir les hypothèses", run: onOpenHypotheses },
+      { id: "hypotheses", label: t("Ouvrir les hypothèses"), run: onOpenHypotheses },
     ];
     for (const preset of PRESET_NAMES) {
       actions.push({
         id: `layout-${preset}`,
-        label: `Disposition ${PRESET_LABELS[preset]}`,
+        label: t("Disposition {PRESET_LABELS}", { PRESET_LABELS: PRESET_LABELS[preset] }),
         run: () => applyLayout(layoutFromPreset(preset)),
       });
     }
     for (const entry of eventChoices) {
       actions.push({
         id: `event-${entry.type}`,
-        label: `Ajouter : ${entry.label}`,
-        hint: `mois ${selectedMonth ?? "—"}`,
+        label: t("Ajouter : {label}", { label: entry.label }),
+        hint: t("mois {month}", { month: selectedMonth ?? "—" }),
         run: () => addEvent(entry.type),
       });
     }
@@ -820,9 +821,9 @@ function CockpitBody({
       />
       <div className="cockpit-save" aria-live="polite">
         {dirty ? (
-          <Badge tone="warn">Modifications non enregistrées</Badge>
+          <Badge tone="warn">{t("Modifications non enregistrées")}</Badge>
         ) : (
-          <Badge tone="neutral">Scénario à jour</Badge>
+          <Badge tone="neutral">{t("Scénario à jour")}</Badge>
         )}
         <Button
           variant={dirty ? "primary" : "secondary"}
@@ -832,7 +833,7 @@ function CockpitBody({
           }}
           disabled={saving}
         >
-          {saving ? "Enregistrement…" : "Enregistrer le scénario"}
+          {saving ? t("Enregistrement…") : t("Enregistrer le scénario")}
         </Button>
         {saveMessage ? <span className="ui-muted">{saveMessage}</span> : null}
       </div>
@@ -842,20 +843,20 @@ function CockpitBody({
         </p>
       ) : null}
       {session.error ? (
-        <InlineAlert tone="danger" title="Calcul impossible">
+        <InlineAlert tone="danger" title={t("Calcul impossible")}>
           {session.error}
         </InlineAlert>
       ) : null}
       {selectedRun?.stale ? (
-        <InlineAlert tone="warn" title="Résultat périmé">
-          Les hypothèses ont changé depuis ce calcul. Relancez pour aligner les chiffres.
+        <InlineAlert tone="warn" title={t("Résultat périmé")}>
+          {t("Les hypothèses ont changé depuis ce calcul. Relancez pour aligner les chiffres.")}
         </InlineAlert>
       ) : null}
       {running ? (
         <div className="cockpit-progress" role="status" aria-live="polite">
           <ProgressBar
             value={progress ?? undefined}
-            label={session.quality === "draft" ? "Aperçu en cours" : "Calcul final en cours"}
+            label={session.quality === "draft" ? t("Aperçu en cours") : t("Calcul final en cours")}
           />
         </div>
       ) : null}
@@ -898,13 +899,13 @@ function CockpitBody({
           onClick={pinCurrent}
           disabled={!result || running}
         >
-          {isPinned ? "Désépingler le run" : "Épingler le run"}
+          {isPinned ? t("Désépingler le run") : t("Épingler le run")}
         </Button>
         <Button variant="ghost" size="small" onClick={() => live.runFinal()} disabled={running}>
-          Relancer
+          {t("Relancer")}
         </Button>
         <Button variant="ghost" size="small" onClick={onBack}>
-          Retour aux résultats
+          {t("Retour aux résultats")}
         </Button>
       </div>
     </div>
@@ -925,8 +926,8 @@ function CockpitBody({
       />
       <Card>
         <CardHeader
-          title="Distribution du profit"
-          description={result ? `${formatNumber(result.runs)} runs · horizon complet` : "En cours de calcul"}
+          title={t("Distribution du profit")}
+          description={result ? t("{runs} runs · horizon complet", { runs: formatNumber(result.runs) }) : t("En cours de calcul")}
         />
         {histogram && metrics ? (
           <ProfitHistogram
@@ -937,36 +938,35 @@ function CockpitBody({
             p90={metrics.p90}
           />
         ) : (
-          <p className="ui-muted">Distribution disponible après un calcul.</p>
+          <p className="ui-muted">{t("Distribution disponible après un calcul.")}</p>
         )}
       </Card>
       <Card>
-        <CardHeader title="Sensibilité" description="Contribution à la variance du profit" />
+        <CardHeader title={t("Sensibilité")} description={t("Contribution à la variance du profit")} />
         {sensitivity.length > 0 ? (
           <Tornado
             entries={sensitivity}
-            currency={currency}
             model={result?.model}
             selected={focusedHypothesis}
             onSelect={setFocusedHypothesis}
           />
         ) : (
-          <p className="ui-muted">Analyse disponible après un calcul final.</p>
+          <p className="ui-muted">{t("Analyse disponible après un calcul final.")}</p>
         )}
       </Card>
       {!result && !aggregates ? (
         <EmptyState
-          title="Aucun résultat"
-          description="Lancez un calcul pour afficher l'éventail et les indicateurs."
+          title={t("Aucun résultat")}
+          description={t("Lancez un calcul pour afficher l'éventail et les indicateurs.")}
           action={
             <Button variant="secondary" onClick={() => live.runFinal()}>
-              Lancer le calcul
+              {t("Lancer le calcul")}
             </Button>
           }
         />
       ) : null}
       <p className="ui-muted">
-        Seuil affiché : {formatCurrency(threshold, currency)} · devise {currency}
+        {t("Seuil affiché : {threshold} · devise {currency}", { threshold: formatCurrency(threshold, currency), currency })}
       </p>
     </div>
   );
@@ -1003,16 +1003,16 @@ function CockpitBody({
         <div>
           <strong>{record.name}</strong>
           <span className="ui-muted">
-            {horizon > 0 ? ` · ${horizon} mois` : ""} · graine {session.seed}
+            {t("{value} · graine {seed}", { value: horizon > 0 ? ` · ${formatMonths(horizon)}` : "", seed: session.seed })}
           </span>
         </div>
         <div className="cockpit-screen__bar-actions">
           {mixedSeeds ? (
-            <Badge tone="warn">Graines différentes : comparaison signalée</Badge>
+            <Badge tone="warn">{t("Graines différentes : comparaison signalée")}</Badge>
           ) : null}
-          <Badge tone="neutral">{formatNumber(monthly.length)} points</Badge>
+          <Badge tone="neutral">{t("{length} points", { length: formatNumber(monthly.length) })}</Badge>
           <Button variant="ghost" size="small" onClick={() => setPaletteOpen(true)}>
-            Commandes (Ctrl+K)
+            {t("Commandes (Ctrl+K)")}
           </Button>
           <Button
             variant={analysisOpen ? "secondary" : "ghost"}
@@ -1020,10 +1020,10 @@ function CockpitBody({
             aria-expanded={analysisOpen}
             onClick={() => setAnalysisOpen((current) => !current)}
           >
-            Analyse interactive
+            {t("Analyse interactive")}
           </Button>
           <Button variant="ghost" size="small" onClick={onOpenHypotheses}>
-            Hypothèses
+            {t("Hypothèses")}
           </Button>
         </div>
       </div>
@@ -1031,8 +1031,8 @@ function CockpitBody({
       <GhostLegend
         ghosts={pinnedRuns.slice(-3).map((run) => ({
           runId: run.runId,
-          label: `${run.result?.scenarioName ?? "Run"} · ${
-            run.quality === "draft" ? "brouillon" : "final"
+          label: `${run.result?.scenarioName ?? t("Run")} · ${
+            run.quality === "draft" ? t("brouillon") : t("final")
           }`,
           seed: run.seed,
           stale: run.stale,
@@ -1063,15 +1063,15 @@ function CockpitBody({
         right={right}
       />
 
-      <section className="cockpit-analysis" aria-label="Analyse interactive" hidden={!analysisOpen}>
+      <section className="cockpit-analysis" aria-label={t("Analyse interactive")} hidden={!analysisOpen}>
         <Tabs
           items={[
-            { id: "surface", label: "Surface 2D" },
-            { id: "objective", label: "Recherche d'objectif" },
+            { id: "surface", label: t("Surface 2D") },
+            { id: "objective", label: t("Recherche d'objectif") },
           ]}
           value={analysisTab}
           onChange={(id) => setAnalysisTab(id === "objective" ? "objective" : "surface")}
-          ariaLabel="Type d'analyse interactive"
+          ariaLabel={t("Type d'analyse interactive")}
         />
         <div hidden={analysisTab !== "surface"}>
           <SurfacePanel

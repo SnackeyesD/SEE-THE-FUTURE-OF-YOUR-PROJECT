@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from engine import deterministic_explanation, validate_explanation
+from engine.i18n import format_number, get_language
 from providers import (
     BudgetExceeded,
     ChatMessage,
@@ -36,13 +37,14 @@ from providers import (
 from see_storage import ProjectStore
 
 from . import provider_service
+from .language import answer_instruction
 from .provenance_service import ProvenanceServiceError
 from .provenance_service import build as build_provenance
 from .simulation_service import SimulationService, SimulationServiceError
 
 logger = logging.getLogger("see.sidecar.explain")
 
-PROMPT_VERSION = "provenance-v1"
+PROMPT_VERSION = "provenance-v2"
 CACHE_LIMIT = 100
 CACHE_TTL_SECONDS = 24 * 60 * 60
 MAX_REPAIRS = 2
@@ -79,8 +81,6 @@ Règles absolues :
 - tu réponds uniquement avec un objet JSON valide, sans texte autour :
   {"summary": "...", "points": [{"text": "...", "references": ["..."]}],
    "caveats": ["..."]}
-- les nombres sont formatés en français (espace fine pour les milliers,
-  virgule décimale) ;
 - "references" ne contient que des clés du payload ou des clés d'hypothèses.
 
 Si une information manque, dis-le au lieu de l'estimer. La sensibilité est une
@@ -355,7 +355,7 @@ class ExplainService:
         if model is None:
             return self._fallback(provenance, reason="no_model", model=None)
 
-        key = _cache_key(provenance, model, PROMPT_VERSION)
+        key = _cache_key(provenance, model, f"{PROMPT_VERSION}:{get_language()}")
         cached = self._cache_get(project_id, key)
         if cached is not None:
             return {
@@ -451,7 +451,13 @@ class ExplainService:
         provenance: dict[str, Any],
     ) -> tuple[dict[str, Any], bool] | None:
         messages = [
-            ChatMessage(role="system", content=SYSTEM_PROMPT),
+            ChatMessage(
+                role="system",
+                content=(
+                    f"{SYSTEM_PROMPT}\n\n{answer_instruction()} Écris les nombres comme dans "
+                    f"cette langue, par exemple {format_number(1234567.8, 1)}."
+                ),
+            ),
             ChatMessage(
                 role="user",
                 content=(

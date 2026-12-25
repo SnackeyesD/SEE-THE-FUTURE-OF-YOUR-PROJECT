@@ -1,16 +1,16 @@
+import { t } from "@see/i18n";
 import type { SimulationResult } from "@see/protocol";
 import { Card, FanChart, Stat } from "@see/ui";
 
-import { formatCurrency, formatNumber } from "../../lib/format";
+import { formatCurrency, formatMonths, formatNumber } from "../../lib/format";
 import { fanPointsFromMonthly } from "../cockpit/FanChartPanel";
 
-const UNAVAILABLE = "Non disponible";
 
 type Bound = number | null | undefined;
 
 function band(low: Bound, high: Bound, format: (value: number) => string): string | undefined {
   return typeof low === "number" && typeof high === "number"
-    ? `P10–P90 : ${format(low)} – ${format(high)}`
+    ? t("P10–P90 : {low} – {high}", { low: format(low), high: format(high) })
     : undefined;
 }
 
@@ -24,27 +24,27 @@ export function SubscriptionStats({ result }: { result: SimulationResult }) {
   return (
     <>
       <Stat
-        label="Clients actifs au dernier mois"
-        value={typeof last?.clientsP50 === "number" ? count(last.clientsP50) : UNAVAILABLE}
+        label={t("Clients actifs au dernier mois")}
+        value={typeof last?.clientsP50 === "number" ? count(last.clientsP50) : t("Non disponible")}
         hint={band(last?.clientsP10, last?.clientsP90, count)}
       />
       <Stat
-        label="Revenu mensuel récurrent"
+        label={t("Revenu mensuel récurrent")}
         value={
           typeof last?.recurringRevenueP50 === "number"
             ? formatCurrency(last.recurringRevenueP50, result.currency)
-            : UNAVAILABLE
+            : t("Non disponible")
         }
         hint={band(last?.recurringRevenueP10, last?.recurringRevenueP90, money)}
       />
       <Stat
-        label="Durée moyenne d'un abonnement"
-        value={typeof lifetime === "number" ? `${formatNumber(lifetime, 1)} mois` : UNAVAILABLE}
-        hint={typeof lifetime === "number" ? undefined : "Aucun départ dans ce scénario"}
+        label={t("Durée moyenne d'un abonnement")}
+        value={typeof lifetime === "number" ? formatMonths(lifetime) : t("Non disponible")}
+        hint={typeof lifetime === "number" ? undefined : t("Aucun départ dans ce scénario")}
       />
       <Stat
-        label="Acquisition remboursée en"
-        value={typeof payback === "number" ? `${formatNumber(payback, 1)} mois` : UNAVAILABLE}
+        label={t("Acquisition remboursée en")}
+        value={typeof payback === "number" ? formatMonths(payback) : t("Non disponible")}
         tone={
           typeof payback === "number" && typeof lifetime === "number" && payback > lifetime
             ? "danger"
@@ -52,17 +52,17 @@ export function SubscriptionStats({ result }: { result: SimulationResult }) {
         }
         hint={
           typeof payback !== "number"
-            ? "Le prix ne couvre pas le coût d'un client"
+            ? t("Le prix ne couvre pas le coût d'un client")
             : typeof spent === "number"
-              ? `Dépenses d'acquisition : ${money(spent)}`
+              ? t("Dépenses d'acquisition : {spent}", { spent: money(spent) })
               : undefined
         }
       />
       {typeof refused === "number" ? (
         <Stat
-          label="Nouveaux clients refusés"
+          label={t("Nouveaux clients refusés")}
           value={count(refused)}
-          hint="Nombre maximal de clients atteint, sur tout l'horizon"
+          hint={t("Nombre maximal de clients atteint, sur tout l'horizon")}
         />
       ) : null}
     </>
@@ -76,10 +76,10 @@ export function ClientsFan({ result }: { result: SimulationResult }) {
     <Card className="chart-card chart-card--wide">
       <FanChart
         points={points}
-        title="Clients actifs par mois"
-        description="Fourchette P10–P90 et médiane : clients restés, plus les nouveaux."
+        title={t("Clients actifs par mois")}
+        description={t("Fourchette P10–P90 et médiane : clients restés, plus les nouveaux.")}
         formatValue={(value) => formatNumber(value)}
-        ariaLabel="Éventail P10–P90 des clients actifs par mois"
+        ariaLabel={t("Éventail P10–P90 des clients actifs par mois")}
       />
     </Card>
   );

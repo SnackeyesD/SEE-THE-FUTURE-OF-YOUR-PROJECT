@@ -4,11 +4,12 @@ import json
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from engine.i18n import LANGUAGES, get_language
 from providers import ChatMessage
 
 from .models import AgentRoleName, JourneyStateName
 
-PROMPT_VERSION = "2026.12.2"
+PROMPT_VERSION = "2026.12.3"
 
 _COMMON = """Tu participes à See The Future, un outil qui aide à évaluer une idée de business.
 Règles absolues :
@@ -107,6 +108,7 @@ def external_role_prompt(role: ExternalRole) -> str:
         shared,
         _EXTERNAL_COMMON,
         _EXTERNAL_ROLE_PROMPTS[role],
+        "Réponds et écris tes propositions dans la langue de l'utilisateur.",
         f"Version des consignes : {PROMPT_VERSION}.",
     ))
 
@@ -123,6 +125,7 @@ def system_prompt(
     sections = [
         _COMMON,
         _ROLE_PROMPTS.get(role, _ROLE_PROMPTS["interviewer"]),
+        f"Langue de tes réponses et des textes que tu enregistres : {LANGUAGES[get_language()]}.",
         f"État du parcours : {state}.",
         f"Version des prompts : {PROMPT_VERSION}.",
     ]

@@ -1,3 +1,4 @@
+import { plural, t } from "@see/i18n";
 import type { GatewayJourney } from "@see/protocol";
 import { Button } from "@see/ui";
 import { useCallback, useEffect, useState } from "react";
@@ -71,20 +72,18 @@ export function JourneyBanner({ now = Date.now }: Props) {
   const current = active.filter((item) => item.deadline > clock);
   if (current.length === 0 && !error) return null;
   return (
-    <section className="journey-banner" aria-label="Parcours autorisés">
+    <section className="journey-banner" aria-label={t("Parcours autorisés")}>
       {current.map(({ journey, deadline }) => (
         <div className="journey-banner__item" key={journey.journeyId}>
           <p>
-            <strong>{journey.client}</strong> peut modifier « {journey.projectName} » sans vous
-            redemander. Encore {Math.ceil((deadline - clock) / 60_000)} min et{" "}
-            {journey.writesLeft} proposition{journey.writesLeft > 1 ? "s" : ""}.
+            <strong>{journey.client}</strong>{" "}{t("peut modifier « {projectName} » sans vous redemander. Encore {deadline} min et {writes}.", { projectName: journey.projectName, deadline: Math.ceil((deadline - clock) / 60_000), writes: plural(journey.writesLeft, "{count} proposition", "{count} propositions") })}
           </p>
           <Button variant="danger" size="small" onClick={() => void stop(journey.journeyId)}>
-            Arrêter
+            {t("Arrêter")}
           </Button>
         </div>
       ))}
-      {error ? <p role="alert">L'arrêt a échoué : {error}</p> : null}
+      {error ? <p role="alert">{t("L'arrêt a échoué : {error}", { error })}</p> : null}
     </section>
   );
 }

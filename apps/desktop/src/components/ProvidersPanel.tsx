@@ -1,3 +1,5 @@
+import { inputNumber, parseNumber, t } from "@see/i18n";
+import { formatNumber } from "../lib/format";
 import type {
   BudgetResult,
   Project,
@@ -61,11 +63,11 @@ interface Props {
 }
 
 const ROLES: Array<{ id: RoleName; label: string }> = [
-  { id: "interviewer", label: "Intervieweur" },
-  { id: "modeler", label: "Modélisateur" },
-  { id: "narrator", label: "Narrateur" },
-  { id: "delegate", label: "Délégué" },
-  { id: "coder", label: "Codeur" },
+  { id: "interviewer", get label() { return t("Intervieweur"); } },
+  { id: "modeler", get label() { return t("Modélisateur"); } },
+  { id: "narrator", get label() { return t("Narrateur"); } },
+  { id: "delegate", get label() { return t("Délégué"); } },
+  { id: "coder", get label() { return t("Codeur"); } },
 ];
 
 interface ProfileForm {
@@ -89,7 +91,7 @@ const EMPTY_FORM: ProfileForm = {
 };
 
 function formatMicros(value: number): string {
-  return (value / 1_000_000).toFixed(2);
+  return formatNumber(value / 1_000_000, 2);
 }
 
 function newKeychainRef(): string {
@@ -135,7 +137,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
       setUsage(usageResult);
       setBudget(budgetResult);
       setBudgetInput(
-        budgetResult.limitMicros > 0 ? String(budgetResult.limitMicros / 1_000_000) : "",
+        budgetResult.limitMicros > 0 ? inputNumber(budgetResult.limitMicros / 1_000_000) : "",
       );
       setRoleProfiles((current) => {
         const next = { ...current };
@@ -176,9 +178,9 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     if (disabled) return;
     void providerCatalog()
       .then(setCatalog)
-      .catch((reason) => onLog("error", `Catalogue fournisseurs: ${String(reason)}`));
+      .catch((reason) => onLog("error", t("Catalogue fournisseurs: {reason}", { reason: String(reason) })));
     void loadProjects(initialProjectId).catch((reason) =>
-      onLog("error", `Chargement des projets: ${String(reason)}`),
+      onLog("error", t("Chargement des projets: {reason}", { reason: String(reason) })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled, initialProjectId]);
@@ -196,7 +198,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
 
   const handleCreateProject = async () => {
     if (!newProjectName.trim()) {
-      setError("Nom de projet requis.");
+      setError(t("Nom de projet requis."));
       return;
     }
     setBusy(true);
@@ -207,7 +209,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
       const result = await createProject(newProjectName.trim(), projectCurrency);
       setNewProjectName("");
       await loadProjects(result.project.id);
-      onLog("success", `Projet « ${result.project.name} » créé.`);
+      onLog("success", t("Projet « {name} » créé.", { name: result.project.name }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -218,16 +220,16 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
   const handleSaveProfile = async () => {
     if (!projectId) return;
     if (!form.name.trim()) {
-      setError("Nom du profil requis.");
+      setError(t("Nom du profil requis."));
       return;
     }
     if (!form.provider.trim()) {
-      setError("Fournisseur requis.");
+      setError(t("Fournisseur requis."));
       return;
     }
     const accountTemplate = needsAccountId(provider?.baseUrl) ? provider?.baseUrl ?? null : null;
     if (accountTemplate && !isAccountId(form.accountId)) {
-      setError("Account ID requis : 32 caractères hexadécimaux, visibles sur la page Workers AI.");
+      setError(t("Account ID requis : 32 caractères hexadécimaux, visibles sur la page Workers AI."));
       return;
     }
     const baseUrl = accountTemplate
@@ -243,7 +245,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
         await setProviderKey(keychainRef, form.apiKey.trim());
       } else if (requiresKey) {
         if (!keychainRef || !(await providerKeyStatus(keychainRef))) {
-          setError("Clé API requise pour ce fournisseur.");
+          setError(t("Clé API requise pour ce fournisseur."));
           return;
         }
       } else {
@@ -260,7 +262,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
       });
       setForm(EMPTY_FORM);
       await loadProjectData(projectId);
-      onLog("success", `Profil « ${form.name.trim()} » enregistré.`);
+      onLog("success", t("Profil « {trim} » enregistré.", { trim: form.name.trim() }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -289,7 +291,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
       await deleteProfile(projectId, profile.id);
       if (form.keychainRef === profile.keychainRef) setForm(EMPTY_FORM);
       await loadProjectData(projectId);
-      onLog("success", `Profil « ${profile.name} » supprimé.`);
+      onLog("success", t("Profil « {name} » supprimé.", { name: profile.name }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -320,7 +322,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     try {
       const result = await listProviderModels(profile);
       setModels((current) => ({ ...current, [profile.id]: result.models }));
-      onLog("info", `${result.models.length} modèle(s) disponible(s) chez ${profile.name}.`);
+      onLog("info", t("Modèles disponibles chez {name} : {length}.", { length: result.models.length, name: profile.name }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -333,12 +335,12 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     const profileId = roleProfiles[role];
     const selected = profiles.find((item) => item.id === profileId);
     if (!selected) {
-      setError("Choisissez un profil pour ce rôle.");
+      setError(t("Choisissez un profil pour ce rôle."));
       return;
     }
     const model = roleModels[role] || selected.model || "";
     if (!model.trim()) {
-      setError("Le rôle doit avoir un modèle.");
+      setError(t("Le rôle doit avoir un modèle."));
       return;
     }
     setBusy(true);
@@ -346,7 +348,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     try {
       await setRole(projectId, role, selected.id, model.trim());
       await loadProjectData(projectId);
-      onLog("success", `Rôle ${role} assigné à « ${selected.name} ».`);
+      onLog("success", t("Rôle {role} assigné à « {name} ».", { role, name: selected.name }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -369,9 +371,9 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
 
   const handleBudget = async () => {
     if (!projectId) return;
-    const value = Number(budgetInput.replace(",", "."));
+    const value = parseNumber(budgetInput);
     if (!Number.isFinite(value) || value < 0) {
-      setError("Plafond invalide.");
+      setError(t("Plafond invalide."));
       return;
     }
     setBusy(true);
@@ -380,7 +382,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
       const result = await setProviderBudget(projectId, Math.round(value * 1_000_000));
       setBudget(result);
       await loadProjectData(projectId);
-      onLog("success", `Plafond fixé à ${formatMicros(result.limitMicros)}.`);
+      onLog("success", t("Plafond fixé à {limitMicros}.", { limitMicros: formatMicros(result.limitMicros) }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -405,11 +407,11 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     if (!projectId) return;
     const profile = profiles.find((item) => item.id === chatProfileId);
     if (!profile) {
-      setError("Choisissez un profil pour la conversation.");
+      setError(t("Choisissez un profil pour la conversation."));
       return;
     }
     if (!chatInput.trim()) {
-      setError("Message vide.");
+      setError(t("Message vide."));
       return;
     }
     setBusy(true);
@@ -428,7 +430,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
       setChatResult(result);
       setChatInput("");
       await loadProjectData(projectId);
-      onLog("success", `Réponse reçue de ${result.provider}.`);
+      onLog("success", t("Réponse reçue de {provider}.", { provider: result.provider }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -440,10 +442,10 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
     return (
       <Card className="card--wide">
         <CardHeader
-          eyebrow="Fournisseurs IA"
-          title="Configuration indisponible"
+          eyebrow={t("Fournisseurs IA")}
+          title={t("Configuration indisponible")}
         />
-        <p className="ui-muted">Disponible uniquement dans l'application Tauri.</p>
+        <p className="ui-muted">{t("Disponible uniquement dans l'application Tauri.")}</p>
       </Card>
     );
   }
@@ -451,17 +453,17 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
   return (
     <div className="providers">
       <Card className="card--wide">
-        <CardHeader eyebrow="Projet" title="Contexte de travail" />
+        <CardHeader eyebrow={t("Projet")} title={t("Contexte de travail")} />
         <div className="ui-field-grid">
           <SelectField
-            label="Projet actif"
+            label={t("Projet actif")}
             value={projectId}
             onChange={(event) => {
               setProjectId(event.target.value);
               void loadProjectData(event.target.value);
             }}
           >
-            {projects.length === 0 ? <option value="">Aucun projet</option> : null}
+            {projects.length === 0 ? <option value="">{t("Aucun projet")}</option> : null}
             {projects.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -469,62 +471,62 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
             ))}
           </SelectField>
           <Field
-            label="Nouveau projet"
+            label={t("Nouveau projet")}
             value={newProjectName}
             onChange={(event) => setNewProjectName(event.target.value)}
-            placeholder="Nom du projet"
+            placeholder={t("Nom du projet")}
           />
         </div>
         <div className="ui-actions">
           <Button onClick={handleCreateProject} disabled={busy}>
-            Créer
+            {t("Créer")}
           </Button>
         </div>
       </Card>
 
-      {error ? <InlineAlert tone="danger" title="Action impossible">{error}</InlineAlert> : null}
+      {error ? <InlineAlert tone="danger" title={t("Action impossible")}>{error}</InlineAlert> : null}
 
       {projectId ? (
         <>
           <Card className="card--wide">
-            <CardHeader eyebrow="Profil" title="Profil fournisseur" />
+            <CardHeader eyebrow={t("Profil")} title={t("Profil fournisseur")} />
             <div className="ui-field-grid">
               <SelectField
-                label="Fournisseur"
+                label={t("Fournisseur")}
                 value={form.provider}
                 onChange={(event) => selectProvider(event.target.value)}
               >
                 {(catalog?.providers ?? []).map((item: ProviderCatalogEntry) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
-                    {item.requiresKey ? "" : " (sans clé)"}
+                    {item.requiresKey ? "" : t(" (sans clé)")}
                   </option>
                 ))}
               </SelectField>
               <Field
-                label="Nom"
+                label={t("Nom")}
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
-                placeholder="Ex. OpenAI rapide"
+                placeholder={t("Ex. OpenAI rapide")}
               />
               <Field
-                label="Modèle"
+                label={t("Modèle")}
                 value={form.model}
                 onChange={(event) => setForm({ ...form, model: event.target.value })}
                 placeholder={provider?.defaultModel ?? "gpt-4o-mini"}
               />
               {needsAccountId(provider?.baseUrl) ? (
                 <Field
-                  label="Account ID"
+                  label={t("Account ID")}
                   value={form.accountId}
                   onChange={(event) => setForm({ ...form, accountId: event.target.value })}
-                  placeholder="32 caractères hexadécimaux"
+                  placeholder={t("32 caractères hexadécimaux")}
                   autoComplete="off"
-                  hint="Tableau de bord Cloudflare → AI → Workers AI → Use REST API."
+                  hint={t("Tableau de bord Cloudflare → AI → Workers AI → Use REST API.")}
                 />
               ) : (
                 <Field
-                  label="URL de base"
+                  label={t("URL de base")}
                   value={form.baseUrl}
                   onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
                   placeholder="https://..."
@@ -532,38 +534,37 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
               )}
               <div className="ui-field-grid__span">
                 <Field
-                  label="Clé API"
+                  label={t("Clé API")}
                   type="password"
                   autoComplete="off"
                   value={form.apiKey}
                   onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
                   placeholder={
-                    form.keychainRef ? "Laisser vide pour conserver la clé" : "Stockée dans le trousseau"
+                    form.keychainRef ? t("Laisser vide pour conserver la clé") : t("Stockée dans le trousseau")
                   }
-                  hint={`Jamais en base ni dans les logs. Référence : ${form.keychainRef || "nouvelle"}`}
+                  hint={t("Jamais en base ni dans les logs. Référence : {keychainRef}", { keychainRef: form.keychainRef || t("nouvelle") })}
                 />
               </div>
             </div>
             <div className="ui-actions">
               <Button onClick={handleSaveProfile} disabled={busy}>
-                {form.keychainRef ? "Mettre à jour" : "Enregistrer"}
+                {form.keychainRef ? t("Mettre à jour") : t("Enregistrer")}
               </Button>
               {form.keychainRef ? (
                 <Button variant="secondary" onClick={() => setForm(EMPTY_FORM)} disabled={busy}>
-                  Annuler
+                  {t("Annuler")}
                 </Button>
               ) : null}
             </div>
             <p className="ui-muted">
-              Les capacités et prix sont lus dans la matrice versionnée{" "}
-              {catalog?.capabilitiesVersion ?? "locale"}.
+              {t("Les capacités et prix sont lus dans la matrice versionnée {capabilitiesVersion}.", { capabilitiesVersion: catalog?.capabilitiesVersion ?? "locale" })}
             </p>
           </Card>
 
           <Card className="card--wide">
-            <CardHeader eyebrow="Profils" title="Profils enregistrés" />
+            <CardHeader eyebrow={t("Profils")} title={t("Profils enregistrés")} />
             {profiles.length === 0 ? (
-              <p className="ui-muted">Aucun profil. Créez-en un ci-dessus pour assigner les rôles.</p>
+              <p className="ui-muted">{t("Aucun profil. Créez-en un ci-dessus pour assigner les rôles.")}</p>
             ) : (
               <ul className="list">
                 {profiles.map((item) => (
@@ -571,7 +572,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
                     <div>
                       <strong>{item.name}</strong>
                       <span className="ui-muted">
-                        {item.provider} · {item.model ?? "modèle par défaut"}
+                        {item.provider} · {item.model ?? t("modèle par défaut")}
                       </span>
                       {tests[item.id] ? (
                         <Badge tone={tests[item.id].ok ? "ok" : "danger"}>{tests[item.id].message}</Badge>
@@ -588,16 +589,16 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
                     </div>
                     <div className="ui-actions">
                       <Button variant="secondary" size="small" onClick={() => handleTest(item)} disabled={busy}>
-                        Tester
+                        {t("Tester")}
                       </Button>
                       <Button variant="ghost" size="small" onClick={() => handleModels(item)} disabled={busy}>
-                        Modèles
+                        {t("Modèles")}
                       </Button>
                       <Button variant="ghost" size="small" onClick={() => handleEdit(item)} disabled={busy}>
-                        Modifier
+                        {t("Modifier")}
                       </Button>
                       <Button variant="danger" size="small" onClick={() => handleDeleteProfile(item)} disabled={busy}>
-                        Supprimer
+                        {t("Supprimer")}
                       </Button>
                     </div>
                   </li>
@@ -607,7 +608,7 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
           </Card>
 
           <Card className="card--wide">
-            <CardHeader eyebrow="Rôles" title="Assignation des agents" />
+            <CardHeader eyebrow={t("Rôles")} title={t("Assignation des agents")} />
             <div className="role-list">
               {ROLES.map((role) => {
                 const assignment = roles.find((item) => item.role === role.id);
@@ -641,14 +642,14 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
                       onChange={(event) =>
                         setRoleModels({ ...roleModels, [role.id]: event.target.value })
                       }
-                      placeholder={profiles.find((item) => item.id === roleProfiles[role.id])?.model ?? "modèle"}
+                      placeholder={profiles.find((item) => item.id === roleProfiles[role.id])?.model ?? t("modèle")}
                     />
                     <Button variant="secondary" size="small" onClick={() => handleAssignRole(role.id)} disabled={busy}>
-                      Assigner
+                      {t("Assigner")}
                     </Button>
                     {assignment ? (
                       <Button variant="ghost" size="small" onClick={() => handleDeleteRole(role.id)} disabled={busy}>
-                        Retirer
+                        {t("Retirer")}
                       </Button>
                     ) : null}
                   </div>
@@ -658,48 +659,47 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Budget" title="Plafond de dépense" />
+            <CardHeader eyebrow={t("Budget")} title={t("Plafond de dépense")} />
             <Table
               columns={[
-                { key: "measure", header: "Mesure" },
-                { key: "value", header: "Valeur", mono: true },
+                { key: "measure", header: t("Mesure") },
+                { key: "value", header: t("Valeur"), mono: true },
               ]}
               rows={[
-                { measure: "Plafond", value: budget ? `${formatMicros(budget.limitMicros)} USD` : "illimité" },
-                { measure: "Dépensé", value: `${formatMicros(budget?.spentMicros ?? 0)} USD` },
-                { measure: "Entrées", value: String(usage?.entries.length ?? 0) },
-                { measure: "Tokens", value: `${usage?.inputTokens ?? 0} / ${usage?.outputTokens ?? 0}` },
+                { measure: t("Plafond"), value: budget ? t("{limitMicros} USD", { limitMicros: formatMicros(budget.limitMicros) }) : t("illimité") },
+                { measure: t("Dépensé"), value: t("{spentMicros} USD", { spentMicros: formatMicros(budget?.spentMicros ?? 0) }) },
+                { measure: t("Entrées"), value: String(usage?.entries.length ?? 0) },
+                { measure: t("Tokens"), value: `${usage?.inputTokens ?? 0} / ${usage?.outputTokens ?? 0}` },
               ]}
               rowKey={(row) => row.measure}
             />
             {budget && budget.limitMicros > 0 && budget.spentMicros / budget.limitMicros >= 0.8 ? (
-              <InlineAlert tone="warn" title="Plafond presque atteint">
-                {Math.round((budget.spentMicros / budget.limitMicros) * 100)} % du plafond consommé. Le
-                blocage survient avant l'appel si le coût estimé dépasse le plafond.
+              <InlineAlert tone="warn" title={t("Plafond presque atteint")}>
+                {t("{spentMicros} % du plafond consommé. Le blocage survient avant l'appel si le coût estimé dépasse le plafond.", { spentMicros: Math.round((budget.spentMicros / budget.limitMicros) * 100) })}
               </InlineAlert>
             ) : null}
             <div className="ui-actions">
               <Field
-                label="Plafond (USD)"
+                label={t("Plafond (USD)")}
                 value={budgetInput}
                 onChange={(event) => setBudgetInput(event.target.value)}
                 inputMode="decimal"
-                placeholder="0 = illimité"
+                placeholder={t("0 = illimité")}
               />
               <Button onClick={handleBudget} disabled={busy}>
-                Appliquer
+                {t("Appliquer")}
               </Button>
               <Button variant="ghost" onClick={handleDeleteBudget} disabled={busy}>
-                Retirer
+                {t("Retirer")}
               </Button>
             </div>
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Diagnostic" title="Conversation de test" />
+            <CardHeader eyebrow={t("Diagnostic")} title={t("Conversation de test")} />
             <div className="ui-field-grid">
               <SelectField
-                label="Profil"
+                label={t("Profil")}
                 value={chatProfileId}
                 onChange={(event) => setChatProfileId(event.target.value)}
               >
@@ -711,28 +711,27 @@ export function ProvidersPanel({ disabled, onLog, initialProjectId }: Props) {
               </SelectField>
               <div className="ui-field-grid__span">
                 <TextareaField
-                  label="Message"
+                  label={t("Message")}
                   value={chatInput}
                   onChange={setChatInput}
                   rows={4}
-                  placeholder="Décrivez le projet…"
+                  placeholder={t("Décrivez le projet…")}
                 />
               </div>
             </div>
             <div className="ui-actions">
               <Button onClick={handleChat} disabled={busy || profiles.length === 0}>
-                Envoyer
+                {t("Envoyer")}
               </Button>
             </div>
             {chatResult ? (
               <div className="chat-result">
                 <p>{chatResult.text}</p>
                 <span className="ui-muted">
-                  {chatResult.provider} · {chatResult.model} · {chatResult.usage.totalTokens} tokens ·{" "}
-                  {formatMicros(chatResult.usage.costMicros)} USD
+                  {t("{provider} · {model} · {totalTokens} tokens · {costMicros} USD", { provider: chatResult.provider, model: chatResult.model, totalTokens: chatResult.usage.totalTokens, costMicros: formatMicros(chatResult.usage.costMicros) })}
                 </span>
                 {chatResult.fallbacks && chatResult.fallbacks.length > 0 ? (
-                  <InlineAlert tone="warn" title="Repli utilisé">
+                  <InlineAlert tone="warn" title={t("Repli utilisé")}>
                     {chatResult.fallbacks
                       .map((item) => `${item.provider} (${item.reason})`)
                       .join(", ")}

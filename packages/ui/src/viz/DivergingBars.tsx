@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { scale } from "./scale";
 
 export type DivergingRow = {
@@ -38,7 +39,7 @@ export function DivergingBars({
   selectedLabel?: string;
 }) {
   if (rows.length === 0) {
-    return <p className="ui-muted">Aucune contribution disponible.</p>;
+    return <p className="ui-muted">{t("Aucune contribution disponible.")}</p>;
   }
   const height = rows.length * rowHeight + 44;
   const padTop = 22;
@@ -76,7 +77,7 @@ export function DivergingBars({
               tabIndex={onSelectRow ? 0 : undefined}
               aria-label={
                 onSelectRow
-                  ? `${row.label} : ${formatValue(row.value)}. Activer pour cibler l'hypothèse.`
+                  ? t("{label} : {value}. Activer pour cibler l'hypothèse.", { label: row.label, value: formatValue(row.value) })
                   : undefined
               }
               onClick={
@@ -104,7 +105,7 @@ export function DivergingBars({
                 height={15}
                 rx={3}
               >
-                <title>{row.tooltip ?? `${row.label} : ${formatValue(row.value)}`}</title>
+                <title>{row.tooltip ?? t("{label} : {value}", { label: row.label, value: formatValue(row.value) })}</title>
               </rect>
               {/* valeur : côté opposé de la barre, sur encre — jamais
                   de collision avec les libellés d'hypothèses */}

@@ -1,3 +1,4 @@
+import { msg, t } from "@see/i18n";
 import type { ProjectDataResult } from "@see/protocol";
 import {
   Badge,
@@ -56,11 +57,11 @@ export function ResultsScreen({
       <div className="screen">
         <Card>
           <EmptyState
-            title="Aucun résultat à afficher"
-            description="Lancez une simulation pour obtenir les graphiques et la narration."
+            title={t("Aucun résultat à afficher")}
+            description={t("Lancez une simulation pour obtenir les graphiques et la narration.")}
             action={
               <Button variant="secondary" onClick={onBack}>
-                Retour à la simulation
+                {t("Retour à la simulation")}
               </Button>
             }
           />
@@ -70,7 +71,7 @@ export function ResultsScreen({
   }
 
   const metrics = result.metrics;
-  const soldLabel = modelOf(result.model)?.soldLabel ?? "unités";
+  const soldLabel = modelOf(result.model)?.soldLabel ?? t("unités");
   const hasClients = modelOf(result.model)?.metrics.includes("clients") ?? false;
   const capacity = metrics.meanCapacityMonthly;
   const beyondCapacity =
@@ -79,92 +80,94 @@ export function ResultsScreen({
     <div className="screen">
       <div className="screen__heading">
         <div>
-          <p className="ui-eyebrow">Résultats</p>
+          <p className="ui-eyebrow">{t("Résultats")}</p>
           <h1>{result.scenarioName}</h1>
           <p className="ui-muted">
-            {formatNumber(result.runs)} simulations · graine {result.seed} · horizon{" "}
-            {result.horizonMonths} mois · {formatDuration(result.durationMs)}
+            {t("{runs} simulations · graine {seed} · horizon {horizonMonths} mois · {durationMs}", { runs: formatNumber(result.runs), seed: result.seed, horizonMonths: result.horizonMonths, durationMs: formatDuration(result.durationMs) })}
           </p>
         </div>
         <div className="ui-actions">
-          <Badge tone="accent">Moteur {result.engineVersion}</Badge>
+          <Badge tone="accent">{t("Moteur {engineVersion}", { engineVersion: result.engineVersion })}</Badge>
           <Badge>{formatDateTime(run.createdAt)}</Badge>
           <Button onClick={() => void onExportReport()} disabled={reportBusy}>
-            {reportBusy ? "Préparation…" : "Exporter le dossier"}
+            {reportBusy ? t("Préparation…") : t("Exporter le dossier")}
           </Button>
           <Button variant="secondary" onClick={() => void onExportPdf()} disabled={reportBusy}>
-            {reportBusy ? "Préparation…" : "Exporter en PDF"}
+            {reportBusy ? t("Préparation…") : t("Exporter en PDF")}
           </Button>
         </div>
       </div>
 
-      {error ? <InlineAlert tone="danger" title="Action impossible">{error}</InlineAlert> : null}
+      {error ? <InlineAlert tone="danger" title={t("Action impossible")}>{error}</InlineAlert> : null}
 
       <div className="stat-grid">
         <Stat
-          label="Profit moyen"
+          label={t("Profit moyen")}
           value={formatCurrency(metrics.meanProfit, result.currency)}
-          hint={`Médiane ${formatCurrency(metrics.medianProfit, result.currency)}`}
+          hint={t("Médiane {medianProfit}", { medianProfit: formatCurrency(metrics.medianProfit, result.currency) })}
         />
         <Stat
           label="P10 – P90"
           value={`${formatCurrency(metrics.p10, result.currency, { compact: true })} – ${formatCurrency(metrics.p90, result.currency, { compact: true })}`}
-          hint="Fourchette de 80 % des résultats"
+          hint={t("Fourchette de 80 % des résultats")}
         />
         <Stat
-          label="Probabilité de perte"
+          label={t("Probabilité de perte")}
           value={formatPercent(metrics.lossProbability)}
           tone={metrics.lossProbability > 0.3 ? "danger" : "ok"}
-          hint={`Gain positif : ${formatPercent(metrics.profitPositiveProbability)}`}
+          hint={t("Gain positif : {profitPositiveProbability}", { profitPositiveProbability: formatPercent(metrics.profitPositiveProbability) })}
         />
         <Stat
-          label="Chiffre d'affaires moyen"
+          label={t("Chiffre d'affaires moyen")}
           value={formatCurrency(metrics.meanRevenue, result.currency)}
-          hint={`Coûts ${formatCurrency(metrics.meanCosts, result.currency, { compact: true })}`}
+          hint={t("Coûts {meanCosts}", { meanCosts: formatCurrency(metrics.meanCosts, result.currency, { compact: true }) })}
         />
         <Stat
-          label="Marge moyenne"
+          label={t("Marge moyenne")}
           value={formatPercent(metrics.meanProfitMargin)}
-          hint={`TVA/impôt ${formatCurrency(metrics.meanTax, result.currency, { compact: true })}`}
+          hint={t("TVA/impôt {meanTax}", { meanTax: formatCurrency(metrics.meanTax, result.currency, { compact: true }) })}
         />
         <Stat
-          label="Seuil de rentabilité"
+          label={t("Seuil de rentabilité")}
           value={
             result.breakEven.breakEvenUnitsMonthly === null
-              ? "Non atteint"
-              : `${formatNumber(result.breakEven.breakEvenUnitsMonthly, 1)} ${soldLabel}${hasClients ? "" : "/mois"}`
+              ? t("Non atteint")
+              : t(hasClients ? msg("{value} {unit}") : msg("{value} {unit}/mois"), {
+                  value: formatNumber(result.breakEven.breakEvenUnitsMonthly, 1),
+                  unit: soldLabel,
+                })
           }
           hint={
             result.breakEven.breakEvenRevenueMonthly === null
-              ? "Marge unitaire insuffisante"
+              ? t("Marge unitaire insuffisante")
               : beyondCapacity
-                ? `Au-dessus de la capacité (${formatNumber(capacity ?? 0, 1)})`
+                ? t("Au-dessus de la capacité ({capacity})", { capacity: formatNumber(capacity ?? 0, 1) })
                 : formatCurrency(result.breakEven.breakEvenRevenueMonthly, result.currency)
           }
         />
         {modelOf(result.model)?.metrics.includes("occupancy") ? (
           <>
             <Stat
-              label="Taux d'occupation moyen"
+              label={t("Taux d'occupation moyen")}
               value={
                 typeof metrics.meanOccupancy === "number"
                   ? formatPercent(metrics.meanOccupancy)
-                  : "Non disponible"
+                  : t("Non disponible")
               }
               hint={
                 typeof capacity === "number"
-                  ? `Capacité vendable : ${formatNumber(capacity, 1)} ${soldLabel}/mois`
+                  ? t("Capacité vendable : {capacity} {soldLabel}/mois", { capacity: formatNumber(capacity, 1), soldLabel })
                   : undefined
               }
             />
             <Stat
-              label="Demande refusée"
+              label={t("Demande refusée")}
               value={
                 typeof metrics.meanUnmetDemand === "number"
                   ? `${formatNumber(metrics.meanUnmetDemand, 1)} ${soldLabel}`
-                  : "Non disponible"
+                  : t("Non disponible")
               }
-              hint="Faute de capacité, sur tout l'horizon"
+              hint={t("Faute de capacité, sur tout l'horizon")}
             />
           </>
         ) : null}
@@ -173,8 +176,7 @@ export function ResultsScreen({
 
       {result.sensitivity.some((entry) => entry.hypothesis === "investment") ? (
         <p className="ui-muted">
-          Investissement : payé en trésorerie le premier mois, réparti dans le profit sur sa durée
-          d'amortissement. Le profit et la trésorerie ne se lisent donc pas de la même façon.
+          {t("Investissement : payé en trésorerie le premier mois, réparti dans le profit sur sa durée d'amortissement. Le profit et la trésorerie ne se lisent donc pas de la même façon.")}
         </p>
       ) : null}
 
@@ -202,15 +204,15 @@ export function ResultsScreen({
 
       <Card>
         <CardHeader
-          eyebrow="Sensibilité"
-          title="Contribution des hypothèses"
-          description="Valeurs calculées par le moteur, triées par impact absolu sur le profit."
+          eyebrow={t("Sensibilité")}
+          title={t("Contribution des hypothèses")}
+          description={t("Valeurs calculées par le moteur, triées par impact absolu sur le profit.")}
         />
         <Table
           columns={[
-            { key: "hypothesis", header: "Hypothèse" },
-            { key: "contribution", header: "Contribution", mono: true },
-            { key: "correlation", header: "Corrélation", mono: true },
+            { key: "hypothesis", header: t("Hypothèse") },
+            { key: "contribution", header: t("Contribution"), mono: true },
+            { key: "correlation", header: t("Corrélation"), mono: true },
           ]}
           rows={[...result.sensitivity]
             .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
@@ -218,7 +220,7 @@ export function ResultsScreen({
             .map((entry) => ({
               hypothesis: inputLabel(result.model, entry.hypothesis),
               contribution: formatPercent(entry.contribution),
-              correlation: entry.correlation.toFixed(2),
+              correlation: formatNumber(entry.correlation, 2),
             }))}
           rowKey={(row) => row.hypothesis}
         />
@@ -226,26 +228,25 @@ export function ResultsScreen({
 
       <Card>
         <CardHeader
-          eyebrow="Narration"
-          title="Lecture pédagogique"
-          description="Texte produit par l'agent narrateur. Les chiffres sont vérifiés contre le résultat du moteur."
+          eyebrow={t("Narration")}
+          title={t("Lecture pédagogique")}
+          description={t("Texte produit par l'agent narrateur. Les chiffres sont vérifiés contre le résultat du moteur.")}
           action={
             <Button onClick={() => void onNarrate()} disabled={narrationBusy}>
-              {narration ? "Regénérer" : "Générer la narration"}
+              {narration ? t("Regénérer") : t("Générer la narration")}
             </Button>
           }
         />
-        {narrationBusy ? <p className="ui-muted">L'agent prépare la narration…</p> : null}
+        {narrationBusy ? <p className="ui-muted">{t("L'agent prépare la narration…")}</p> : null}
         {narration ? (
           <>
             {unknownNumbers.length > 0 ? (
-              <InlineAlert tone="danger" title="Chiffres non reconnus">
-                Cette narration contient des nombres absents du résultat du moteur :{" "}
-                {unknownNumbers.join(", ")}. Régénérez-la ou vérifiez ces valeurs.
+              <InlineAlert tone="danger" title={t("Chiffres non reconnus")}>
+                {t("Cette narration contient des nombres absents du résultat du moteur : {join}. Régénérez-la ou vérifiez ces valeurs.", { join: unknownNumbers.join(", ") })}
               </InlineAlert>
             ) : (
-              <InlineAlert tone="ok" title="Cohérence vérifiée">
-                Tous les nombres cités existent dans le résultat du moteur.
+              <InlineAlert tone="ok" title={t("Cohérence vérifiée")}>
+                {t("Tous les nombres cités existent dans le résultat du moteur.")}
               </InlineAlert>
             )}
             <div className="narration">
@@ -256,8 +257,8 @@ export function ResultsScreen({
           </>
         ) : (
           <EmptyState
-            title="Pas encore de narration"
-            description="Demandez une lecture des résultats en français simple, centrée sur les décisions."
+            title={t("Pas encore de narration")}
+            description={t("Demandez une lecture des résultats en langage simple, centrée sur les décisions.")}
           />
         )}
       </Card>

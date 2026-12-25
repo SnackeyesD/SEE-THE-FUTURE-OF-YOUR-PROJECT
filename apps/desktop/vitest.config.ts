@@ -11,6 +11,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@see/i18n/catalogs": fileURLToPath(
+        new URL("../../packages/i18n/src/catalogs.ts", import.meta.url),
+      ),
+      "@see/i18n": fileURLToPath(new URL("../../packages/i18n/src/index.ts", import.meta.url)),
       "@see/protocol": fileURLToPath(
         new URL("../../packages/protocol/src/index.ts", import.meta.url),
       ),

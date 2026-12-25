@@ -41,7 +41,7 @@ function fakeHost() {
 describe("dialogue avec l'hôte MCP Apps", () => {
   it("s'initialise, confirme, puis relaie thème et résultat", () => {
     const host = fakeHost();
-    const handlers = { onTheme: vi.fn(), onResult: vi.fn(), onCancelled: vi.fn() };
+    const handlers = { onTheme: vi.fn(), onLocale: vi.fn(), onResult: vi.fn(), onCancelled: vi.fn() };
     connectToHost(handlers, host.target, host.source);
 
     expect(host.sent[0]).toMatchObject({
@@ -50,8 +50,9 @@ describe("dialogue avec l'hôte MCP Apps", () => {
       method: "ui/initialize",
       params: { protocolVersion: MCP_APPS_PROTOCOL },
     });
-    host.deliver({ jsonrpc: "2.0", id: 1, result: { hostContext: { theme: "light" } } });
+    host.deliver({ jsonrpc: "2.0", id: 1, result: { hostContext: { theme: "light", locale: "de-DE" } } });
     expect(handlers.onTheme).toHaveBeenCalledWith("light");
+    expect(handlers.onLocale).toHaveBeenCalledWith("de-DE");
     expect(host.sent[1]).toMatchObject({ method: "ui/notifications/initialized" });
 
     host.deliver({

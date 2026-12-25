@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
@@ -73,14 +74,14 @@ export function CommandPalette({
         onPointerDown={(event) => event.stopPropagation()}
       >
         <h2 id="palette-title" className="ui-visually-hidden">
-          Palette de commandes
+          {t("Palette de commandes")}
         </h2>
         <input
           className="cockpit-palette__input"
           type="search"
           autoComplete="off"
-          placeholder="Rechercher une commande…"
-          aria-label="Rechercher une commande"
+          placeholder={t("Rechercher une commande…")}
+          aria-label={t("Rechercher une commande")}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -88,9 +89,9 @@ export function CommandPalette({
           }}
           onKeyDown={onKeyDown}
         />
-        <ul className="cockpit-palette__list" role="listbox" aria-label="Commandes disponibles">
+        <ul className="cockpit-palette__list" role="listbox" aria-label={t("Commandes disponibles")}>
           {filtered.length === 0 ? (
-            <li className="cockpit-palette__empty ui-muted">Aucune commande ne correspond.</li>
+            <li className="cockpit-palette__empty ui-muted">{t("Aucune commande ne correspond.")}</li>
           ) : null}
           {filtered.map((action, index) => (
             <li key={action.id} role="option" aria-selected={index === active}>
@@ -112,9 +113,9 @@ export function CommandPalette({
           ))}
         </ul>
         <div className="cockpit-dialog__actions">
-          <span className="ui-muted">↑↓ naviguer · Entrée exécuter · Échap fermer</span>
+          <span className="ui-muted">{t("↑↓ naviguer · Entrée exécuter · Échap fermer")}</span>
           <Button variant="ghost" size="small" onClick={onClose}>
-            Fermer
+            {t("Fermer")}
           </Button>
         </div>
       </div>

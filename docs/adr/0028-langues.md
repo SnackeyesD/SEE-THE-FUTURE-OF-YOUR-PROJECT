@@ -1,6 +1,6 @@
 # ADR 0028 — Cinq langues, hors ligne
 
-- **Statut** : proposé
+- **Statut** : accepté
 - **Date** : 2026-12-24
 - **Contexte** : `docs/V3/PLAN-V4.101.md` ; ADR 0016, 0022
 
@@ -20,9 +20,14 @@ L'application vise des porteurs de projet de tous pays, mais ses textes sont
 - Module interne typé, fondé sur `Intl` : pas de bibliothèque supplémentaire.
 - Premier lancement : langue du système, sinon anglais. Une clé absente se replie
   sur l'anglais, et la CI refuse une clé absente.
-- Le moteur et le sidecar renvoient des **codes et des variables**, pas des phrases.
+- Le **texte français du code est la clé** de traduction, en TypeScript comme en Python :
+  pas de codes à inventer, et un texte non traduit reste lisible.
+- L'application donne sa langue au sidecar (`app.setLanguage`), qui traduit rapports,
+  provenance et explications avec les mêmes catalogues. Les motifs d'erreur techniques
+  restent en français, introduits par une phrase traduite.
 - La langue ne change ni la devise, ni les chiffres, ni les textes de l'utilisateur.
-- Les outils MCP ont une description figée, en anglais.
+- Les outils MCP ont une description figée, identique dans toutes les langues ; son passage
+  en anglais reste à faire.
 - Une traduction peut être préparée par une IA ; une personne native la relit
   avant de retirer l'étiquette « bêta ».
 

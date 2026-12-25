@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 /**
  * Dialogue minimal vue ↔ hôte MCP Apps (JSON-RPC 2.0 sur postMessage,
  * spécification 2026-01-26). La vue ne fait aucun appel d'outil.
@@ -15,6 +16,8 @@ export interface ToolResultParams {
 
 export interface HostHandlers {
   onTheme: (theme: HostTheme) => void;
+  /** Étiquette BCP 47 annoncée par l'hôte, par exemple « de-DE ». */
+  onLocale?: (locale: string) => void;
   onResult: (result: ToolResultParams) => void;
   onCancelled: (reason: string) => void;
 }
@@ -32,6 +35,12 @@ function themeOf(context: unknown): HostTheme | null {
   if (typeof context !== "object" || context === null) return null;
   const theme = (context as { theme?: unknown }).theme;
   return theme === "light" || theme === "dark" ? theme : null;
+}
+
+function localeOf(context: unknown): string | null {
+  if (typeof context !== "object" || context === null) return null;
+  const locale = (context as { locale?: unknown }).locale;
+  return typeof locale === "string" && locale ? locale : null;
 }
 
 /** Se présente à l'hôte puis relaie thème, résultat et annulation. */
@@ -53,7 +62,10 @@ export function connectToHost(
     };
     if (typeof message !== "object" || message === null) return;
     if (message.id === initializeId && "result" in message) {
-      const theme = themeOf((message.result as { hostContext?: unknown })?.hostContext);
+      const context = (message.result as { hostContext?: unknown })?.hostContext;
+      const theme = themeOf(context);
+      const locale = localeOf(context);
+      if (locale) handlers.onLocale?.(locale);
       if (theme) handlers.onTheme(theme);
       send({ method: "ui/notifications/initialized", params: {} });
       return;
@@ -62,10 +74,12 @@ export function connectToHost(
       handlers.onResult((message.params ?? {}) as ToolResultParams);
     } else if (message.method === "ui/notifications/host-context-changed") {
       const theme = themeOf(message.params);
+      const locale = localeOf(message.params);
+      if (locale) handlers.onLocale?.(locale);
       if (theme) handlers.onTheme(theme);
     } else if (message.method === "ui/notifications/tool-cancelled") {
       const reason = (message.params as { reason?: unknown })?.reason;
-      handlers.onCancelled(typeof reason === "string" ? reason : "appel annulé");
+      handlers.onCancelled(typeof reason === "string" ? reason : t("appel annulé"));
     } else if (message.method === "ui/resource-teardown" && message.id !== undefined) {
       send({ id: message.id, result: {} });
     }

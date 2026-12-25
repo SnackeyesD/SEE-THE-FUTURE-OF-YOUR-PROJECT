@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { SurfaceMetric } from "@see/protocol";
 import { useMemo } from "react";
 
@@ -66,7 +67,7 @@ export function Heatmap({
   formatY,
   current,
   onApply,
-  applyLabel = "Appliquer ces valeurs",
+  applyLabel = t("Appliquer ces valeurs"),
 }: HeatmapProps) {
   const spec = surfaceMetricSpec(metric);
   const values = useMemo(() => {
@@ -98,7 +99,7 @@ export function Heatmap({
   if (columns === 0 || rowCount === 0) {
     return (
       <p className="ui-muted" role="status">
-        En attente des premiers points du moteur…
+        {t("En attente des premiers points du moteur…")}
       </p>
     );
   }
@@ -111,25 +112,25 @@ export function Heatmap({
   };
 
   return (
-    <figure className="heatmap" aria-label={`Surface ${xLabel} × ${yLabel}`}>
+    <figure className="heatmap" aria-label={t("Surface {xLabel} × {yLabel}", { xLabel, yLabel })}>
       <figcaption className="heatmap__caption">
         <strong>
-          {spec.label} selon {xLabel} (colonnes) et {yLabel} (lignes)
+          {t("{label} selon {xLabel} (colonnes) et {yLabel} (lignes)", { label: spec.label, xLabel, yLabel })}
         </strong>
         <span className="ui-muted">
           {complete
-            ? "Valeurs du moteur, mêmes tirages pour chaque cellule."
-            : `Calcul en cours — ${rows.reduce(
+            ? t("Valeurs du moteur, mêmes tirages pour chaque cellule.")
+            : t("Calcul en cours — {reduce} / {columns} cellules.", { reduce: rows.reduce(
                 (count, row) => count + row.filter((value) => value !== null).length,
                 0,
-              )} / ${columns * rowCount} cellules.`}
+              ), columns: columns * rowCount })}
         </span>
       </figcaption>
 
       <div
         className="heatmap__grid"
         role="grid"
-        aria-label={`${spec.label} : ${yLabel} en lignes, ${xLabel} en colonnes`}
+        aria-label={t("{label} : {yLabel} en lignes, {xLabel} en colonnes", { label: spec.label, yLabel, xLabel })}
         style={{ gridTemplateColumns: `minmax(4.5rem, auto) repeat(${columns}, minmax(2.25rem, 1fr))` }}
       >
         <div className="heatmap__corner" aria-hidden="true">
@@ -152,18 +153,18 @@ export function Heatmap({
               const y = yValues?.[yIndex];
               const readable =
                 value === null
-                  ? "en attente"
+                  ? t("en attente")
                   : formatMetricValue(metric, value, currency);
               const title =
                 value === null
-                  ? `${xLabel} ${labelForX(x, xIndex)} · ${yLabel} ${labelForY(
+                  ? t("{xLabel} {x} · {yLabel} {y} : en attente", { xLabel, x: labelForX(x, xIndex), yLabel, y: labelForY(
                       y,
                       yIndex,
-                    )} : en attente`
-                  : `${xLabel} ${labelForX(x, xIndex)} · ${yLabel} ${labelForY(
-                      y,
-                      yIndex,
-                    )} : ${readable}`;
+                    ) })
+                  : t("{label} : {value}", {
+                      label: `${xLabel} ${labelForX(x, xIndex)} · ${yLabel} ${labelForY(y, yIndex)}`,
+                      value: readable,
+                    });
               const selected = isCurrent(xIndex, yIndex);
               return (
                 <button
@@ -199,9 +200,9 @@ export function Heatmap({
       </div>
 
       <details className="heatmap__table">
-        <summary>Tableau des valeurs</summary>
+        <summary>{t("Tableau des valeurs")}</summary>
         <div className="heatmap__table-scroll">
-          <table aria-label="Valeurs de la surface">
+          <table aria-label={t("Valeurs de la surface")}>
             <thead>
               <tr>
                 <th scope="col">{yLabel} \ {xLabel}</th>
@@ -220,7 +221,7 @@ export function Heatmap({
                     const value = row[xIndex] ?? null;
                     return (
                       <td key={`table-cell-${yIndex}-${xIndex}`}>
-                        {value === null ? "en attente" : formatMetricValue(metric, value, currency)}
+                        {value === null ? t("en attente") : formatMetricValue(metric, value, currency)}
                       </td>
                     );
                   })}
@@ -251,13 +252,13 @@ export function Heatmap({
               )}`}
         </span>
         {onApply ? (
-          <span className="ui-muted">{applyLabel} : cliquez une cellule.</span>
+          <span className="ui-muted">{t("{applyLabel} : cliquez une cellule.", { applyLabel })}</span>
         ) : null}
       </div>
 
       {!complete ? (
         <p className="ui-muted" role="status">
-          Les cellules vides seront remplies par le moteur, jamais estimées ici.
+          {t("Les cellules vides seront remplies par le moteur, jamais estimées ici.")}
         </p>
       ) : null}
     </figure>

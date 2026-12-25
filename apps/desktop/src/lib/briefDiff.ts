@@ -1,16 +1,17 @@
+import { msg, t } from "@see/i18n";
 const LABELS: ReadonlyArray<readonly [string, string]> = [
-  ["problem", "Problème"],
-  ["customer", "Client cible"],
-  ["valueProposition", "Proposition de valeur"],
-  ["revenueModel", "Modèle de revenus"],
-  ["costStructure", "Structure de coûts"],
-  ["geography", "Zone géographique"],
-  ["competitors", "Concurrents"],
-  ["constraints", "Contraintes"],
-  ["notes", "Notes libres"],
-  ["keyAssumptions", "Hypothèses clés"],
-  ["currency", "Devise"],
-  ["horizonMonths", "Horizon (mois)"],
+  ["problem", msg("Problème")],
+  ["customer", msg("Client cible")],
+  ["valueProposition", msg("Proposition de valeur")],
+  ["revenueModel", msg("Modèle de revenus")],
+  ["costStructure", msg("Structure de coûts")],
+  ["geography", msg("Zone géographique")],
+  ["competitors", msg("Concurrents")],
+  ["constraints", msg("Contraintes")],
+  ["notes", msg("Notes libres")],
+  ["keyAssumptions", msg("Hypothèses clés")],
+  ["currency", msg("Devise")],
+  ["horizonMonths", msg("Horizon (mois)")],
 ];
 
 export interface BriefDiffEntry {
@@ -32,9 +33,9 @@ export function diffBriefs(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
 ): BriefDiffEntry[] {
-  return LABELS.map(([key, label]) => ({
+  return LABELS.map(([key, text]) => ({
     key,
-    label,
+    label: t(text),
     before: display(before[key]),
     after: display(after[key]),
   })).filter((entry) => entry.before !== entry.after);

@@ -1,3 +1,4 @@
+import { getLocale, plural, t } from "@see/i18n";
 import type { SandboxAnalysis, SandboxAuditRecord } from "@see/protocol";
 import {
   SandboxError,
@@ -21,7 +22,7 @@ import {
   listSandboxAudit,
   recordSandboxAudit,
 } from "../lib/ipc";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, formatNumber } from "../lib/format";
 
 export interface SandboxProposal {
   callId: string;
@@ -154,7 +155,7 @@ function highlightLine(line: string): ReactNode[] {
 
 function CodeBlock({ code }: { code: string }) {
   return (
-    <div className="sandbox-code" aria-label="Code Python proposé">
+    <div className="sandbox-code" aria-label={t("Code Python proposé")}>
       {code.split("\n").map((line, index) => (
         <div className="sandbox-code__line" key={index}>
           <span className="sandbox-code__gutter">{index + 1}</span>
@@ -189,7 +190,7 @@ function Sparkline({ label, x, y }: { label: string; x: number[]; y: number[] })
         <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>
       <span className="ui-muted">
-        {x.length} points, min {minY.toFixed(2)}, max {maxY.toFixed(2)}
+        {t("{length} points, min {toFixed}, max {toFixed2}", { length: x.length, toFixed: formatNumber(minY, 2), toFixed2: formatNumber(maxY, 2) })}
       </span>
     </figure>
   );
@@ -205,7 +206,7 @@ function ResultView({ result }: { result: SandboxResult }) {
             <div className="sandbox-metric" key={metric.label}>
               <span>{metric.label}</span>
               <strong>
-                {metric.value.toLocaleString("fr-FR", { maximumFractionDigits: 3 })}
+                {metric.value.toLocaleString(getLocale(), { maximumFractionDigits: 3 })}
                 {metric.unit ? ` ${metric.unit}` : ""}
               </strong>
             </div>
@@ -350,10 +351,10 @@ export function SandboxReviewPanel({
       const fresh = await analyzeSandboxCode({ code });
       setAnalysis(fresh.analysis);
       hashForAudit = fresh.analysis.codeHash;
-      if (!fresh.analysis.ok) throw new Error("le script est refusé par l'analyse statique");
+      if (!fresh.analysis.ok) throw new Error(t("le script est refusé par l'analyse statique"));
       const digest = await sha256Hex(code);
       if (digest !== fresh.analysis.codeHash) {
-        throw new Error("l'empreinte du code ne correspond pas à l'analyse");
+        throw new Error(t("l'empreinte du code ne correspond pas à l'analyse"));
       }
       const output = await runSandboxScript({
         code,
@@ -386,7 +387,7 @@ export function SandboxReviewPanel({
         });
         setAuditId(response.record.id);
       } catch (auditReason) {
-        setError(`exécution réussie mais audit impossible : ${String(auditReason)}`);
+        setError(t("exécution réussie mais audit impossible : {auditReason}", { auditReason: String(auditReason) }));
       }
     } catch (reason) {
       const sandboxError = reason instanceof SandboxError ? reason : null;
@@ -410,12 +411,12 @@ export function SandboxReviewPanel({
         });
         setAuditId(response.record.id);
       } catch (auditReason) {
-        setError(`${String(reason)} — audit impossible : ${String(auditReason)}`);
+        setError(t("{reason} — audit impossible : {auditReason}", { reason: String(reason), auditReason: String(auditReason) }));
       }
     } finally {
       abortRef.current = null;
       setRunning(false);
-      if (recordedStatus === null) setError("exécution interrompue sans statut d'audit");
+      if (recordedStatus === null) setError(t("exécution interrompue sans statut d'audit"));
     }
   };
 
@@ -424,7 +425,7 @@ export function SandboxReviewPanel({
     setContinued(true);
     const payload = JSON.stringify(result).slice(0, 4_000);
     await onContinue(
-      `Le script Python a été approuvé et exécuté dans la sandbox. Résultat structuré : ${payload}. Poursuis en tenant compte de ce résultat, sans inventer de chiffres.`,
+      t("Le script Python a été approuvé et exécuté dans la sandbox. Résultat structuré : {payload}. Poursuis en tenant compte de ce résultat, sans inventer de chiffres.", { payload }),
     );
   };
 
@@ -433,29 +434,29 @@ export function SandboxReviewPanel({
       <section className="sandbox-panel">
         <header className="sandbox-panel__header">
           <div>
-            <p className="ui-eyebrow">Revue humaine obligatoire</p>
-            <h2 id="sandbox-title">Script Python proposé</h2>
+            <p className="ui-eyebrow">{t("Revue humaine obligatoire")}</p>
+            <h2 id="sandbox-title">{t("Script Python proposé")}</h2>
             <p className="ui-muted">
-              {proposal.purpose || "Aucune explication fournie."}{" "}
-              <Badge tone="warn">explication IA non fiable</Badge>
+              {proposal.purpose || t("Aucune explication fournie.")}{" "}
+              <Badge tone="warn">{t("explication IA non fiable")}</Badge>
             </p>
           </div>
           <Button variant="ghost" size="small" onClick={onClose} disabled={running}>
-            Fermer
+            {t("Fermer")}
           </Button>
         </header>
 
         <div className="sandbox-panel__body">
           <div className="sandbox-panel__editor">
             <TextareaField
-              label="Code (modifiable avant exécution)"
+              label={t("Code (modifiable avant exécution)")}
               value={code}
               onChange={setCode}
               rows={16}
-              hint="Toute modification relance l'analyse statique et invalide l'approbation précédente."
+              hint={t("Toute modification relance l'analyse statique et invalide l'approbation précédente.")}
             />
             <details className="details">
-              <summary>Code coloré</summary>
+              <summary>{t("Code coloré")}</summary>
               <CodeBlock code={code} />
             </details>
           </div>
@@ -463,17 +464,17 @@ export function SandboxReviewPanel({
           <aside className="sandbox-panel__analysis">
             <div className="sandbox-panel__status">
               <Badge tone={analysis.ok ? "ok" : "danger"}>
-                {analysis.ok ? "Analyse validée" : "Analyse refusée"}
+                {analysis.ok ? t("Analyse validée") : t("Analyse refusée")}
               </Badge>
-              <Badge tone="neutral">hash {analysis.codeHash.slice(0, 12)}…</Badge>
-              {analyzing ? <Badge tone="warn">analyse…</Badge> : null}
+              <Badge tone="neutral">{t("hash {slice}…", { slice: analysis.codeHash.slice(0, 12) })}</Badge>
+              {analyzing ? <Badge tone="warn">{t("analyse…")}</Badge> : null}
             </div>
             {errors.length > 0 ? (
-              <InlineAlert tone="danger" title={`${errors.length} erreur(s) bloquante(s)`}>
+              <InlineAlert tone="danger" title={plural(errors.length, "{count} erreur bloquante", "{count} erreurs bloquantes")}>
                 <ul className="mini-list">
                   {errors.map((issue, index) => (
                     <li key={`${issue.code}-${index}`}>
-                      {issue.line ? `Ligne ${issue.line} : ` : ""}
+                      {issue.line ? t("Ligne {line} : ", { line: issue.line }) : ""}
                       {issue.message}
                     </li>
                   ))}
@@ -481,11 +482,11 @@ export function SandboxReviewPanel({
               </InlineAlert>
             ) : null}
             {warnings.length > 0 ? (
-              <InlineAlert tone="warn" title="Avertissements">
+              <InlineAlert tone="warn" title={t("Avertissements")}>
                 <ul className="mini-list">
                   {warnings.map((issue, index) => (
                     <li key={`${issue.code}-${index}`}>
-                      {issue.line ? `Ligne ${issue.line} : ` : ""}
+                      {issue.line ? t("Ligne {line} : ", { line: issue.line }) : ""}
                       {issue.message}
                     </li>
                   ))}
@@ -494,44 +495,42 @@ export function SandboxReviewPanel({
             ) : null}
             <Table
               columns={[
-                { key: "limit", header: "Limite" },
-                { key: "value", header: "Valeur", mono: true },
+                { key: "limit", header: t("Limite") },
+                { key: "value", header: t("Valeur"), mono: true },
               ]}
               rows={[
-                { limit: "Timeout", value: `${analysis.limits.timeoutMs} ms` },
-                { limit: "Mémoire", value: `${Math.round(analysis.limits.memoryBytes / 1_048_576)} Mo (best effort)` },
-                { limit: "Sortie max", value: `${analysis.limits.maxOutputBytes.toLocaleString("fr-FR")} octets` },
+                { limit: t("Timeout"), value: `${analysis.limits.timeoutMs} ms` },
+                { limit: t("Mémoire"), value: t("{memoryBytes} Mo (best effort)", { memoryBytes: Math.round(analysis.limits.memoryBytes / 1_048_576) }) },
+                { limit: t("Sortie max"), value: `${analysis.limits.maxOutputBytes.toLocaleString(getLocale())} ${t("octets")}` },
               ]}
               rowKey={(row) => row.limit}
             />
             <p className="ui-muted">
-              Imports autorisés : {analysis.allowedImports.join(", ")}.
+              {t("Imports autorisés : {join}.", { join: analysis.allowedImports.join(", ") })}
             </p>
-            <InlineAlert tone="neutral" title="Isolation">
-              Python s'exécute dans un Web Worker Pyodide, sans accès au système, au réseau, à la
-              base ni aux clés.
+            <InlineAlert tone="neutral" title={t("Isolation")}>
+              {t("Python s'exécute dans un Web Worker Pyodide, sans accès au système, au réseau, à la base ni aux clés.")}
             </InlineAlert>
           </aside>
         </div>
 
-        {error ? <InlineAlert tone="danger" title="Exécution impossible">{error}</InlineAlert> : null}
+        {error ? <InlineAlert tone="danger" title={t("Exécution impossible")}>{error}</InlineAlert> : null}
 
         {result ? (
           <div className="sandbox-panel__result">
-            <h3>Résultat structuré</h3>
+            <h3>{t("Résultat structuré")}</h3>
             <ResultView result={result} />
             <p className="ui-muted">
-              Durée : {durationMs === null ? "—" : `${Math.round(durationMs)} ms`}
-              {auditId ? ` — audit ${auditId.slice(0, 8)}` : ""}
+              {t("Durée : {value}{value2}", { value: durationMs === null ? "—" : `${Math.round(durationMs)} ms`, value2: auditId ? ` — audit ${auditId.slice(0, 8)}` : "" })}
             </p>
             {logs ? (
               <details className="details">
-                <summary>Journaux d'exécution</summary>
+                <summary>{t("Journaux d'exécution")}</summary>
                 <pre className="sandbox-logs">{logs}</pre>
               </details>
             ) : null}
             <details className="details">
-              <summary>JSON brut</summary>
+              <summary>{t("JSON brut")}</summary>
               <pre className="sandbox-logs">{JSON.stringify(result, null, 2)}</pre>
             </details>
           </div>
@@ -539,17 +538,17 @@ export function SandboxReviewPanel({
 
         <footer className="sandbox-panel__footer">
           <span className="ui-muted">
-            {analysis.limits.timeoutMs} ms max · approbation valable pour ce hash uniquement
+            {t("{timeoutMs} ms max · approbation valable pour ce hash uniquement", { timeoutMs: analysis.limits.timeoutMs })}
           </span>
           <div className="ui-actions">
             {running ? (
               <Button variant="secondary" onClick={() => abortRef.current?.abort()}>
-                Annuler
+                {t("Annuler")}
               </Button>
             ) : null}
             {result && !continued ? (
               <Button variant="secondary" onClick={() => void continueAgent()} disabled={running}>
-                Continuer avec l'agent
+                {t("Continuer avec l'agent")}
               </Button>
             ) : null}
             <Button
@@ -557,10 +556,10 @@ export function SandboxReviewPanel({
               onClick={() => void refuse()}
               disabled={running || refusing || analyzing}
             >
-              Refuser
+              {t("Refuser")}
             </Button>
             <Button onClick={() => void approve()} disabled={!canApprove}>
-              {running ? "Exécution…" : "Approuver et exécuter"}
+              {running ? t("Exécution…") : t("Approuver et exécuter")}
             </Button>
           </div>
         </footer>
@@ -591,7 +590,7 @@ export function SandboxAuditPanel({
       setRecords(response.records);
       setCount(response.count);
     } catch (reason) {
-      onLog("error", `Audit sandbox: ${String(reason)}`);
+      onLog("error", t("Audit sandbox: {reason}", { reason: String(reason) }));
     } finally {
       setBusy(false);
     }
@@ -606,9 +605,9 @@ export function SandboxAuditPanel({
     try {
       const response = await exportSandboxAudit({ projectId });
       setExportPath(response.path);
-      onLog("success", `Audit sandbox exporté (${response.count}).`);
+      onLog("success", t("Audit sandbox exporté ({count}).", { count: response.count }));
     } catch (reason) {
-      onLog("error", `Export audit: ${String(reason)}`);
+      onLog("error", t("Export audit: {reason}", { reason: String(reason) }));
     } finally {
       setBusy(false);
     }
@@ -617,22 +616,22 @@ export function SandboxAuditPanel({
   return (
     <Card>
       <CardHeader
-        eyebrow="Sandbox"
-        title="Journal d'audit des scripts"
-        description="Chaque décision et exécution est enregistrée localement avec le hash du code."
+        eyebrow={t("Sandbox")}
+        title={t("Journal d'audit des scripts")}
+        description={t("Chaque décision et exécution est enregistrée localement avec le hash du code.")}
         action={
           <div className="ui-actions">
             <Button variant="ghost" size="small" onClick={() => void load()} disabled={busy || disabled}>
-              Recharger
+              {t("Recharger")}
             </Button>
             <Button variant="secondary" size="small" onClick={() => void exportAudit()} disabled={busy || disabled}>
-              Exporter
+              {t("Exporter")}
             </Button>
           </div>
         }
       />
       {records.length === 0 ? (
-        <p className="ui-muted">Aucun script proposé ou exécuté pour ce projet.</p>
+        <p className="ui-muted">{t("Aucun script proposé ou exécuté pour ce projet.")}</p>
       ) : (
         <div className="sandbox-audit-list">
           {records.map((record) => (
@@ -648,15 +647,15 @@ export function SandboxAuditPanel({
                   {record.durationMs === null ? "" : `${Math.round(record.durationMs)} ms`}
                 </span>
               </summary>
-              <p>{record.purpose || "Sans objet déclaré."}</p>
-              {record.error ? <InlineAlert tone="danger" title="Échec de l'audit">{record.error}</InlineAlert> : null}
+              <p>{record.purpose || t("Sans objet déclaré.")}</p>
+              {record.error ? <InlineAlert tone="danger" title={t("Échec de l'audit")}>{record.error}</InlineAlert> : null}
               <details className="details">
-                <summary>Code audité</summary>
+                <summary>{t("Code audité")}</summary>
                 <CodeBlock code={record.code} />
               </details>
               {record.result ? (
                 <details className="details">
-                  <summary>Résultat</summary>
+                  <summary>{t("Résultat")}</summary>
                   <pre className="sandbox-logs">{JSON.stringify(record.result, null, 2)}</pre>
                 </details>
               ) : null}
@@ -665,7 +664,7 @@ export function SandboxAuditPanel({
         </div>
       )}
       <p className="ui-muted">
-        {count} entrée(s) au total.{exportPath ? ` Export : ${exportPath}` : ""}
+        {t("Entrées au total : {count}.{value}", { count, value: exportPath ? t(" Export : {exportPath}", { exportPath }) : "" })}
       </p>
     </Card>
   );

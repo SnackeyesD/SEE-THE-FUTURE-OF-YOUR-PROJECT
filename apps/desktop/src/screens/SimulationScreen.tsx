@@ -1,3 +1,4 @@
+import { parseNumber, t } from "@see/i18n";
 import type { Project, ProjectDataResult, ScenarioRecord } from "@see/protocol";
 import {
   Badge,
@@ -11,7 +12,7 @@ import {
   Stat,
 } from "@see/ui";
 import { useState } from "react";
-import { formatCurrency, formatDuration, formatNumber } from "../lib/format";
+import { formatCurrency, formatDuration, formatNumber, formatPercent } from "../lib/format";
 
 interface Props {
   project: Project;
@@ -39,7 +40,7 @@ export function SimulationScreen({
   const [runs, setRuns] = useState("10000");
   const [seed, setSeed] = useState("42");
   const [bins, setBins] = useState("40");
-  const parsedRuns = Number(runs.replace(/\s/g, ""));
+  const parsedRuns = parseNumber(runs);
   const parsedSeed = Number(seed);
   const parsedBins = Number(bins);
   const valid =
@@ -56,25 +57,25 @@ export function SimulationScreen({
     <div className="screen">
       <div className="screen__heading">
         <div>
-          <p className="ui-eyebrow">Simulation</p>
-          <h1>Monte Carlo local</h1>
+          <p className="ui-eyebrow">{t("Simulation")}</p>
+          <h1>{t("Monte Carlo local")}</h1>
           <p className="ui-muted">
-            Le moteur exécute le scénario sur cet appareil. Aucun appel IA, aucun coût fournisseur.
+            {t("Le moteur exécute le scénario sur cet appareil. Aucun appel IA, aucun coût fournisseur.")}
           </p>
         </div>
-        <Badge tone="ok">Moteur local</Badge>
+        <Badge tone="ok">{t("Moteur local")}</Badge>
       </div>
 
-      {error ? <InlineAlert tone="danger" title="Action impossible">{error}</InlineAlert> : null}
+      {error ? <InlineAlert tone="danger" title={t("Action impossible")}>{error}</InlineAlert> : null}
 
       {!scenario ? (
         <Card>
           <EmptyState
-            title="Hypothèses requises"
-            description="Enregistrez d'abord un scénario avec au moins une hypothèse."
+            title={t("Hypothèses requises")}
+            description={t("Enregistrez d'abord un scénario avec au moins une hypothèse.")}
             action={
               <Button variant="secondary" onClick={onBack}>
-                Retour aux hypothèses
+                {t("Retour aux hypothèses")}
               </Button>
             }
           />
@@ -83,36 +84,35 @@ export function SimulationScreen({
         <div className="split">
           <Card>
             <CardHeader
-              eyebrow="Paramètres"
+              eyebrow={t("Paramètres")}
               title={scenario.name}
-              description={`Scénario ${scenario.scenario.currency} · ${scenario.scenario.horizonMonths} mois · ${Object.keys(scenario.scenario.assumptions ?? {}).length} hypothèses`}
+              description={t("Scénario {currency} · {horizonMonths} mois · {length} hypothèses", { currency: scenario.scenario.currency, horizonMonths: scenario.scenario.horizonMonths, length: Object.keys(scenario.scenario.assumptions ?? {}).length })}
             />
             <div className="ui-field-grid">
               <Field
-                label="Nombre de simulations"
+                label={t("Nombre de simulations")}
                 value={runs}
                 inputMode="numeric"
                 onChange={(event) => setRuns(event.target.value)}
-                hint="De 1 à 1 000 000. 10 000 est un bon départ."
+                hint={t("De 1 à 1 000 000. 10 000 est un bon départ.")}
               />
               <Field
-                label="Graine aléatoire"
+                label={t("Graine aléatoire")}
                 value={seed}
                 inputMode="numeric"
                 onChange={(event) => setSeed(event.target.value)}
-                hint="Même graine = mêmes résultats."
+                hint={t("Même graine = mêmes résultats.")}
               />
               <Field
-                label="Classes d'histogramme"
+                label={t("Classes d'histogramme")}
                 value={bins}
                 inputMode="numeric"
                 onChange={(event) => setBins(event.target.value)}
-                hint="Entre 1 et 200."
+                hint={t("Entre 1 et 200.")}
               />
             </div>
-            <InlineAlert tone="neutral" title="Coût">
-              Cette étape ne consomme aucun token. Le coût IA éventuel reste visible dans les
-              réglages et le plafond du projet.
+            <InlineAlert tone="neutral" title={t("Coût")}>
+              {t("Cette étape ne consomme aucun token. Le coût IA éventuel reste visible dans les réglages et le plafond du projet.")}
             </InlineAlert>
             <div className="ui-actions ui-actions--end">
               <Button
@@ -121,35 +121,35 @@ export function SimulationScreen({
                 }
                 disabled={busy || !valid}
               >
-                Lancer la simulation
+                {t("Lancer la simulation")}
               </Button>
             </div>
-            {busy ? <ProgressBar value={progress ?? undefined} label="Calcul des scénarios" /> : null}
+            {busy ? <ProgressBar value={progress ?? undefined} label={t("Calcul des scénarios")} /> : null}
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Dernier passage" title="Résumé" />
+            <CardHeader eyebrow={t("Dernier passage")} title={t("Résumé")} />
             {run ? (
               <div className="ui-stack">
                 <Stat
-                  label="Profit moyen"
+                  label={t("Profit moyen")}
                   value={formatCurrency(run.result?.metrics.meanProfit ?? 0, project.currency)}
                 />
                 <Stat
-                  label="Probabilité de perte"
-                  value={`${Math.round((run.result?.metrics.lossProbability ?? 0) * 1000) / 10} %`}
+                  label={t("Probabilité de perte")}
+                  value={formatPercent(run.result?.metrics.lossProbability ?? 0)}
                   tone={(run.result?.metrics.lossProbability ?? 0) > 0.3 ? "danger" : "ok"}
                 />
-                <Stat label="Simulations" value={formatNumber(run.runs)} />
-                <Stat label="Durée moteur" value={formatDuration(run.durationMs)} />
+                <Stat label={t("Simulations")} value={formatNumber(run.runs)} />
+                <Stat label={t("Durée moteur")} value={formatDuration(run.durationMs)} />
                 <Button variant="secondary" onClick={onOpenResults}>
-                  Voir les graphiques
+                  {t("Voir les graphiques")}
                 </Button>
               </div>
             ) : (
               <EmptyState
-                title="Aucun résultat"
-                description="Lancez une simulation pour afficher la distribution, la sensibilité et la rentabilité."
+                title={t("Aucun résultat")}
+                description={t("Lancez une simulation pour afficher la distribution, la sensibilité et la rentabilité.")}
               />
             )}
           </Card>

@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { GatewayToolEntry } from "@see/protocol";
 import { Badge, Button, Table, type TableColumn } from "@see/ui";
 import { useCallback, useEffect, useState } from "react";
@@ -8,9 +9,9 @@ import { listGatewayTools, resetGatewayPermissions, setGatewayPermission } from 
 type Decision = "allow" | "ask" | "deny";
 
 const DECISION_LABELS: Record<Decision, string> = {
-  allow: "Autoriser",
-  ask: "Demander",
-  deny: "Refuser",
+  get allow() { return t("Autoriser"); },
+  get ask() { return t("Demander"); },
+  get deny() { return t("Refuser"); },
 };
 
 const ALL_CLIENTS = "*";
@@ -67,23 +68,23 @@ export function PermissionTable({ disabled, onError }: Props) {
   const columns: Array<TableColumn<GatewayToolEntry>> = [
     {
       key: "title",
-      header: "Outil",
+      header: t("Outil"),
       render: (tool) => (
         <span>
           {tool.title}{" "}
-          {tool.readOnly ? <Badge tone="neutral">lecture</Badge> : null}
+          {tool.readOnly ? <Badge tone="neutral">{t("lecture")}</Badge> : null}
         </span>
       ),
     },
     {
       key: "decision",
-      header: "Décision",
+      header: t("Décision"),
       width: "170px",
       render: (tool) => {
         const options: Decision[] = tool.approval ? ["allow", "ask", "deny"] : ["allow", "deny"];
         return (
           <select
-            aria-label={`Décision pour ${tool.title}`}
+            aria-label={t("Décision pour {title}", { title: tool.title })}
             value={tool.rule ?? tool.defaultPermission}
             disabled={disabled || busy}
             onChange={(event) => void change(tool, event.target.value as Decision)}
@@ -91,7 +92,7 @@ export function PermissionTable({ disabled, onError }: Props) {
             {options.map((option) => (
               <option key={option} value={option}>
                 {DECISION_LABELS[option]}
-                {option === tool.defaultPermission ? " (défaut)" : ""}
+                {option === tool.defaultPermission ? t(" (défaut)") : ""}
               </option>
             ))}
           </select>
@@ -104,15 +105,14 @@ export function PermissionTable({ disabled, onError }: Props) {
 
   return (
     <div className="external-agents__section">
-      <h3>Permissions par outil</h3>
+      <h3>{t("Permissions par outil")}</h3>
       <p className="ui-muted">
-        S'appliquent à tous les agents. « Demander » ouvre une fenêtre de validation dans
-        l'application.
+        {t("S'appliquent à tous les agents. « Demander » ouvre une fenêtre de validation dans l'application.")}
       </p>
-      <Table columns={columns} rows={tools} rowKey={(tool) => tool.name} empty="Aucun outil." />
+      <Table columns={columns} rows={tools} rowKey={(tool) => tool.name} empty={t("Aucun outil.")} />
       <div className="ui-actions">
         <Button variant="ghost" size="small" onClick={() => void reset()} disabled={disabled || busy || !changed}>
-          Rétablir les valeurs par défaut
+          {t("Rétablir les valeurs par défaut")}
         </Button>
       </div>
     </div>

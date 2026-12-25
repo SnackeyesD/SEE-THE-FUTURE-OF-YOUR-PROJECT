@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { ProjectRunCompareResult, RunRef } from "@see/protocol";
 import { Badge, Button, EmptyState, InlineAlert } from "@see/ui";
 import { useMemo } from "react";
@@ -41,8 +42,8 @@ function formatDelta(
 }
 
 function runLabel(run: RunRef): string {
-  const seed = run.seed === null ? "graine —" : `graine ${formatNumber(run.seed)}`;
-  const pinned = run.pinned ? " · épinglé" : "";
+  const seed = run.seed === null ? "graine —" : t("graine {seed}", { seed: formatNumber(run.seed) });
+  const pinned = run.pinned ? t(" · épinglé") : "";
   return `${formatDateTime(run.createdAt)} · ${seed} · ${run.engineVersion}${pinned}`;
 }
 
@@ -79,8 +80,8 @@ export function ComparisonView({
   if (runs.length === 0) {
     return (
       <EmptyState
-        title="Aucun run final à comparer"
-        description="Lancez un calcul final sur deux branches avec la même graine pour comparer leurs résultats."
+        title={t("Aucun run final à comparer")}
+        description={t("Lancez un calcul final sur deux branches avec la même graine pour comparer leurs résultats.")}
       />
     );
   }
@@ -94,13 +95,13 @@ export function ComparisonView({
           return (
             <div key={index} className="comparison-view__picker">
               <label className="ui-field">
-                <span>{index === 0 ? "Run A" : "Run B"}</span>
+                <span>{index === 0 ? t("Run A") : t("Run B")}</span>
                 <select
                   value={runIds[index] ?? ""}
                   onChange={(event) => onSelect(index, event.target.value)}
-                  aria-label={`Sélection du run ${index === 0 ? "A" : "B"}`}
+                  aria-label={t("Sélection du run {value}", { value: index === 0 ? "A" : "B" })}
                 >
-                  <option value="">Choisir un run final…</option>
+                  <option value="">{t("Choisir un run final…")}</option>
                   {runs.map((run) => (
                     <option key={run.id} value={run.id}>
                       {runLabel(run)}
@@ -110,14 +111,14 @@ export function ComparisonView({
               </label>
               {current ? (
                 <div className="comparison-view__pin">
-                  <span className="ui-muted">Run {current.id.slice(0, 8)}…</span>
+                  <span className="ui-muted">{t("Run {slice}…", { slice: current.id.slice(0, 8) })}</span>
                   {onPin ? (
                     <Button
                       variant="ghost"
                       size="small"
                       onClick={() => onPin(current, !current.pinned)}
                     >
-                      {current.pinned ? "Désépingler" : "Épingler ce run"}
+                      {current.pinned ? t("Désépingler") : t("Épingler ce run")}
                     </Button>
                   ) : null}
                 </div>
@@ -127,37 +128,33 @@ export function ComparisonView({
         })}
       </div>
 
-      {loading ? <p className="ui-muted">Chargement de la comparaison…</p> : null}
+      {loading ? <p className="ui-muted">{t("Chargement de la comparaison…")}</p> : null}
       {error ? (
-        <InlineAlert tone="danger" title="Comparaison impossible">
+        <InlineAlert tone="danger" title={t("Comparaison impossible")}>
           {error}
         </InlineAlert>
       ) : null}
 
       {comparison && !comparison.sameSeed ? (
-        <InlineAlert tone="warn" title="Graines différentes">
-          Les deux runs n'ont pas la même graine (
-          {comparison.runs.map((run) => formatNumber(run.seed ?? 0)).join(" vs ")}). Un
-          écart de graine est du bruit, pas une différence de scénario : relancez les
-          deux branches avec la même graine avant de conclure.
+        <InlineAlert tone="warn" title={t("Graines différentes")}>
+          {t("Les deux runs n'ont pas la même graine (")}
+          {comparison.runs.map((run) => formatNumber(run.seed ?? 0)).join(" vs ")}{t("). Un écart de graine est du bruit, pas une différence de scénario : relancez les deux branches avec la même graine avant de conclure.")}
         </InlineAlert>
       ) : null}
 
       {comparison && comparison.sameSeed && !comparison.sameEngineVersion ? (
-        <InlineAlert tone="warn" title="Versions de moteur différentes">
-          Les runs ont été calculés par des versions du moteur différentes (
-          {comparison.runs[0].engineVersion} vs {comparison.runs[1].engineVersion}).
-          Recalculez avec la version courante pour comparer.
+        <InlineAlert tone="warn" title={t("Versions de moteur différentes")}>
+          {t("Les runs ont été calculés par des versions du moteur différentes ({engineVersion} vs {engineVersion2}). Recalculez avec la version courante pour comparer.", { engineVersion: comparison.runs[0].engineVersion, engineVersion2: comparison.runs[1].engineVersion })}
         </InlineAlert>
       ) : null}
 
       {comparison && comparison.runs[0].result.model !== comparison.runs[1].result.model ? (
-        <InlineAlert tone="warn" title="Modèles de calcul différents">
-          Les deux runs ne reposent pas sur le même calcul (
+        <InlineAlert tone="warn" title={t("Modèles de calcul différents")}>
+          {t("Les deux runs ne reposent pas sur le même calcul (")}
           {comparison.runs
             .map((run) => modelOf(run.result.model)?.title ?? run.result.model)
             .join(" vs ")}
-          ). L'écart ne mesure pas seulement une différence d'hypothèses.
+          {t("). L'écart ne mesure pas seulement une différence d'hypothèses.")}
         </InlineAlert>
       ) : null}
 
@@ -165,15 +162,15 @@ export function ComparisonView({
         <div className="comparison-view__table">
           <table>
             <caption>
-              Deltas des métriques — run B par rapport au run A
+              {t("Deltas des métriques — run B par rapport au run A")}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Métrique</th>
-                <th scope="col">Run A</th>
-                <th scope="col">Run B</th>
-                <th scope="col">Delta</th>
-                <th scope="col">Delta relatif</th>
+                <th scope="col">{t("Métrique")}</th>
+                <th scope="col">{t("Run A")}</th>
+                <th scope="col">{t("Run B")}</th>
+                <th scope="col">{t("Delta")}</th>
+                <th scope="col">{t("Delta relatif")}</th>
               </tr>
             </thead>
             <tbody>
@@ -200,12 +197,12 @@ export function ComparisonView({
           </table>
           <div className="ui-muted comparison-view__badges">
             <Badge tone={comparison.sameSeed ? "ok" : "warn"}>
-              {comparison.sameSeed ? "graine identique" : "graine différente"}
+              {comparison.sameSeed ? t("graine identique") : t("graine différente")}
             </Badge>
             <Badge tone={comparison.sameEngineVersion ? "ok" : "warn"}>
               {comparison.sameEngineVersion
-                ? "même version de moteur"
-                : "versions de moteur différentes"}
+                ? t("même version de moteur")
+                : t("versions de moteur différentes")}
             </Badge>
           </div>
         </div>

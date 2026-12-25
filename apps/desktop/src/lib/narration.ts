@@ -17,13 +17,13 @@ function collectNumbers(value: unknown, target: Set<number>): void {
 
 const NUMBER_PATTERN = /\d[\d\s\u00a0\u202f.,]*/g;
 
-function normalizeToken(raw: string): string | null {
-  const trimmed = raw.replace(/[\s\u00a0\u202f]+/g, "").replace(/[.,]+$/g, "");
-  if (!trimmed) return null;
-  if (trimmed.includes(",") && trimmed.includes(".")) {
-    return trimmed.replace(/\./g, "").replace(",", ".");
-  }
-  return trimmed.replace(",", ".");
+/** Lectures possibles d'un nombre écrit : point ou virgule décimale, milliers groupés. */
+function readings(raw: string): number[] {
+  const text = raw.replace(/[\s\u00a0\u202f]+/g, "").replace(/[.,]+$/g, "");
+  if (!text) return [];
+  const candidates = [text.replace(/,/g, ""), text.replace(/\./g, "").replace(",", ".")];
+  if (/^\d+[.,]\d+$/.test(text)) candidates.push(text.replace(",", "."));
+  return candidates.map(Number).filter(Number.isFinite);
 }
 
 export function verifyNarration(text: string, result: unknown): string[] {
@@ -33,11 +33,9 @@ export function verifyNarration(text: string, result: unknown): string[] {
   const unknown: string[] = [];
   for (const match of cleaned.matchAll(NUMBER_PATTERN)) {
     const raw = match[0];
-    const token = normalizeToken(raw);
-    if (token === null) continue;
-    const parsed = Number(token);
-    if (!Number.isFinite(parsed)) continue;
-    if (!allowed.has(parsed) && !allowed.has(Math.round(parsed))) {
+    const values = readings(raw);
+    if (values.length === 0) continue;
+    if (!values.some((value) => allowed.has(value) || allowed.has(Math.round(value)))) {
       unknown.push(raw.trim());
     }
   }

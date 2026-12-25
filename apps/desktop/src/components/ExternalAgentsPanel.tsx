@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Badge, Button, Card, CardHeader, InlineAlert } from "@see/ui";
 import { useCallback, useEffect, useState } from "react";
 import type { GatewayPermissionEntry } from "@see/protocol";
@@ -44,13 +45,13 @@ export function mcpJsonConfig(command: string): string {
 }
 
 function stateLabel(status: GatewayPanelStatus): string {
-  if (!status.enabled) return "Désactivé";
-  if (!status.listening) return "Activé, en attente";
-  if (status.connections === 0) return "Activé, aucun agent connecté";
+  if (!status.enabled) return t("Désactivé");
+  if (!status.listening) return t("Activé, en attente");
+  if (status.connections === 0) return t("Activé, aucun agent connecté");
   const names = status.clients && status.clients.length > 0 ? ` (${status.clients.join(", ")})` : "";
   return status.connections === 1
-    ? `1 agent connecté${names}`
-    : `${status.connections} agents connectés${names}`;
+    ? t("1 agent connecté{names}", { names })
+    : t("{connections} agents connectés{names}", { connections: status.connections, names });
 }
 
 export function ExternalAgentsPanel({ disabled, onLog }: Props) {
@@ -85,7 +86,7 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
       onLog("success", success);
     } catch (reason) {
       setError(String(reason));
-      onLog("error", `Agents externes : ${String(reason)}`);
+      onLog("error", t("Agents externes : {reason}", { reason: String(reason) }));
     } finally {
       setBusy(false);
     }
@@ -100,7 +101,7 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
       setPermissions(
         (await listGatewayPermissions()).permissions.filter((item) => item.client !== "*"),
       );
-      onLog("success", `Autorisation retirée : ${gatewayToolLabel(entry.tool)} (${entry.client}).`);
+      onLog("success", t("Autorisation retirée : {tool} ({client}).", { tool: gatewayToolLabel(entry.tool), client: entry.client }));
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -111,31 +112,29 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
   return (
     <Card>
       <CardHeader
-        eyebrow="Agents externes"
-        title="Connecter un agent IA (MCP)"
-        description="Claude, Codex ou un autre agent peut lire vos projets et lancer des simulations. Les chiffres viennent toujours du moteur local."
+        eyebrow={t("Agents externes")}
+        title={t("Connecter un agent IA (MCP)")}
+        description={t("Claude, Codex ou un autre agent peut lire vos projets et lancer des simulations. Les chiffres viennent toujours du moteur local.")}
         action={
           status ? <Badge tone={enabled ? "ok" : "neutral"}>{stateLabel(status)}</Badge> : null
         }
       />
 
       {!ipcAvailable ? (
-        <InlineAlert title="Disponible dans l'application de bureau">
-          La passerelle n'existe pas en mode web.
+        <InlineAlert title={t("Disponible dans l'application de bureau")}>
+          {t("La passerelle n'existe pas en mode web.")}
         </InlineAlert>
       ) : null}
 
       {error ? (
-        <InlineAlert tone="danger" title="Passerelle indisponible">
+        <InlineAlert tone="danger" title={t("Passerelle indisponible")}>
           {error}
         </InlineAlert>
       ) : null}
 
       {status && !enabled ? (
-        <InlineAlert title="Désactivée par défaut">
-          Une fois activée, un agent lancé par vous pourra lire vos projets (brief, hypothèses,
-          résultats), lancer des simulations et proposer des changements que vous validez ici.
-          Il enverra ce qu'il lit à son propre fournisseur d'IA. Aucun port réseau n'est ouvert.
+        <InlineAlert title={t("Désactivée par défaut")}>
+          {t("Une fois activée, un agent lancé par vous pourra lire vos projets (brief, hypothèses, résultats), lancer des simulations et proposer des changements que vous validez ici. Il enverra ce qu'il lit à son propre fournisseur d'IA. Aucun port réseau n'est ouvert.")}
         </InlineAlert>
       ) : null}
 
@@ -144,16 +143,16 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
           onClick={() =>
             void run(
               () => setGatewayEnabled(!enabled),
-              enabled ? "Agents externes désactivés." : "Agents externes activés.",
+              enabled ? t("Agents externes désactivés.") : t("Agents externes activés."),
             )
           }
           disabled={disabled || busy || !status}
         >
-          {enabled ? "Désactiver" : "Activer les agents externes"}
+          {enabled ? t("Désactiver") : t("Activer les agents externes")}
         </Button>
         {enabled && !confirmRevoke ? (
           <Button variant="ghost" onClick={() => setConfirmRevoke(true)} disabled={disabled || busy}>
-            Révoquer l'accès
+            {t("Révoquer l'accès")}
           </Button>
         ) : null}
         {enabled && confirmRevoke ? (
@@ -164,15 +163,15 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
                 setConfirmRevoke(false);
                 void run(
                   revokeGatewayAccess,
-                  "Accès des agents révoqué : les agents connectés sont déconnectés.",
+                  t("Accès des agents révoqué : les agents connectés sont déconnectés."),
                 );
               }}
               disabled={disabled || busy}
             >
-              Confirmer : déconnecter tous les agents
+              {t("Confirmer : déconnecter tous les agents")}
             </Button>
             <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>
-              Annuler
+              {t("Annuler")}
             </Button>
           </>
         ) : null}
@@ -180,8 +179,8 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
 
       {permissions.length > 0 ? (
         <div>
-          <p>Toujours autorisé sans validation :</p>
-          <ul className="external-agents__rules" aria-label="Outils toujours autorisés">
+          <p>{t("Toujours autorisé sans validation :")}</p>
+          <ul className="external-agents__rules" aria-label={t("Outils toujours autorisés")}>
             {permissions.map((entry) => (
               <li key={`${entry.client}:${entry.tool}`}>
                 <span>
@@ -193,7 +192,7 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
                   onClick={() => void revokeRule(entry)}
                   disabled={disabled || busy}
                 >
-                  Retirer
+                  {t("Retirer")}
                 </Button>
               </li>
             ))}
@@ -203,23 +202,22 @@ export function ExternalAgentsPanel({ disabled, onLog }: Props) {
 
       {enabled && status?.command ? (
         <div>
-          <p>Claude Code :</p>
-          <pre className="sandbox-logs" aria-label="Commande Claude Code">
+          <p>{t("Claude Code :")}</p>
+          <pre className="sandbox-logs" aria-label={t("Commande Claude Code")}>
             {claudeCodeCommand(status.command)}
           </pre>
-          <p>Codex (fichier config.toml) :</p>
-          <pre className="sandbox-logs" aria-label="Configuration Codex">
+          <p>{t("Codex (fichier config.toml) :")}</p>
+          <pre className="sandbox-logs" aria-label={t("Configuration Codex")}>
             {codexTomlConfig(status.command)}
           </pre>
-          <p>Claude Desktop, Gemini CLI, Cursor (configuration JSON) :</p>
-          <pre className="sandbox-logs" aria-label="Configuration MCP JSON">
+          <p>{t("Claude Desktop, Gemini CLI, Cursor (configuration JSON) :")}</p>
+          <pre className="sandbox-logs" aria-label={t("Configuration MCP JSON")}>
             {mcpJsonConfig(status.command)}
           </pre>
           <p>
-            Aucun secret dans ces lignes : l'agent s'authentifie auprès de l'application ouverte.
-            {status.toolCount === 0
-              ? " Aucun outil n'est encore exposé dans cette version."
-              : ` ${status.toolCount} outils disponibles.`}
+            {t("Aucun secret dans ces lignes : l'agent s'authentifie auprès de l'application ouverte.{value}", { value: status.toolCount === 0
+              ? t(" Aucun outil n'est encore exposé dans cette version.")
+              : t(" {toolCount} outils disponibles.", { toolCount: status.toolCount }) })}
           </p>
         </div>
       ) : null}

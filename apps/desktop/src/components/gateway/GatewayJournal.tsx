@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { GatewayJournalEntry } from "@see/protocol";
 import { Button, Table, type TableColumn } from "@see/ui";
 import { useCallback, useEffect, useState } from "react";
@@ -8,10 +9,10 @@ import { clearGatewayJournal, listGatewayJournal } from "../../lib/ipc";
 import { gatewayToolLabel } from "./ApprovalCenter";
 
 const DECISION_LABELS: Record<string, string> = {
-  allow: "autorisé",
+  get allow() { return t("autorisé"); },
   ask: "validation",
-  deny: "refusé",
-  journey: "accord de parcours",
+  get deny() { return t("refusé"); },
+  get journey() { return t("accord de parcours"); },
 };
 
 const LIMIT = 100;
@@ -61,38 +62,38 @@ export function GatewayJournal({ disabled, onError }: Props) {
   };
 
   const columns: Array<TableColumn<GatewayJournalEntry>> = [
-    { key: "at", header: "Heure", render: (entry) => formatDateTime(entry.at) },
-    { key: "client", header: "Agent" },
-    { key: "tool", header: "Outil", render: (entry) => gatewayToolLabel(entry.tool) },
+    { key: "at", header: t("Heure"), render: (entry) => formatDateTime(entry.at) },
+    { key: "client", header: t("Agent") },
+    { key: "tool", header: t("Outil"), render: (entry) => gatewayToolLabel(entry.tool) },
     {
       key: "decision",
-      header: "Décision",
+      header: t("Décision"),
       render: (entry) => DECISION_LABELS[entry.decision] ?? entry.decision,
     },
-    { key: "durationMs", header: "Durée (ms)", mono: true },
+    { key: "durationMs", header: t("Durée (ms)"), mono: true },
     {
       key: "outcome",
-      header: "Résultat",
+      header: t("Résultat"),
       render: (entry) => (entry.outcome === "ok" ? "OK" : entry.outcome),
     },
   ];
 
   return (
     <div className="external-agents__section">
-      <h3>Journal des appels</h3>
+      <h3>{t("Journal des appels")}</h3>
       <p className="ui-muted">
-        Les {LIMIT} derniers appels, sans le contenu des demandes ni des réponses.
+        {t("Les {LIMIT} derniers appels, sans le contenu des demandes ni des réponses.", { LIMIT })}
       </p>
       <div className="ui-actions">
         <label className="external-agents__filter">
-          Agent{" "}
+          {t("Agent")}
           <select
-            aria-label="Filtrer par agent"
+            aria-label={t("Filtrer par agent")}
             value={client}
             onChange={(event) => setClient(event.target.value)}
             disabled={disabled}
           >
-            <option value="">Tous</option>
+            <option value="">{t("Tous")}</option>
             {clients.map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -101,15 +102,15 @@ export function GatewayJournal({ disabled, onError }: Props) {
           </select>
         </label>
         <Button variant="ghost" size="small" onClick={() => void load()} disabled={disabled}>
-          Actualiser
+          {t("Actualiser")}
         </Button>
         {confirming ? (
           <>
             <Button variant="danger" size="small" onClick={() => void clear()} disabled={busy}>
-              Confirmer : vider le journal
+              {t("Confirmer : vider le journal")}
             </Button>
             <Button variant="ghost" size="small" onClick={() => setConfirming(false)}>
-              Annuler
+              {t("Annuler")}
             </Button>
           </>
         ) : (
@@ -119,7 +120,7 @@ export function GatewayJournal({ disabled, onError }: Props) {
             onClick={() => setConfirming(true)}
             disabled={disabled || entries.length === 0}
           >
-            Vider le journal
+            {t("Vider le journal")}
           </Button>
         )}
       </div>
@@ -127,7 +128,7 @@ export function GatewayJournal({ disabled, onError }: Props) {
         columns={columns}
         rows={entries}
         rowKey={(entry, index) => `${entry.at}-${index}`}
-        empty="Aucun appel enregistré."
+        empty={t("Aucun appel enregistré.")}
       />
     </div>
   );

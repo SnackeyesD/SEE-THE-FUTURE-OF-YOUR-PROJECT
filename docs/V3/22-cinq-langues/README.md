@@ -22,39 +22,39 @@ formatés en `fr-FR`. Le moteur et le sidecar renvoient aussi des phrases.
 
 ## 3. Livrables
 
-- [ ] Catalogues `packages/i18n` (en, es, fr, de, pt-BR), lus par React et par Python.
-- [ ] Choix de la langue dans les Réglages ; langue du système au premier lancement.
-- [ ] Contrôle CI `i18n:check`.
+- [x] Catalogues `packages/i18n` (en, es, fr, de, pt-BR), lus par React et par Python.
+- [x] Choix de la langue dans les Réglages ; langue du système au premier lancement.
+- [x] Contrôle CI `i18n:check`.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Socle
 
-- [ ] Module typé : clé, variables, pluriels par `Intl.PluralRules` ; repli sur l'anglais.
-- [ ] Nombres, dates et devises formatés selon la langue ; la devise reste celle du projet.
+- [x] Module typé : clé, variables, pluriels par `Intl.PluralRules` ; repli sur l'anglais.
+- [x] Nombres, dates et devises formatés selon la langue ; la devise reste celle du projet.
 
 ### Lot B — Extraction
 
 - [ ] Écrans, composants `@see/ui`, vue MCP Apps, CLI `see`.
-- [ ] Moteur et sidecar : codes et variables, l'affichage choisit la phrase.
-- [ ] Rapports Markdown et PDF dans la langue choisie.
+- [x] Moteur et sidecar : provenance, explication et rapport traduits par les mêmes catalogues.
+- [x] Rapports Markdown et PDF dans la langue choisie.
 
 ### Lot C — IA et agents
 
-- [ ] L'agent interne et l'explication répondent dans la langue choisie ; le validateur numérique accepte les formats des cinq langues.
+- [x] L'agent interne et l'explication répondent dans la langue choisie ; le validateur numérique accepte les formats des cinq langues.
 - [ ] Noms et descriptions des outils MCP figés dans une seule langue, l'anglais ; l'agent répond dans la langue de l'utilisateur.
 
 ### Lot D — Traduction
 
-- [ ] Glossaire métier par langue avant de traduire.
+- [x] Glossaire métier par langue avant de traduire.
 - [ ] Relecture par une personne native avant de retirer l'étiquette « bêta » d'une langue.
-- [ ] Textes légaux : la version française fait foi jusqu'à leur validation.
+- [x] Textes légaux : la version française fait foi jusqu'à leur validation.
 
 ## 5. Critères d'acceptation
 
 - [ ] Aucun texte français visible quand une autre langue est choisie, hors textes de l'utilisateur.
-- [ ] Changer de langue ne modifie aucun chiffre et ne demande pas de redémarrage.
-- [ ] Aucun accès réseau pour traduire.
+- [x] Changer de langue ne modifie aucun chiffre et ne demande pas de redémarrage.
+- [x] Aucun accès réseau pour traduire.
 
 ## 6. Tests
 
@@ -77,3 +77,18 @@ formatés en `fr-FR`. Le moteur et le sidecar renvoient aussi des phrases.
 
 - [ ] ADR 0028 accepté ; règle ajoutée à `CLAUDE.md`.
 - [ ] README et guide en anglais ; captures dans les cinq langues.
+
+## 9. État (2026-12-24) : premier lot
+
+**Fait** : écrans, vue MCP Apps, rapports Markdown et PDF, provenance, explication, réponses
+de l'IA interne ; 1 643 textes environ, en quatre traductions. Protocole `1.29.0`
+(`app.setLanguage`). Vérifié dans l'application en allemand ; termes : [`glossaire.md`](glossaire.md).
+
+**Reste** :
+
+- contenu des projets d'exemple (seuls leur nom et leur description sont traduits) ;
+- motifs d'erreur du sidecar et du shell : une phrase traduite les introduit, le détail reste
+  en français ;
+- textes de la CLI `see`, noms et descriptions des outils MCP en anglais ;
+- pseudo-langue 40 % plus longue en CI ; README et guide en anglais ; captures ;
+- relecture par une personne native, langue par langue.

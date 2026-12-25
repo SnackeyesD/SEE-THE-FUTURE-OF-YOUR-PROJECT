@@ -1,3 +1,4 @@
+import { getLocale } from "@see/i18n";
 const EURO = "AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK AD MC SM VA ME XK";
 const BY_CURRENCY: Record<string, string> = {
   EUR: EURO,
@@ -69,6 +70,6 @@ export function currencyOptions(): CurrencyOption[] {
     typeof Intl.supportedValuesOf === "function"
       ? Intl.supportedValuesOf("currency")
       : Object.keys(BY_CURRENCY).sort();
-  const names = new Intl.DisplayNames(["fr"], { type: "currency" });
+  const names = new Intl.DisplayNames([getLocale()], { type: "currency" });
   return codes.map((code) => ({ code, label: `${code} — ${names.of(code) ?? code}` }));
 }

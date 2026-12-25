@@ -15,6 +15,7 @@ from functools import wraps
 from typing import Any
 
 from agent_core import AgentError, scrub_secrets
+from engine.i18n import LANGUAGES
 from engine.models import MODELS
 from providers import BudgetExceeded, ProviderError
 from pydantic import ValidationError
@@ -29,6 +30,7 @@ from . import (
     benchmark_service,
     explain_service,
     gateway_service,
+    language,
     model_choice_service,
     project_service,
     provenance_service,
@@ -864,6 +866,13 @@ def gateway_journey_list(_params: dict[str, Any], _context: RequestContext) -> d
     return gateway_service.journey_list()
 
 
+def app_set_language(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    requested = params.get("language")
+    if not isinstance(requested, str) or requested not in LANGUAGES:
+        raise RpcError(INVALID_PARAMS, "langue inconnue")
+    return {"language": language.set_language(requested)}
+
+
 def gateway_journey_stop(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
     journey_id = params.get("journeyId")
     if journey_id is not None and (not isinstance(journey_id, str) or not journey_id):
@@ -1016,6 +1025,7 @@ def benchmark_pack_import(params: dict[str, Any], _context: RequestContext) -> d
 def default_handlers() -> dict[str, Handler]:
     return {
         "ping": ping,
+        "app.setLanguage": app_set_language,
         "health": health,
         "log": log,
         "simulate": simulate,

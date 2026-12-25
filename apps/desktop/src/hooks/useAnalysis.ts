@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type {
   GoalLever,
   GoalObjective,
@@ -144,9 +145,9 @@ function humanize(error: unknown): string {
 }
 
 function cancellationMessage(reason: "analysis_cancelled" | "analysis_superseded" | "shutdown"): string {
-  if (reason === "analysis_superseded") return "Remplacée par une nouvelle analyse.";
-  if (reason === "shutdown") return "Le moteur s'est arrêté.";
-  return "Analyse annulée.";
+  if (reason === "analysis_superseded") return t("Remplacée par une nouvelle analyse.");
+  if (reason === "shutdown") return t("Le moteur s'est arrêté.");
+  return t("Analyse annulée.");
 }
 
 /**
@@ -396,7 +397,7 @@ export function useAnalysis(options: UseAnalysisOptions = {}): AnalysisControlle
           setSurface((state) => ({
             ...state,
             status: "error",
-            error: "Le moteur a refusé l'analyse.",
+            error: t("Le moteur a refusé l'analyse."),
           }));
         }
         return false;
@@ -506,7 +507,7 @@ export function useAnalysis(options: UseAnalysisOptions = {}): AnalysisControlle
           setGoal((state) => ({
             ...state,
             status: "error",
-            error: "Le moteur a refusé la recherche.",
+            error: t("Le moteur a refusé la recherche."),
           }));
         }
         return false;

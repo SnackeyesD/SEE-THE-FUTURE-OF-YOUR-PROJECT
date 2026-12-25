@@ -220,7 +220,7 @@ def test_service_report_uses_capacity_not_stock() -> None:
     text = build_markdown(ReportInput.model_validate(_payload(result=result)))
     assert "Capacité vendable par mois | 432,0 prestations" in text.replace("\u202f", " ")
     assert "Demande refusée sur l'horizon | non disponible" in text
-    assert "Prestations mensuelles au point mort" in text
+    assert "Ventes mensuelles au point mort (prestations)" in text
 
 
 def test_subscription_report_shows_clients_and_never_an_invented_lifetime() -> None:
@@ -231,7 +231,7 @@ def test_subscription_report_shows_clients_and_never_an_invented_lifetime() -> N
     text = build_markdown(ReportInput.model_validate(_payload(result=result)))
     assert "Clients actifs au dernier mois (P10 / P50 / P90) | 80 / 100 / 130" in text
     assert "Durée moyenne d'un abonnement | non disponible" in text
-    assert "Remboursement du coût d'acquisition | 2,0 mois" in text
+    assert "Remboursement du coût d'acquisition | 2 mois" in text
     assert "Clients actifs au point mort" in text
 
 

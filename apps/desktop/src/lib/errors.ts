@@ -1,3 +1,4 @@
+import { getLanguage, t } from "@see/i18n";
 import type { JSONRPCErrorObject } from "@see/protocol";
 
 /** Code des erreurs nées dans le shell Tauri ; le motif est dans `data.code`. */
@@ -71,12 +72,12 @@ function describe(
   switch (kind) {
     case "auth_error":
       return {
-        message: "Le fournisseur IA a refusé la clé API. Vérifiez-la dans les réglages.",
+        message: t("Le fournisseur IA a refusé la clé API. Vérifiez-la dans les réglages."),
         action: "settings",
       };
     case "api_key_missing":
       return {
-        message: "Aucune clé API n'est enregistrée pour ce profil. Ajoutez-la dans les réglages.",
+        message: t("Aucune clé API n'est enregistrée pour ce profil. Ajoutez-la dans les réglages."),
         action: "settings",
       };
     case "budget_exceeded":
@@ -85,32 +86,32 @@ function describe(
       return {
         message:
           retryAfter !== null
-            ? `Le fournisseur IA limite les requêtes. Réessayez dans ${Math.ceil(retryAfter)} s.`
-            : "Le fournisseur IA limite les requêtes. Réessayez dans un instant.",
+            ? t("Le fournisseur IA limite les requêtes. Réessayez dans {retryAfter} s.", { retryAfter: Math.ceil(retryAfter) })
+            : t("Le fournisseur IA limite les requêtes. Réessayez dans un instant."),
         action: "retry",
       };
     case "provider_down":
       return {
         message:
-          "Le fournisseur IA est injoignable (réseau ou service indisponible). Réessayez, ou utilisez un modèle local.",
+          t("Le fournisseur IA est injoignable (réseau ou service indisponible). Réessayez, ou utilisez un modèle local."),
         action: "retry",
       };
     case "context_overflow":
       return {
         message:
-          "La conversation dépasse la capacité du modèle. Choisissez un modèle avec plus de contexte dans les réglages.",
+          t("La conversation dépasse la capacité du modèle. Choisissez un modèle avec plus de contexte dans les réglages."),
         action: "settings",
       };
     case "model_not_found":
       return {
         message:
-          "Le modèle configuré n'existe pas ou a été retiré par le fournisseur. Choisissez-en un autre dans les réglages.",
+          t("Le modèle configuré n'existe pas ou a été retiré par le fournisseur. Choisissez-en un autre dans les réglages."),
         action: "settings",
       };
     case "quota_exceeded":
       return {
         message:
-          "Le quota gratuit du jour de ce fournisseur est épuisé. Passez à une offre payante, changez de fournisseur dans les réglages ou utilisez un modèle local.",
+          t("Le quota gratuit du jour de ce fournisseur est épuisé. Passez à une offre payante, changez de fournisseur dans les réglages ou utilisez un modèle local."),
         action: "settings",
       };
     case "invalid_request":
@@ -119,35 +120,35 @@ function describe(
       }
       break;
     case "agent_configuration":
-      return { message: `Configuration de l'agent incomplète : ${raw}`, action: "settings" };
+      return { message: t("Configuration de l'agent incomplète : {raw}", { raw }), action: "settings" };
     case "cancelled":
-      return { message: "Réponse annulée.", action: null };
+      return { message: t("Réponse annulée."), action: null };
     case "agent_busy":
       return {
-        message: "L'agent répond déjà à un message pour ce projet. Patientez quelques instants.",
+        message: t("L'agent répond déjà à un message pour ce projet. Patientez quelques instants."),
         action: null,
       };
     case "timeout":
       return {
-        message: "Le moteur local n'a pas répondu à temps. Votre saisie est conservée : réessayez.",
+        message: t("Le moteur local n'a pas répondu à temps. Votre saisie est conservée : réessayez."),
         action: "retry",
       };
     case "sidecar_stopped":
     case "sidecar_unavailable":
       return {
         message:
-          "Le moteur local s'est arrêté. Il redémarre automatiquement : réessayez dans un instant.",
+          t("Le moteur local s'est arrêté. Il redémarre automatiquement : réessayez dans un instant."),
         action: "retry",
       };
     case "gateway":
       return {
         message:
-          "La passerelle des agents externes n'a pas pu démarrer. Désactivez-la puis réactivez-la ; le détail est dans le journal.",
+          t("La passerelle des agents externes n'a pas pu démarrer. Désactivez-la puis réactivez-la ; le détail est dans le journal."),
         action: "retry",
       };
     case "keychain":
       return {
-        message: "Le trousseau du système est inaccessible. Déverrouillez-le puis réessayez.",
+        message: t("Le trousseau du système est inaccessible. Déverrouillez-le puis réessayez."),
         action: "retry",
       };
     default:
@@ -156,16 +157,23 @@ function describe(
   if (code === BUDGET_ERROR) return budgetExceeded();
   if (code === INTERNAL_ERROR) {
     return {
-      message: "Erreur interne du moteur local. Le détail est enregistré dans le journal.",
+      message: t("Erreur interne du moteur local. Le détail est enregistré dans le journal."),
       action: "retry",
     };
   }
-  return { message: raw, action: null };
+  return { message: explain(raw), action: null };
+}
+
+/** Les motifs techniques sont en français : ailleurs, une phrase traduite les introduit. */
+function explain(raw: string): string {
+  if (getLanguage() === "fr" || !raw) return raw;
+  const translated = t(raw);
+  return translated !== raw ? translated : t("L'opération a échoué. Détail technique : {raw}", { raw });
 }
 
 function budgetExceeded(): Described {
   return {
-    message: "Le budget IA de ce projet est atteint. Augmentez-le dans les réglages.",
+    message: t("Le budget IA de ce projet est atteint. Augmentez-le dans les réglages."),
     action: "settings",
   };
 }
