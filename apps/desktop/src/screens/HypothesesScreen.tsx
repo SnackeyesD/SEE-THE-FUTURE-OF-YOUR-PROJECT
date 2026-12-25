@@ -188,27 +188,6 @@ function provenanceFromRecord(record: BenchmarkRecord): BenchmarkProvenance {
   };
 }
 
-function geographyFromBrief(content: Record<string, unknown>): {
-  country?: string;
-  region?: string;
-} {
-  const geography = typeof content.geography === "string" ? content.geography : "";
-  const normalized = geography.toLowerCase();
-  if (normalized.includes("brazzaville")) {
-    return { country: "CG", region: "Brazzaville" };
-  }
-  if (normalized.includes("bangui")) {
-    return { country: "CF", region: "Bangui" };
-  }
-  if (normalized.includes("centrafrique") || normalized.includes("rca")) {
-    return { country: "CF" };
-  }
-  if (normalized.includes("congo")) {
-    return { country: "CG" };
-  }
-  return {};
-}
-
 function distributionFrom(row: Row, value: number): DistributionSpec | undefined {
   switch (row.kind) {
     case "normal":
@@ -262,6 +241,7 @@ export function HypothesesScreen({
   const [showOptional, setShowOptional] = useState(false);
   const [localError, setLocalError] = useState("");
   const [benchmarks, setBenchmarks] = useState<Record<string, BenchmarkRecord>>({});
+  const [uncovered, setUncovered] = useState("");
   const [savedProvenance, setSavedProvenance] = useState<Record<string, BenchmarkProvenance>>(
     () => provenanceFromScenario(scenario?.scenario ?? null),
   );
@@ -323,10 +303,7 @@ export function HypothesesScreen({
     else setIncoming(true);
   }, [load, project.id, scenario]);
 
-  const geography = useMemo(
-    () => geographyFromBrief(brief?.content ?? {}),
-    [brief?.content],
-  );
+  const place = typeof brief?.content.geography === "string" ? brief.content.geography.trim() : "";
 
   const scope = useMemo(() => {
     const content = brief?.content ?? {};
@@ -346,8 +323,9 @@ export function HypothesesScreen({
 
   useEffect(() => {
     const sector = model?.benchmarkSector;
-    if (!ipcAvailable || !geography.country || !sector) {
+    if (!ipcAvailable || !place || !sector) {
       setBenchmarks({});
+      setUncovered("");
       return;
     }
     let cancelled = false;
@@ -356,8 +334,7 @@ export function HypothesesScreen({
         try {
           const result = await benchmarkLookup({
             indicator: spec.key,
-            country: geography.country,
-            region: geography.region,
+            place,
             sector,
             subsector: model?.benchmarkSubsector ?? undefined,
           });
@@ -372,6 +349,7 @@ export function HypothesesScreen({
       }),
     ).then((entries) => {
       if (cancelled) return;
+      setUncovered(entries.some((entry) => entry !== null) ? "" : place);
       setBenchmarks(
         Object.fromEntries(entries.filter((entry): entry is [string, BenchmarkRecord] => entry !== null)),
       );
@@ -379,7 +357,7 @@ export function HypothesesScreen({
     return () => {
       cancelled = true;
     };
-  }, [geography.country, geography.region, model, modelName, scope.currency]);
+  }, [place, model, modelName, scope.currency]);
 
   const update = (key: string, patch: Partial<Row>) => {
     setRows((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
@@ -636,6 +614,11 @@ export function HypothesesScreen({
                 </div>
               }
             />
+            {uncovered ? (
+              <p className="ui-muted">
+                {t("Aucun référentiel ne couvre « {place} » dans la devise du projet. Saisissez vos propres valeurs : aucun chiffre d'un autre pays n'est repris.", { place: uncovered })}
+              </p>
+            ) : null}
             <div className="assumption-list">
               {visible.map((spec) => {
                 const row = rows[spec.key];

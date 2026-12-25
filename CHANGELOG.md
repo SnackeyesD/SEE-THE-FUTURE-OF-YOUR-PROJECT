@@ -8,6 +8,11 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Remarques des essais, phase 24** : sans pays connu, aucune valeur de référence d'un autre
+  pays n'est proposée, et l'écran Hypothèses le dit ; les agents MCP lancés avec un
+  environnement réduit trouvent l'application sous Linux ; la valeur d'une hypothèse reste
+  dans sa colonne dans un cockpit étroit. Nouveau contrôle `npm run layout:check` avec des
+  textes 40 % plus longs. Protocole `1.31.0`.
 - **Modèle « production et restauration », phase 23** : activité qui transforme des
   matières (café, food truck, atelier), limitée par la demande, la capacité et, au
   besoin, les matières disponibles, pertes comprises.

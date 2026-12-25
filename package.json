@@ -22,6 +22,7 @@
     "protocol:generate": "npm run generate -w @see/protocol",
     "protocol:check": "npm run check -w @see/protocol",
     "i18n:check": "npm run check -w @see/i18n",
+    "layout:check": "node apps/desktop/scripts/layout-check.mjs",
     "secrets:check": "node scripts/check-secrets.mjs",
     "catalog:generate": "uv run --project packages/engine python packages/engine/scripts/export_events.py --write",
     "catalog:check": "uv run --project packages/engine python packages/engine/scripts/export_events.py --check",

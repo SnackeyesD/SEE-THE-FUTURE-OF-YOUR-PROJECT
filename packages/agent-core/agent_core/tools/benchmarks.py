@@ -22,8 +22,8 @@ class BenchmarkInput(AgentModel):
     country: str | None = Field(
         default=None,
         description=(
-            "Code ISO 3166-1 alpha-2 en majuscules (CG, CF) ou GLOBAL. "
-            "Omets ce champ pour utiliser la géographie du brief."
+            "Code ISO 3166-1 alpha-2 en majuscules, celui du pays du projet, ou "
+            "GLOBAL. Omets ce champ pour utiliser la géographie du brief."
         ),
     )
     region: str | None = Field(

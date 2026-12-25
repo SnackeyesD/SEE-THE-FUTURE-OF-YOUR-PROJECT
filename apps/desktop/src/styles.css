@@ -1048,6 +1048,7 @@ textarea:focus {
 
 .cockpit-hypotheses__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-2);
@@ -1122,6 +1123,7 @@ textarea:focus {
 
 .tri-slider__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-2);

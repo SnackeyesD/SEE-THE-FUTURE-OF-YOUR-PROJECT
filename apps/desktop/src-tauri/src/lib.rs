@@ -661,10 +661,12 @@ async fn app_log_tail(lines: Option<usize>) -> Result<Vec<String>, IpcError> {
 
 /// Point d'entrée du pont `see-the-future mcp` (sans fenêtre ni sidecar).
 pub fn run_mcp_bridge() -> i32 {
+    keychain::restore_session_bus();
     bridge::run_mcp()
 }
 
 pub fn run_cli(args: &[String]) -> i32 {
+    keychain::restore_session_bus();
     cli::run(args)
 }
 

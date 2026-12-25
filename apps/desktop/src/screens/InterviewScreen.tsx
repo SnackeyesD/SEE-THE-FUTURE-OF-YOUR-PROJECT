@@ -96,7 +96,7 @@ function applyDelta(current: StreamState, delta: AgentDelta): StreamState {
 }
 
 const SUGGESTIONS = [
-  msg("Je veux ouvrir une boutique de vélos à Lyon avec 20 000 € de départ."),
+  msg("Je veux ouvrir une boutique de vélos avec un petit budget de départ."),
   msg("Mon idée : vendre des repas préparés près des bureaux."),
   msg("Je veux revendre du café de spécialité en ligne."),
 ];

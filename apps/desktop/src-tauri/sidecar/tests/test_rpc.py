@@ -139,7 +139,7 @@ def test_health_exposes_versions(sidecar: SidecarProcess) -> None:
     response = sidecar.call("health")
     result = response["result"]
     assert result["status"] == "ok"
-    assert result["protocolVersion"] == "1.30.0"
+    assert result["protocolVersion"] == "1.31.0"
     assert isinstance(result["pid"], int)
     assert result["sidecarVersion"]
 
@@ -963,7 +963,7 @@ def test_agent_benchmark_query_uses_brief_and_recovers_from_free_text(
                                     "valueProposition": "Livraison rapide",
                                     "revenueModel": "Marge sur les repas",
                                     "costStructure": "Achats et loyer",
-                                    "geography": "Congo",
+                                    "geography": "Brazzaville, Congo",
                                 }
                             ),
                         },

@@ -1,7 +1,7 @@
 /**
  * Pont app ⇆ librairie viz (refont phase 04).
  * Traduit les types du protocole en props des composants `@see/ui/viz` :
- * - formats métier (FCFA, %) fournis en callbacks ;
+ * - formats métier (devise, %) fournis en callbacks ;
  * - attribution de série STABLE par entité (standard-dataviz.md §attribution) ;
  * - aucune couleur : tout passe par les tokens via chart.css.
  */
