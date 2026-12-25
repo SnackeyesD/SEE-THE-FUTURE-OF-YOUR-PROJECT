@@ -52,7 +52,7 @@ V4.101 : [ADR 0026](../adr/0026-modeles-de-calcul.md) (modèles de calcul),
 | 15 — Acteurs simulés | à faire (V4.2) | [`README.md`](15-acteurs-simules/README.md) |
 | 16 — Export Excel | à faire (V4.2) | [`README.md`](16-export-excel/README.md) |
 | 17 — Export PowerPoint | à faire (V4.2) | [`README.md`](17-export-powerpoint/README.md) |
-| 18 — Moteur multi-modèles et devise | à faire (V4.101, avant la V4.2) | [`README.md`](18-moteur-multi-modeles/README.md) |
+| 18 — Moteur multi-modèles et devise | **terminée** (2026-12-24), protocole `1.25.0` | [`README.md`](18-moteur-multi-modeles/README.md) |
 | 19 — Modèle « service » | à faire (V4.101, avant la V4.2) | [`README.md`](19-modele-service/README.md) |
 | 20 — Choix du modèle | à faire (V4.101, avant la V4.2) | [`README.md`](20-choix-du-modele/README.md) |
 | 21 — Modèle « abonnement » | à faire (V4.101, avant la V4.2) | [`README.md`](21-modele-abonnement/README.md) |

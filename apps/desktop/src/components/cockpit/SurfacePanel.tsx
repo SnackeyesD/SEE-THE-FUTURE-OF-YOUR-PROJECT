@@ -2,7 +2,7 @@ import type { Scenario, SurfaceAxis, SurfaceMetric } from "@see/protocol";
 import { Button, Field, InlineAlert, ProgressBar, SelectField } from "@see/ui";
 import { useMemo, useState } from "react";
 
-import { ASSUMPTION_BY_KEY } from "../../lib/assumptions";
+import { inputLabel, modelInput } from "../../lib/models";
 import { formatNumber } from "../../lib/format";
 import { SURFACE_METRICS } from "../../lib/metrics";
 import {
@@ -51,10 +51,10 @@ function numericBounds(
   scenario: Scenario,
 ): { minimum: number; maximum: number } {
   const hypothesis = scenario.assumptions?.[key];
-  const spec = ASSUMPTION_BY_KEY.get(key);
+  const spec = modelInput(scenario.model, key);
   const value = hypothesis?.value ?? 0;
-  const minimum = spec?.min ?? hypothesis?.min ?? 0;
-  const maximum = spec?.max ?? hypothesis?.max ?? Math.max(value * 2, 1);
+  const minimum = spec?.minimum ?? hypothesis?.min ?? 0;
+  const maximum = spec?.maximum ?? hypothesis?.max ?? Math.max(value * 2, 1);
   return { minimum, maximum: Math.max(maximum, minimum + 1e-9) };
 }
 
@@ -174,8 +174,8 @@ export function SurfacePanel({
     });
   };
 
-  const xLabel = ASSUMPTION_BY_KEY.get(xAxis.key)?.label ?? xAxis.key;
-  const yLabel = ASSUMPTION_BY_KEY.get(yAxis.key)?.label ?? yAxis.key;
+  const xLabel = inputLabel(scenario.model, xAxis.key);
+  const yLabel = inputLabel(scenario.model, yAxis.key);
 
   const chooseView = (mode: SurfaceViewMode) => {
     setFallbackReason(null);
@@ -223,7 +223,7 @@ export function SurfacePanel({
         >
           {assumptionKeys.map((key) => (
             <option key={key} value={key}>
-              {ASSUMPTION_BY_KEY.get(key)?.label ?? key}
+              {inputLabel(scenario.model, key)}
             </option>
           ))}
         </SelectField>
@@ -250,7 +250,7 @@ export function SurfacePanel({
         >
           {assumptionKeys.map((key) => (
             <option key={key} value={key}>
-              {ASSUMPTION_BY_KEY.get(key)?.label ?? key}
+              {inputLabel(scenario.model, key)}
             </option>
           ))}
         </SelectField>

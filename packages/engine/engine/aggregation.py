@@ -8,7 +8,6 @@ from .models.base import BatchResult
 from .progressive import PartialAggregates
 from .run_sample import RunSample
 from .scenario import (
-    BreakEven,
     CashCdfPoint,
     ConvergenceState,
     Histogram,
@@ -24,12 +23,12 @@ _MONTHLY_FIELDS = (
     "profit_monthly",
     "demand_monthly",
     "sold_monthly",
-    "stock_end_monthly",
-    "stockout_monthly",
-    "lost_monthly",
     "tax_monthly",
     "costs_monthly",
 )
+
+_OPTIONAL_MONTHLY_FIELDS = ("stock_end_monthly", "stockout_monthly")
+"""Séries absentes d'un modèle sans stock : elles restent « non disponibles »."""
 
 CDF_POINTS = 64
 """Nombre cible de points de la CDF du minimum de trésorerie."""
@@ -145,15 +144,25 @@ def sample_prefix_indices(count: int, limit: int) -> np.ndarray | None:
     return np.linspace(0, count - 1, limit).round().astype(np.int64)
 
 
+def _accumulate(total: float | None, values: np.ndarray | None) -> float | None:
+    if values is None:
+        return total
+    return (total or 0.0) + float(values.sum())
+
+
+def _mean(total: float | None, runs: int) -> float | None:
+    return None if total is None else float(total / runs)
+
+
 @dataclass
 class AggregationState:
     horizon: int
     monthly_sums: dict[str, np.ndarray] = field(init=False)
     units_sold: float = 0.0
-    units_lost: float = 0.0
+    units_lost: float | None = None
     cash_end: float = 0.0
-    inventory_value: float = 0.0
-    stockout_months: float = 0.0
+    inventory_value: float | None = None
+    stockout_months: float | None = None
 
     def __post_init__(self) -> None:
         self.monthly_sums = {
@@ -163,11 +172,20 @@ class AggregationState:
     def add(self, batch: BatchResult) -> None:
         for name in _MONTHLY_FIELDS:
             self.monthly_sums[name] += getattr(batch, name).sum(axis=0)
+        for name in _OPTIONAL_MONTHLY_FIELDS:
+            values = getattr(batch, name)
+            if values is not None:
+                current = self.monthly_sums.get(name, 0.0)
+                self.monthly_sums[name] = current + values.sum(axis=0)
         self.units_sold += float(batch.units_sold.sum())
-        self.units_lost += float(batch.units_lost.sum())
         self.cash_end += float(batch.cash_end.sum())
-        self.inventory_value += float(batch.inventory_value_end.sum())
-        self.stockout_months += float(batch.stockout_monthly.sum())
+        self.units_lost = _accumulate(self.units_lost, batch.units_lost)
+        self.inventory_value = _accumulate(self.inventory_value, batch.inventory_value_end)
+        self.stockout_months = _accumulate(self.stockout_months, batch.stockout_monthly)
+
+    def monthly_mean(self, name: str, index: int, runs: int) -> float | None:
+        sums = self.monthly_sums.get(name)
+        return None if sums is None else float(sums[index] / runs)
 
 
 def run_min_cash(cash_monthly: np.ndarray) -> np.ndarray:
@@ -255,10 +273,10 @@ def build_metrics(
         mean_tax=mean_tax,
         mean_cash_end=float(state.cash_end / runs),
         mean_units_sold=float(state.units_sold / runs),
-        mean_units_lost=float(state.units_lost / runs),
-        mean_stockout_months=float(state.stockout_months / runs),
-        mean_end_stock=float(state.monthly_sums["stock_end_monthly"][-1] / runs),
-        mean_inventory_value=float(state.inventory_value / runs),
+        mean_units_lost=_mean(state.units_lost, runs),
+        mean_stockout_months=_mean(state.stockout_months, runs),
+        mean_end_stock=state.monthly_mean("stock_end_monthly", -1, runs),
+        mean_inventory_value=_mean(state.inventory_value, runs),
         mean_profit_margin=float(mean_profit / mean_revenue) if mean_revenue > 0 else 0.0,
         cash_negative_probability=float(np.mean(min_cash < 0)),
         mean_min_cash=float(min_cash.mean()),
@@ -402,10 +420,8 @@ def build_monthly(
                 mean_profit=float(state.monthly_sums["profit_monthly"][index] / runs),
                 mean_demand=float(state.monthly_sums["demand_monthly"][index] / runs),
                 mean_units_sold=float(state.monthly_sums["sold_monthly"][index] / runs),
-                mean_stock_end=float(state.monthly_sums["stock_end_monthly"][index] / runs),
-                stockout_probability=float(
-                    state.monthly_sums["stockout_monthly"][index] / runs
-                ),
+                mean_stock_end=state.monthly_mean("stock_end_monthly", index, runs),
+                stockout_probability=state.monthly_mean("stockout_monthly", index, runs),
                 profit_p10=float(profit_bands[0, index]),
                 profit_p50=float(profit_bands[1, index]),
                 profit_p90=float(profit_bands[2, index]),
@@ -494,28 +510,4 @@ def build_partial_aggregates(
             band_sample_limit=PARTIAL_BAND_SAMPLE_LIMIT,
         ),
         convergence=convergence,
-    )
-
-
-def build_break_even(samples: dict[str, np.ndarray]) -> BreakEven:
-    mean_price = float(samples["unit_price"].mean())
-    mean_cost = float(samples["unit_cost"].mean())
-    mean_logistics = float(samples["logistics_cost_per_unit"].mean())
-    mean_fixed = float(samples["fixed_costs_monthly"].mean())
-    unit_margin = mean_price - mean_cost - mean_logistics
-
-    if unit_margin > 0:
-        break_even_units = mean_fixed / unit_margin
-        break_even_revenue: float | None = break_even_units * mean_price
-    else:
-        break_even_units = None
-        break_even_revenue = None
-
-    return BreakEven(
-        monthly_fixed_costs=mean_fixed,
-        unit_margin=unit_margin,
-        break_even_units_monthly=(
-            float(break_even_units) if break_even_units is not None else None
-        ),
-        break_even_revenue_monthly=break_even_revenue,
     )

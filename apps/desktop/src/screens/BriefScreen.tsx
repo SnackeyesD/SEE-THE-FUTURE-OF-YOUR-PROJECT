@@ -60,7 +60,7 @@ const EMPTY: BriefForm = {
   constraints: "",
   notes: "",
   keyAssumptions: "",
-  currency: "XOF",
+  currency: "",
   horizonMonths: "12",
 };
 
@@ -85,7 +85,7 @@ function fromRecord(record: BriefRecord | null, project: Project): BriefForm {
     constraints: text("constraints"),
     notes: text("notes"),
     keyAssumptions: assumptions,
-    currency: text("currency") || project.currency || "XOF",
+    currency: text("currency") || project.currency,
     horizonMonths: String(content.horizonMonths ?? 12),
   };
 }
@@ -261,7 +261,7 @@ export function BriefScreen({ project, brief, busy, error, onSave, onNext }: Pro
                 label="Devise"
                 value={form.currency}
                 onChange={(event) => update("currency", event.target.value.toUpperCase())}
-                hint="Code ISO à 3 lettres, XOF par défaut"
+                hint="Code ISO à 3 lettres, ex. EUR, USD"
               />
               <Field
                 label="Horizon (mois)"

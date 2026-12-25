@@ -98,7 +98,7 @@ export function Surface3DView({
   metric,
   xLabel,
   yLabel,
-  currency = "XOF",
+  currency = "",
   onPick,
   onFallback,
 }: Surface3DViewProps) {

@@ -18,6 +18,7 @@ import {
   formatNumber,
   formatPercent,
 } from "../lib/format";
+import { inputLabel } from "../lib/models";
 import { verifyNarration } from "../lib/narration";
 
 interface Props {
@@ -146,7 +147,10 @@ export function ResultsScreen({
           />
         </Card>
         <Card className="chart-card">
-          <SensitivityTornado entries={result.sensitivity} />
+          <SensitivityTornado entries={result.sensitivity.map((entry) => ({
+              ...entry,
+              hypothesis: inputLabel(result.model, entry.hypothesis),
+            }))} />
         </Card>
         <Card className="chart-card chart-card--wide">
           <MonthlyProfitChart values={result.monthly.values} currency={result.currency} />
@@ -169,7 +173,7 @@ export function ResultsScreen({
             .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
             .slice(0, 8)
             .map((entry) => ({
-              hypothesis: entry.hypothesis,
+              hypothesis: inputLabel(result.model, entry.hypothesis),
               contribution: formatCurrency(entry.contribution, result.currency, { compact: true }),
               correlation: entry.correlation.toFixed(2),
             }))}

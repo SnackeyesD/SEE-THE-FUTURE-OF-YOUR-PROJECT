@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from engine import Scenario, SimulationResult, build_provenance
-from engine.models import MODELS
+from engine.models import MODELS, unit_label
 from pydantic import BaseModel, ValidationError
 from see_storage import ProjectStore, StorageError
 from see_storage.models import Project, SimulationRun
@@ -467,11 +467,12 @@ def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> 
                 "name": model.name,
                 "title": model.title,
                 "summary": model.summary,
+                "eventTargets": list(model.event_targets),
                 "inputs": [
                     {
                         "key": spec.key,
                         "label": spec.label,
-                        "unit": spec.unit.replace("FCFA", "devise du projet"),
+                        "unit": unit_label(spec.unit, "devise du projet"),
                         "required": spec.required,
                         "minimum": spec.minimum,
                         "maximum": spec.maximum,

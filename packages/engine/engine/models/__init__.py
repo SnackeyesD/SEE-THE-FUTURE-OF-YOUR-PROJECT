@@ -1,7 +1,15 @@
 from __future__ import annotations
 
 from ..errors import UnknownModelError
-from .base import BatchResult, InputSpec, SimulationModel
+from .base import (
+    INPUT_GROUPS,
+    BatchResult,
+    DeclaredModel,
+    InputSpec,
+    SimulationModel,
+    is_money,
+    unit_label,
+)
 from .retail_depot import RetailDepotModel
 
 MODELS: dict[str, SimulationModel] = {
@@ -16,4 +24,15 @@ def get_model(name: str) -> SimulationModel:
         raise UnknownModelError(name) from exc
 
 
-__all__ = ["BatchResult", "InputSpec", "MODELS", "RetailDepotModel", "SimulationModel", "get_model"]
+__all__ = [
+    "INPUT_GROUPS",
+    "MODELS",
+    "BatchResult",
+    "DeclaredModel",
+    "InputSpec",
+    "RetailDepotModel",
+    "SimulationModel",
+    "get_model",
+    "is_money",
+    "unit_label",
+]

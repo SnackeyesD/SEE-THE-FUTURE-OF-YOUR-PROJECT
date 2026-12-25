@@ -51,6 +51,7 @@ import { useViewHotkeys } from "./hooks/useViewHotkeys";
 import { installCrashLogger, installTechnicalLogger } from "./lib/crashlog";
 import { toIpcError, type ErrorAction } from "./lib/errors";
 import { downloadBase64, downloadText } from "./lib/download";
+import { DEFAULT_MODEL } from "./lib/models";
 import { BriefScreen } from "./screens/BriefScreen";
 import { BranchesScreen } from "./screens/BranchesScreen";
 import { TokenBoard } from "./components/TokenBoard";
@@ -506,11 +507,11 @@ export function App() {
   });
 
   const handleCreateProject = useCallback(
-    async (name: string, description: string) => {
+    async (name: string, description: string, currency: string) => {
       setBusy(true);
       setError("");
       try {
-        const result = await createProject(name, description);
+        const result = await createProject(name, currency, description);
         pushLog("success", `Projet « ${result.project.name} » créé.`);
         await loadProjects();
         await openProject(result.project);
@@ -771,7 +772,7 @@ export function App() {
         const saved = await saveProjectScenario({
           projectId: activeProject.id,
           name,
-          model: scenario.model ?? "retail_depot",
+          model: scenario.model ?? DEFAULT_MODEL,
           scenario,
           ...(openedScenario ? { scenarioId: openedScenario.id } : {}),
         });

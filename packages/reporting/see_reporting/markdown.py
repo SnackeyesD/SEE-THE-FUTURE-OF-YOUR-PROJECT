@@ -7,7 +7,8 @@ rapport est une fonction pure des faits persistés.
 
 from __future__ import annotations
 
-from engine import DistributionSpec, ScenarioEvent
+from engine import DistributionSpec, ScenarioEvent, get_model, unit_label
+from engine.models import InputSpec
 
 from .formatting import (
     format_date,
@@ -114,25 +115,18 @@ def _scope(lines: list[str]) -> None:
     )
 
 
-def _input_unit(key: str) -> str | None:
+def _format_input(value: float, spec: InputSpec | None, currency: str) -> str:
     """Unité déclarée par le moteur, jamais devinée par le rapport."""
 
-    try:
-        from engine.models.retail_depot import INPUTS
-    except Exception:  # pragma: no cover - modèle alternatif éventuel
-        return None
-    spec = INPUTS.get(key)
-    return spec.unit if spec is not None else None
-
-
-def _format_with_unit(value: float, unit: str | None, currency: str) -> str:
-    if unit is None or unit.startswith("FCFA"):
-        return format_money(value, currency, decimals=2)
-    if unit == "fraction":
-        return format_ratio(value, 2)
-    if unit == "sans unité":
+    if spec is None:
         return format_number(value, 2)
-    return f"{format_number(value, 2)} {unit}"
+    if spec.unit == "currency":
+        return format_money(value, currency, decimals=2)
+    if spec.unit == "fraction":
+        return format_ratio(value, 2)
+    if spec.unit == "sans unité":
+        return format_number(value, 2)
+    return f"{format_number(value, 2)} {unit_label(spec.unit, currency)}"
 
 
 def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
@@ -147,18 +141,19 @@ def _assumptions(lines: list[str], report: ReportInput, currency: str) -> None:
             "|---|---|---|---|---|---|",
         ]
     )
+    model = get_model(scenario.model)
     for key in sorted(scenario.assumptions):
         hypothesis = scenario.assumptions[key]
-        unit = _input_unit(key)
-        value = _format_with_unit(hypothesis.value, unit, currency)
+        spec = model.input(key)
+        value = _format_input(hypothesis.value, spec, currency)
         bounds: list[str] = []
         if hypothesis.min is not None:
             bounds.append(
-                f"min {_format_with_unit(hypothesis.min, unit, currency)}"
+                f"min {_format_input(hypothesis.min, spec, currency)}"
             )
         if hypothesis.max is not None:
             bounds.append(
-                f"max {_format_with_unit(hypothesis.max, unit, currency)}"
+                f"max {_format_input(hypothesis.max, spec, currency)}"
             )
         provenance = hypothesis.provenance
         source = hypothesis.source or "non renseignée"

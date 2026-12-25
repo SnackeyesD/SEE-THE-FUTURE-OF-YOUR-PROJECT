@@ -22,6 +22,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from .errors import UnknownModelError
+from .models import get_model
 from .scenario import Scenario, SimulationResult
 
 ROUNDING_TOLERANCE = 0.001
@@ -287,12 +289,11 @@ def _benchmark_payload(hypothesis: Any) -> dict[str, Any] | None:
     }
 
 
-def _input_label(key: str) -> str:
+def _input_label(model: str, key: str) -> str:
     try:
-        from .models.retail_depot import INPUTS
-    except Exception:  # pragma: no cover - modèle alternatif éventuel
+        spec = get_model(model).input(key)
+    except UnknownModelError:
         return key
-    spec = INPUTS.get(key)
     return spec.label if spec is not None else key
 
 
@@ -318,8 +319,6 @@ def build_provenance(
         drawn_max = hypothesis.max
         if drawn_min is None or drawn_max is None:
             try:
-                from .models import get_model
-
                 model_min, model_max = get_model(scenario.model).bounds(key)
             except Exception:  # pragma: no cover - modèle inconnu
                 model_min, model_max = None, None
@@ -332,7 +331,7 @@ def build_provenance(
         inputs.append(
             {
                 "key": key,
-                "label": _input_label(key),
+                "label": _input_label(scenario.model, key),
                 "value": hypothesis.value,
                 "drawnRange": [float(drawn_min), float(drawn_max)],
                 "source": _input_source(hypothesis),

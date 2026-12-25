@@ -50,7 +50,7 @@ pub const COMMANDS: &[Command] = &[
         words: &["project", "new"],
         tool: "create_project",
         positionals: &["name"],
-        summary: "Proposer un projet vide, --currency XOF (validation dans l'app)",
+        summary: "Proposer un projet vide, --currency EUR (validation dans l'app)",
     },
     Command {
         words: &["propose", "brief"],

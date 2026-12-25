@@ -29,7 +29,7 @@ from .goal_seek import (
     Objective,
     goal_seek,
 )
-from .models import get_model
+from .models import get_model, unit_label
 from .progressive import (
     QUALITY_PROFILES,
     CancelToken,
@@ -132,5 +132,6 @@ __all__ = [
     "simulate",
     "surface",
     "to_camel",
+    "unit_label",
     "validate_explanation",
 ]

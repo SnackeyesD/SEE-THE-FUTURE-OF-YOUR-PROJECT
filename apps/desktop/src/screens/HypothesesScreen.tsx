@@ -4,6 +4,7 @@ import type {
   BriefRecord,
   DistributionSpec,
   Hypothesis,
+  ModelInput,
   Project,
   Scenario,
   ScenarioRecord,
@@ -18,9 +19,9 @@ import {
   SelectField,
 } from "@see/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ASSUMPTION_SPECS as SPECS } from "../lib/assumptions";
 import { formatDateTime } from "../lib/format";
 import { benchmarkLookup, ipcAvailable } from "../lib/ipc";
+import { DEFAULT_MODEL, isMoneyUnit, modelInputs, modelOf, unitLabel } from "../lib/models";
 
 interface Props {
   project: Project;
@@ -52,15 +53,24 @@ interface Row {
 
 type Rows = Record<string, Row>;
 
-function defaultRows(): Rows {
+function bounds(value: number): Pick<Row, "low" | "high" | "spread"> {
+  if (!Number.isFinite(value)) return { low: "", high: "", spread: "" };
+  return {
+    low: String(Number((value * 0.8).toFixed(4))),
+    high: String(Number((value * 1.2).toFixed(4))),
+    spread: String(Number((value * 0.1).toFixed(4))),
+  };
+}
+
+/** Une hypothèse requise reste vide : aucun montant n'est proposé à la place de l'utilisateur. */
+function defaultRows(specs: ModelInput[]): Rows {
   const rows: Rows = {};
-  for (const spec of SPECS) {
+  for (const spec of specs) {
+    const value = spec.default ?? Number.NaN;
     rows[spec.key] = {
-      value: String(spec.defaultValue),
+      value: spec.default === null ? "" : String(spec.default),
       kind: "none",
-      low: String(Number((spec.defaultValue * 0.8).toFixed(4))),
-      high: String(Number((spec.defaultValue * 1.2).toFixed(4))),
-      spread: String(Number((spec.defaultValue * 0.1).toFixed(4))),
+      ...bounds(value),
     };
   }
   return rows;
@@ -75,37 +85,47 @@ function isBrokenLognormal(hypothesis: Hypothesis): boolean {
   return law?.kind === "lognormal" && law.mean === hypothesis.value;
 }
 
+function sameNumber(a: string, b: string): boolean {
+  return Object.is(parseNumber(a), parseNumber(b));
+}
+
 function sameRow(a: Row, b: Row): boolean {
-  if (a.kind !== b.kind || parseNumber(a.value) !== parseNumber(b.value)) return false;
+  if (a.kind !== b.kind || !sameNumber(a.value, b.value)) return false;
   if (a.kind === "uniform" || a.kind === "triangular") {
-    return parseNumber(a.low) === parseNumber(b.low) && parseNumber(a.high) === parseNumber(b.high);
+    return sameNumber(a.low, b.low) && sameNumber(a.high, b.high);
   }
   if (a.kind === "normal" || a.kind === "lognormal") {
-    return parseNumber(a.spread) === parseNumber(b.spread);
+    return sameNumber(a.spread, b.spread);
   }
   return true;
 }
 
 function sameRows(a: Rows, b: Rows): boolean {
-  return SPECS.every((spec) => sameRow(a[spec.key], b[spec.key]));
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => key in b && sameRow(a[key], b[key]))
+  );
 }
 
 function rowsFromScenario(scenario: Scenario | null): Rows {
-  const rows = defaultRows();
+  const specs = modelInputs(scenario?.model);
+  const rows = defaultRows(specs);
   if (!scenario) return rows;
-  for (const spec of SPECS) {
+  for (const spec of specs) {
     const hypothesis = scenario.assumptions?.[spec.key];
     if (!hypothesis) continue;
     const distribution = hypothesis.distribution;
+    const usual = bounds(hypothesis.value);
     rows[spec.key] = {
       value: String(hypothesis.value),
       kind: distribution?.kind ?? "none",
-      low: String(distribution?.low ?? hypothesis.min ?? spec.defaultValue * 0.8),
-      high: String(distribution?.high ?? hypothesis.max ?? spec.defaultValue * 1.2),
+      low: String(distribution?.low ?? hypothesis.min ?? usual.low),
+      high: String(distribution?.high ?? hypothesis.max ?? usual.high),
       spread: String(
         isBrokenLognormal(hypothesis)
           ? Number(((distribution?.sigma ?? 0) / hypothesis.value).toFixed(4))
-          : (distribution?.std ?? distribution?.sigma ?? spec.defaultValue * 0.1),
+          : (distribution?.std ?? distribution?.sigma ?? usual.spread),
       ),
     };
   }
@@ -113,7 +133,7 @@ function rowsFromScenario(scenario: Scenario | null): Rows {
 }
 
 function parseNumber(raw: string): number {
-  return Number(raw.replace(",", "."));
+  return raw.trim() ? Number(raw.replace(",", ".")) : Number.NaN;
 }
 
 const RELIABILITY_CONFIDENCE: Record<BenchmarkRecord["reliability"], number> = {
@@ -208,6 +228,9 @@ export function HypothesesScreen({
   onNext,
   onBack,
 }: Props) {
+  const modelName = scenario?.scenario.model ?? DEFAULT_MODEL;
+  const model = modelOf(modelName);
+  const specs = modelInputs(modelName);
   const [name, setName] = useState(scenario?.name ?? `${project.name} — base`);
   const [rows, setRows] = useState<Rows>(() => rowsFromScenario(scenario?.scenario ?? null));
   const [showOptional, setShowOptional] = useState(false);
@@ -260,38 +283,6 @@ export function HypothesesScreen({
     [brief?.content],
   );
 
-  useEffect(() => {
-    if (!ipcAvailable || !geography.country) {
-      setBenchmarks({});
-      return;
-    }
-    let cancelled = false;
-    void Promise.all(
-      SPECS.map(async (spec): Promise<[string, BenchmarkRecord] | null> => {
-        try {
-          const result = await benchmarkLookup({
-            indicator: spec.key,
-            country: geography.country,
-            region: geography.region,
-            sector: "retail",
-            subsector: "alimentation_generale",
-          });
-          return result.found && result.record ? [spec.key, result.record] : null;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((entries) => {
-      if (cancelled) return;
-      setBenchmarks(
-        Object.fromEntries(entries.filter((entry): entry is [string, BenchmarkRecord] => entry !== null)),
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [geography.country, geography.region]);
-
   const scope = useMemo(() => {
     const content = brief?.content ?? {};
     const briefCurrency =
@@ -307,6 +298,43 @@ export function HypothesesScreen({
         (Number.isFinite(briefHorizon) && briefHorizon > 0 ? briefHorizon : 12),
     };
   }, [brief, project.currency, scenario]);
+
+  useEffect(() => {
+    const sector = model?.benchmarkSector;
+    if (!ipcAvailable || !geography.country || !sector) {
+      setBenchmarks({});
+      return;
+    }
+    let cancelled = false;
+    void Promise.all(
+      modelInputs(modelName).map(async (spec): Promise<[string, BenchmarkRecord] | null> => {
+        try {
+          const result = await benchmarkLookup({
+            indicator: spec.key,
+            country: geography.country,
+            region: geography.region,
+            sector,
+            subsector: model?.benchmarkSubsector ?? undefined,
+          });
+          const record = result.found ? result.record : null;
+          // Un montant de référence dans une autre devise n'est jamais converti.
+          const comparable =
+            !isMoneyUnit(spec.unit) || record?.currency === scope.currency;
+          return record && comparable ? [spec.key, record] : null;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((entries) => {
+      if (cancelled) return;
+      setBenchmarks(
+        Object.fromEntries(entries.filter((entry): entry is [string, BenchmarkRecord] => entry !== null)),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [geography.country, geography.region, model, modelName, scope.currency]);
 
   const update = (key: string, patch: Partial<Row>) => {
     setRows((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
@@ -349,8 +377,9 @@ export function HypothesesScreen({
 
   const assumptions = useMemo(() => {
     const result: Record<string, Hypothesis> = {};
-    for (const spec of SPECS) {
+    for (const spec of specs) {
       const row = rows[spec.key];
+      if (!row) continue;
       const value = parseNumber(row.value);
       if (!Number.isFinite(value)) continue;
       const saved = scenario?.scenario.assumptions?.[spec.key];
@@ -381,15 +410,16 @@ export function HypothesesScreen({
       };
     }
     return result;
-  }, [applied, benchmarks, incoming, rows, savedProvenance, savedRows, scenario]);
+  }, [applied, benchmarks, incoming, rows, savedProvenance, savedRows, scenario, specs]);
 
   const validate = (): string => {
-    for (const spec of SPECS) {
+    for (const spec of specs) {
       const row = rows[spec.key];
+      if (!row) continue;
       const value = parseNumber(row.value);
       if (!Number.isFinite(value)) return `${spec.label}: valeur numérique requise.`;
-      if (spec.min !== undefined && value < spec.min) return `${spec.label}: minimum ${spec.min}.`;
-      if (spec.max !== undefined && value > spec.max) return `${spec.label}: maximum ${spec.max}.`;
+      if (value < spec.minimum) return `${spec.label}: minimum ${spec.minimum}.`;
+      if (spec.maximum !== null && value > spec.maximum) return `${spec.label}: maximum ${spec.maximum}.`;
       if (row.kind === "uniform" || row.kind === "triangular") {
         const low = parseNumber(row.low);
         const high = parseNumber(row.high);
@@ -425,7 +455,7 @@ export function HypothesesScreen({
     const content: Scenario = {
       schemaVersion: events.length > 0 ? "1.1.0" : (existing?.schemaVersion ?? "1.0.0"),
       name: name.trim(),
-      model: "retail_depot",
+      model: modelName,
       currency: scope.currency,
       horizonMonths: scope.horizonMonths,
       assumptions,
@@ -436,7 +466,7 @@ export function HypothesesScreen({
     return onSave(name.trim(), content);
   };
 
-  const visible = showOptional ? SPECS : SPECS.filter((spec) => spec.required);
+  const visible = showOptional ? specs : specs.filter((spec) => spec.required);
   const message = localError || error;
   const hasBenchmarks = Object.keys(benchmarks).length > 0;
 
@@ -472,11 +502,11 @@ export function HypothesesScreen({
         <CardHeader
           eyebrow="Scénario"
           title="Nom et périmètre"
-          description={`Le moteur retail_depot calcule stock, ventes, coûts et trésorerie sur ${scope.horizonMonths} mois.`}
+          description={`${model?.summary ?? ""} Horizon : ${scope.horizonMonths} mois.`}
         />
         <div className="ui-field-grid">
           <Field label="Nom du scénario" value={name} onChange={(event) => setName(event.target.value)} />
-          <Field label="Modèle" value="Dépôt de revente (retail_depot)" readOnly />
+          <Field label="Modèle" value={model?.title ?? modelName} readOnly />
         </div>
       </Card>
 
@@ -503,13 +533,14 @@ export function HypothesesScreen({
         <div className="assumption-list">
           {visible.map((spec) => {
             const row = rows[spec.key];
+            if (!row) return null;
             const record = benchmarks[spec.key];
             const isApplied = applied.has(spec.key);
             return (
               <div className="assumption-row" key={spec.key}>
                 <div className="assumption-row__label">
                   <strong>{spec.label}</strong>
-                  <span className="ui-muted">{spec.unit}{spec.required ? " · requis" : ""}</span>
+                  <span className="ui-muted">{unitLabel(spec.unit, scope.currency)}{spec.required ? " · requis" : ""}</span>
                   {record ? (
                     <div className="ui-actions">
                       <Badge tone="accent">référence signée</Badge>
@@ -548,7 +579,14 @@ export function HypothesesScreen({
                         : kind === "normal" && row.kind === "lognormal"
                           ? { spread: String(Number((parseNumber(row.value) * 0.1).toFixed(4))) }
                           : {};
-                    update(spec.key, { kind, ...spread });
+                    const usual = bounds(parseNumber(row.value));
+                    update(spec.key, {
+                      kind,
+                      low: row.low || usual.low,
+                      high: row.high || usual.high,
+                      spread: row.spread || usual.spread,
+                      ...spread,
+                    });
                   }}
                 >
                   {DISTRIBUTIONS.map(([value, label]) => (

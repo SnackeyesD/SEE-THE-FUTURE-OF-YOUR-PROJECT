@@ -1,16 +1,25 @@
+const CODE = /^[A-Za-z]{3}$/;
+
+/** Décimales d'usage de la devise : 0 pour le yen ou le franc CFA, 2 pour l'euro. */
+function currencyDigits(code: string): number {
+  return (
+    new Intl.NumberFormat("fr-FR", { style: "currency", currency: code }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  );
+}
+
 export function formatCurrency(
   value: number,
-  currency = "XOF",
+  currency: string,
   options: { compact?: boolean; maximumFractionDigits?: number } = {},
 ): string {
-  const code = /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : "XOF";
-  const digits =
-    options.maximumFractionDigits ??
-    (code === "XOF" || code === "XAF" ? 0 : 2);
+  // Une devise inconnue n'est jamais remplacée par une autre.
+  if (!CODE.test(currency)) return `${formatNumber(value, 2)} ${currency}`.trim();
+  const code = currency.toUpperCase();
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",
     currency: code,
-    maximumFractionDigits: digits,
+    maximumFractionDigits: options.maximumFractionDigits ?? currencyDigits(code),
     notation: options.compact ? "compact" : "standard",
   }).format(value);
 }

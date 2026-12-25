@@ -95,9 +95,9 @@ function applyDelta(current: StreamState, delta: AgentDelta): StreamState {
 }
 
 const SUGGESTIONS = [
-  "Je veux ouvrir un dépôt de boissons à Abidjan avec 500 000 FCFA.",
+  "Je veux ouvrir une boutique de vélos à Lyon avec 20 000 € de départ.",
   "Mon idée : vendre des repas préparés près des bureaux.",
-  "Je veux tester un petit élevage de poulets de chair.",
+  "Je veux revendre du café de spécialité en ligne.",
 ];
 
 export function InterviewScreen({

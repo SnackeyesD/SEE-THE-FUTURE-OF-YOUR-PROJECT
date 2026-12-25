@@ -620,7 +620,10 @@ async def _run_turn(
 
     def save_scenario(content: dict[str, Any]) -> None:
         record = store.scenarios.add(
-            project_id, str(content.get("name", "Scénario")), "retail_depot", content
+            project_id,
+            str(content.get("name", "Scénario")),
+            str(content.get("model") or "retail_depot"),
+            content,
         )
         context.scenario = content
         context.scenario_id = record.id

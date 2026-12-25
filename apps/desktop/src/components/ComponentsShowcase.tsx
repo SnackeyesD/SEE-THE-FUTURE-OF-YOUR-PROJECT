@@ -55,7 +55,7 @@ const scenarioRows: ScenarioRow[] = [
 
 /* Données de démonstration dataviz (phase 04) — agrégées comme le moteur. */
 const fmtFcfa = (value: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0, notation: "compact" }).format(value);
+  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0, notation: "compact" }).format(value);
 
 const scenarioLines = [0, 1, 2].map((seriesIndex) => {
   const names = ["Référence", "Optimiste", "Pessimiste"];
@@ -99,8 +99,8 @@ const sparkValues = [120, 180, 160, 240, 210, 320, 290, 410];
 
 const scenarioColumns: Array<TableColumn<ScenarioRow>> = [
   { key: "name", header: "Scénario" },
-  { key: "p50", header: "P50 (FCFA)", mono: true },
-  { key: "p10", header: "P10 (FCFA)", mono: true },
+  { key: "p50", header: "P50 (EUR)", mono: true },
+  { key: "p10", header: "P10 (EUR)", mono: true },
   {
     key: "risk",
     header: "Risque",
@@ -226,7 +226,7 @@ export function ComponentsShowcase() {
       <section style={sectionStyle}>
         <h2 style={h2Style}>Stat — valeurs mono tabulaires (R4)</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--sp-3)" }}>
-          <Stat label="P50" value="245 000" hint="FCFA, 10 000 runs" />
+          <Stat label="P50" value="245 000" hint="EUR, 10 000 runs" />
           <Stat label="P10–P90" value="-80 000 → 690 000" />
           <Stat label="P(Perte)" value="22,4 %" tone="danger" hint="runs sous 0" />
         </div>

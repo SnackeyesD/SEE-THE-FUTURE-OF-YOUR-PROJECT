@@ -1,5 +1,5 @@
 import type { ScenarioEvent } from "@see/protocol";
-import { EVENT_CATALOG } from "@see/protocol";
+import type { EventCatalogEntry } from "@see/protocol";
 import { Button } from "@see/ui";
 import { useRef } from "react";
 
@@ -11,11 +11,13 @@ import { useDialogFocus } from "../../hooks/useDialogFocus";
  * parent, qui construit un événement valide avec la magnitude par défaut.
  */
 export function EventCatalog({
+  entries,
   month,
   horizon,
   onPick,
   onClose,
 }: {
+  entries: EventCatalogEntry[];
   month: number;
   horizon: number;
   onPick: (type: ScenarioEvent["type"]) => void;
@@ -49,7 +51,7 @@ export function EventCatalog({
         </div>
 
         <ul className="cockpit-catalog">
-          {EVENT_CATALOG.map((entry) => (
+          {entries.map((entry) => (
             <li key={entry.type}>
               <button
                 type="button"

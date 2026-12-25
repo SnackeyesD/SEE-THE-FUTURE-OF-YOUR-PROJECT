@@ -8,6 +8,11 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Moteur multi-modèles, phase 18** : un modèle de calcul déclare ses hypothèses, ses
+  événements et ses métriques ; les écrans, le rapport et les outils des agents lisent
+  cette déclaration (ADR 0026). Protocole `1.25.0`.
+- **Devise du projet** : choisie à la création, selon la région du système ; « FCFA »
+  n'est plus écrit en dur. Les hypothèses requises ne sont plus préremplies.
 - **Agents externes, phase 14** : la fenêtre de validation propose « Autoriser ce
   parcours pendant 1 h ». L'accord vaut pour une connexion et un projet, 1 heure et
   20 propositions au plus, avec un bandeau et un bouton « Arrêter » ; création de

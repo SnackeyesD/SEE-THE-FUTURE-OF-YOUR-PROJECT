@@ -1,6 +1,6 @@
 # ADR 0026 — Modèles de calcul et options communes
 
-- **Statut** : proposé
+- **Statut** : accepté (2026-12-24, phase 18)
 - **Date** : 2026-12-24
 - **Contexte** : `docs/V3/PLAN-V4.101.md` ; ADR 0010
 
@@ -27,7 +27,8 @@ FCFA et ses métriques de stock sont supposées ailleurs dans l'application.
 
 ## Conséquences
 
-- `ASSUMPTION_SPECS` disparaît de l'interface.
+- `ASSUMPTION_SPECS` disparaît de l'interface : elle lit `MODEL_CATALOG`, généré
+  depuis le moteur comme le catalogue d'événements, donc sans appel IPC.
 - La version du moteur augmente ; deux runs de versions différentes gardent
   l'avertissement existant.
 - Comparer deux modèles différents affiche un avertissement.

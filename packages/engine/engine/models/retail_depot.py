@@ -4,17 +4,28 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from ..errors import EngineError
 from ..events import EventModifiers
-from ..scenario import Hypothesis, Scenario
-from .base import BatchResult, InputSpec
+from ..scenario import BreakEven
+from .base import OPTIONAL_METRICS, BatchResult, DeclaredModel, InputSpec
 
 INPUT_SPECS: tuple[InputSpec, ...] = (
-    InputSpec("initial_cash", "Trésorerie initiale", "FCFA", minimum=0.0),
-    InputSpec("unit_price", "Prix de vente unitaire", "FCFA/unité", minimum=0.0),
-    InputSpec("unit_cost", "Coût d'achat unitaire", "FCFA/unité", minimum=0.0),
-    InputSpec("fixed_costs_monthly", "Coûts fixes mensuels", "FCFA/mois", minimum=0.0),
-    InputSpec("demand_mean_monthly", "Demande moyenne mensuelle", "unités/mois", minimum=0.0),
+    InputSpec("initial_cash", "Trésorerie initiale", "currency", minimum=0.0, group="finance"),
+    InputSpec("unit_price", "Prix de vente unitaire", "currency/unit", minimum=0.0, group="prix"),
+    InputSpec("unit_cost", "Coût d'achat unitaire", "currency/unit", minimum=0.0, group="couts"),
+    InputSpec(
+        "fixed_costs_monthly",
+        "Coûts fixes mensuels",
+        "currency/month",
+        minimum=0.0,
+        group="couts",
+    ),
+    InputSpec(
+        "demand_mean_monthly",
+        "Demande moyenne mensuelle",
+        "unités/mois",
+        minimum=0.0,
+        group="demande",
+    ),
     InputSpec(
         "demand_cv",
         "Coefficient de variation de la demande",
@@ -23,6 +34,7 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         maximum=5.0,
         default=0.2,
         required=False,
+        group="demande",
     ),
     InputSpec(
         "loss_rate",
@@ -32,14 +44,16 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         maximum=1.0,
         default=0.02,
         required=False,
+        group="stock",
     ),
     InputSpec(
         "logistics_cost_per_unit",
         "Coût logistique unitaire",
-        "FCFA/unité",
+        "currency/unit",
         minimum=0.0,
         default=0.0,
         required=False,
+        group="couts",
     ),
     InputSpec(
         "target_stock_months",
@@ -49,6 +63,7 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         maximum=24.0,
         default=1.0,
         required=False,
+        group="stock",
     ),
     InputSpec(
         "reorder_lead_time_months",
@@ -58,6 +73,7 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         maximum=24.0,
         default=1.0,
         required=False,
+        group="stock",
     ),
     InputSpec(
         "initial_stock",
@@ -66,6 +82,7 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         minimum=0.0,
         default=0.0,
         required=False,
+        group="stock",
     ),
     InputSpec(
         "tax_rate",
@@ -75,15 +92,14 @@ INPUT_SPECS: tuple[InputSpec, ...] = (
         maximum=1.0,
         default=0.0,
         required=False,
+        group="finance",
     ),
 )
 
 INPUTS: dict[str, InputSpec] = {spec.key: spec for spec in INPUT_SPECS}
 
-DEFAULT_SEASONALITY = np.ones(12, dtype=np.float64)
 
-
-class RetailDepotModel:
+class RetailDepotModel(DeclaredModel):
     """Modèle d'un dépôt de revente avec stock, pertes et réapprovisionnement."""
 
     name = "retail_depot"
@@ -95,43 +111,31 @@ class RetailDepotModel:
         "inférieur à 1 mois bride les ventes, et sans stock initial le début se passe sans vente."
     )
     inputs = INPUT_SPECS
+    event_targets = (
+        "unit_cost",
+        "logistics_cost_per_unit",
+        "fixed_costs_monthly",
+        "demand_mean_monthly",
+        "loss_rate",
+        "reorder_lead_time_months",
+    )
+    metrics = OPTIONAL_METRICS
+    benchmark_sector = "retail"
+    benchmark_subsector = "alimentation_generale"
 
-    def resolve(self, scenario: Scenario) -> dict[str, Hypothesis]:
-        unknown = sorted(set(scenario.assumptions) - set(INPUTS))
-        if unknown:
-            raise EngineError(
-                "hypothèses inconnues pour le modèle retail_depot: " + ", ".join(unknown)
-            )
-
-        resolved: dict[str, Hypothesis] = {}
-        for spec in INPUT_SPECS:
-            hypothesis = scenario.assumptions.get(spec.key)
-            if hypothesis is None:
-                if spec.required:
-                    raise EngineError(f"hypothèse requise manquante: {spec.key}")
-                assert spec.default is not None
-                hypothesis = Hypothesis(value=spec.default)
-
-            self._check_value(spec, hypothesis)
-            resolved[spec.key] = hypothesis
-
-        return resolved
-
-    @staticmethod
-    def _check_value(spec: InputSpec, hypothesis: Hypothesis) -> None:
-        value = hypothesis.value
-        if value < spec.minimum:
-            raise EngineError(f"{spec.key}: la valeur {value} est inférieure à {spec.minimum}")
-        if spec.maximum is not None and value > spec.maximum:
-            raise EngineError(f"{spec.key}: la valeur {value} est supérieure à {spec.maximum}")
-        if hypothesis.min is not None and value < hypothesis.min:
-            raise EngineError(f"{spec.key}: la valeur {value} est inférieure à min")
-        if hypothesis.max is not None and value > hypothesis.max:
-            raise EngineError(f"{spec.key}: la valeur {value} est supérieure à max")
-
-    def bounds(self, key: str) -> tuple[float, float | None]:
-        spec = INPUTS[key]
-        return spec.minimum, spec.maximum
+    def break_even(self, samples: Mapping[str, np.ndarray]) -> BreakEven:
+        mean_price = float(samples["unit_price"].mean())
+        mean_cost = float(samples["unit_cost"].mean())
+        mean_logistics = float(samples["logistics_cost_per_unit"].mean())
+        mean_fixed = float(samples["fixed_costs_monthly"].mean())
+        unit_margin = mean_price - mean_cost - mean_logistics
+        units = mean_fixed / unit_margin if unit_margin > 0 else None
+        return BreakEven(
+            monthly_fixed_costs=mean_fixed,
+            unit_margin=unit_margin,
+            break_even_units_monthly=units,
+            break_even_revenue_monthly=units * mean_price if units is not None else None,
+        )
 
     def simulate_batch(
         self,

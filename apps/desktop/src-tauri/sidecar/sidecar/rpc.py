@@ -505,7 +505,7 @@ def project_create(params: dict[str, Any], _context: RequestContext) -> dict[str
     project = get_store().create_project(
         _require_text(params, "name"),
         description=_optional_text(params, "description") or "",
-        currency=_optional_text(params, "currency") or "XOF",
+        currency=_require_text(params, "currency"),
         sector=_optional_text(params, "sector"),
     )
     return _project_result(project)

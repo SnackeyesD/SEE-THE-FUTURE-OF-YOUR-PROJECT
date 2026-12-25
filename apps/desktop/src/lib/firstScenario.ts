@@ -1,6 +1,6 @@
 import type { Hypothesis, Scenario } from "@see/protocol";
 
-import { ASSUMPTION_BY_KEY, ASSUMPTION_SPECS } from "./assumptions";
+import { modelInput, modelInputs, unitLabel } from "./models";
 
 /** Source posée par la passerelle quand l'agent n'en cite aucune. */
 export const AGENT_ESTIMATE = "estimation de l'agent";
@@ -40,13 +40,13 @@ function lawText(hypothesis: Hypothesis): string {
 
 /** Hypothèses d'un premier scénario, telles qu'elles seront simulées. */
 export function firstHypotheses(scenario: Scenario): FirstHypothesis[] {
-  const order = ASSUMPTION_SPECS.map((spec) => spec.key);
+  const order = modelInputs(scenario.model).map((spec) => spec.key);
   const entries = Object.entries(scenario.assumptions ?? {}).sort(
     ([a], [b]) => order.indexOf(a) - order.indexOf(b),
   );
   return entries.map(([key, hypothesis]) => {
-    const spec = ASSUMPTION_BY_KEY.get(key);
-    const unit = (spec?.unit ?? "").replace("FCFA", scenario.currency ?? "");
+    const spec = modelInput(scenario.model, key);
+    const unit = unitLabel(spec?.unit ?? "", scenario.currency ?? "");
     return {
       key,
       label: spec?.label ?? key,
@@ -60,7 +60,7 @@ export function firstHypotheses(scenario: Scenario): FirstHypothesis[] {
 
 /** Hypothèses facultatives absentes : le moteur prendra sa valeur par défaut. */
 export function defaultedLabels(scenario: Scenario): string[] {
-  return ASSUMPTION_SPECS.filter(
+  return modelInputs(scenario.model).filter(
     (spec) => !spec.required && !(spec.key in (scenario.assumptions ?? {})),
   ).map((spec) => spec.label);
 }
