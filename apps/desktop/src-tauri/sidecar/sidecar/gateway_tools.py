@@ -223,6 +223,11 @@ def get_project(arguments: dict[str, Any], _context: OptionalContext = None) -> 
         finals = _final_runs(store, project.id)
         item = _project_item(project)
         item["userText"]["brief"] = brief.content if brief is not None else None
+        item["userText"]["simulatedOpinions"] = [
+            {"actor": opinion.actor, "runId": opinion.run_id,
+             **{key: opinion.content.get(key) for key in ("summary", "toTest")}}
+            for opinion in store.opinions.list(project.id, limit=3)
+        ]
         item["briefStatus"] = brief.status if brief is not None else UNAVAILABLE
         definition, written = (
             _split_user_text(scenario.scenario) if scenario is not None else ({}, {})

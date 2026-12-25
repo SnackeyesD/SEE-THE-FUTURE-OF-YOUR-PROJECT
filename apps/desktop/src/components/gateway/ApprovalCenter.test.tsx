@@ -303,4 +303,37 @@ describe("ApprovalCenter", () => {
       }),
     );
   });
+
+  it("montre le texte complet d'un avis simulé avant de l'enregistrer", async () => {
+    ipc.respondToApproval.mockResolvedValue({ recorded: true });
+    render(<ApprovalCenter />);
+    await waitFor(() => expect(ipc.onGatewayApproval).toHaveBeenCalled());
+    act(() =>
+      emit({
+        method: "gateway.approval.request",
+        params: scenarioRequest({
+          kind: "opinions",
+          tool: "propose_opinions",
+          before: undefined,
+          after: undefined,
+          opinions: [
+            {
+              actor: "client",
+              summary: "Je ne changerais pas de fournisseur.",
+              objections: ["Le prix."],
+              questions: ["Livrez-vous le soir ?"],
+              toTest: [],
+            },
+          ],
+        }),
+      }),
+    );
+    expect(screen.getByText("Client simulé")).toBeInTheDocument();
+    expect(screen.getByText("Livrez-vous le soir ?")).toBeInTheDocument();
+    expect(screen.getByText(/aucune hypothèse ne change/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Accepter" }));
+    expect(ipc.respondToApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ approvalId: "a1", decision: "accept" }),
+    );
+  });
 });

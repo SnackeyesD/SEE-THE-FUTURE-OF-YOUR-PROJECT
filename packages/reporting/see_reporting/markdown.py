@@ -45,6 +45,12 @@ RELIABILITY_LABELS = {
     "estimate": msg("estimation"),
 }
 
+ACTOR_LABELS = {
+    "client": msg("Client simulé"),
+    "banker": msg("Banquier simulé"),
+    "competitor": msg("Concurrent simulé"),
+}
+
 FRESHNESS_LABELS = {
     "fresh": msg("fraîche"),
     "aging": msg("vieillissante"),
@@ -64,6 +70,7 @@ def build_markdown(report: ReportInput) -> str:
     _sensitivity(lines, report)
     _events(lines, report)
     _branches(lines, report)
+    _opinions(lines, report)
     _method(lines, report)
     _traceability(lines, report)
     if report.narration:
@@ -572,6 +579,37 @@ def _branches(lines: list[str], report: ReportInput) -> None:
                 + " |"
             )
         lines.append("")
+
+
+def _opinions(lines: list[str], report: ReportInput) -> None:
+    if not report.opinions:
+        return
+    lines.extend(
+        [
+            "## " + t("Avis simulés"),
+            "",
+            "> "
+            + t(
+                "Avis rédigés par une IA qui joue un rôle : ni étude de marché, ni accord d'une "
+                "banque. À confirmer sur le terrain."
+            ),
+            "",
+        ]
+    )
+    for opinion in report.opinions:
+        title = t(ACTOR_LABELS.get(opinion.actor, msg("Avis simulé")))
+        lines.extend([f"### {title} — {format_date(opinion.created_at)}", ""])
+        lines.extend([_escape(opinion.summary), ""])
+        for heading, items in (
+            (t("Objections"), opinion.objections),
+            (t("Questions"), opinion.questions),
+            (t("À vérifier"), opinion.to_test),
+        ):
+            if items:
+                lines.append(f"**{heading}**")
+                lines.append("")
+                lines.extend(f"- {_escape(item)}" for item in items)
+                lines.append("")
 
 
 def _method(lines: list[str], report: ReportInput) -> None:

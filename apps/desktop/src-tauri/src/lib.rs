@@ -230,6 +230,7 @@ const PROJECT_CALL_METHODS: &[&str] = &[
     "project.version.list",
     "project.version.restore",
     "project.version.delete",
+    "project.opinion.delete",
 ];
 
 async fn allowed_call(

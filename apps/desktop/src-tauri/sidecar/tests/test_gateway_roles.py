@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 import pytest
-from agent_core import EXTERNAL_ROLES, PROMPT_VERSION, external_role_prompt
+from agent_core import ACTOR_ROLES, EXTERNAL_ROLES, PROMPT_VERSION, external_role_prompt
 
 from sidecar import gateway_roles, gateway_service
 from sidecar.mcp_server import INVALID_PARAMS, McpServer
@@ -25,7 +25,7 @@ def _request(method: str, params: dict[str, Any] | None = None) -> dict[str, Any
     return reply
 
 
-@pytest.mark.parametrize("role", EXTERNAL_ROLES)
+@pytest.mark.parametrize("role", [*EXTERNAL_ROLES, *ACTOR_ROLES])
 def test_guides_only_name_gateway_tools(role: Any) -> None:
     guide = external_role_prompt(role)
     known = {tool.name for tool in gateway_service.catalog()}
@@ -40,7 +40,7 @@ def test_prompts_are_declared_listed_and_read() -> None:
     capabilities = _request("initialize", {"protocolVersion": "2025-06-18"})["result"]
     assert capabilities["capabilities"]["prompts"] == {"listChanged": False}
     listed = _request("prompts/list")["result"]["prompts"]
-    assert [item["name"] for item in listed] == list(EXTERNAL_ROLES)
+    assert [item["name"] for item in listed] == [*EXTERNAL_ROLES, *ACTOR_ROLES]
     result = _request("prompts/get", {"name": "interviewer",
                                       "arguments": {"request": "un dépôt"}})["result"]
     text = result["messages"][0]["content"]["text"]
@@ -72,3 +72,12 @@ def test_role_guide_tool_matches_the_prompt() -> None:
     assert guide["guide"] == external_role_prompt("interviewer")
     assert guide["nextRole"] == "modeler"
     assert gateway_roles.get_role_guide({"role": "narrator"})["nextRole"] is None
+    assert gateway_roles.get_role_guide({"role": "banker"})["nextRole"] is None
+
+
+@pytest.mark.parametrize("role", ACTOR_ROLES)
+def test_actors_must_object_and_never_invent_a_figure(role: Any) -> None:
+    guide = external_role_prompt(role)
+    assert "au moins une objection" in guide
+    assert "aucun chiffre ni aucune probabilité" in guide
+    assert "simulé" in guide

@@ -80,6 +80,8 @@ import type {
   ProjectSimulateResult,
   ProjectVersionCreateParams,
   ProjectVersionCreateResult,
+  ProjectOpinionDeleteParams,
+  ProjectOpinionDeleteResult,
   ProjectVersionDeleteParams,
   ProjectVersionDeleteResult,
   ProjectVersionListParams,
@@ -496,6 +498,12 @@ export function restoreVersion(
   params: ProjectVersionRestoreParams,
 ): Promise<ProjectVersionRestoreResult> {
   return projectCall("project.version.restore", params);
+}
+
+export function deleteOpinion(
+  params: ProjectOpinionDeleteParams,
+): Promise<ProjectOpinionDeleteResult> {
+  return projectCall("project.opinion.delete", params);
 }
 
 export function deleteVersion(

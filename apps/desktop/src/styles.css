@@ -2590,6 +2590,33 @@ textarea:focus {
   white-space: pre-wrap;
 }
 
+.opinion {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.opinion p,
+.opinion ul {
+  margin: 0;
+}
+
+.opinion-item {
+  display: grid;
+  gap: var(--sp-2);
+  padding-block: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.opinion-item__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
 /* Accepter et Refuser restent visibles même quand le détail est long. */
 .approval-card__footer {
   position: sticky;

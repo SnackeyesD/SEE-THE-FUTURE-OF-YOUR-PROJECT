@@ -201,7 +201,7 @@ def test_rpc_gateway_relays_mcp_once_enabled(process: SidecarProcess) -> None:
         {"connectionId": "c1", "message": _request("tools/list")},
         request_id=3,
     )["result"]["reply"]
-    assert len(tools["result"]["tools"]) == 20
+    assert len(tools["result"]["tools"]) == 21
 
 
 def test_rpc_gateway_validates_params(process: SidecarProcess) -> None:
