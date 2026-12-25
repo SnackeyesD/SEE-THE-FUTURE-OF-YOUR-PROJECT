@@ -17,6 +17,7 @@ import { diffBriefs } from "../../lib/briefDiff";
 import { defaultedLabels, firstHypotheses } from "../../lib/firstScenario";
 import { MODELS, modelOf, type ModelName } from "../../lib/models";
 import { diffScenarios } from "../../lib/scenarioDiff";
+import { OpinionText } from "../results/Opinions";
 import { BranchDiff } from "../branches/BranchDiff";
 
 export const GATEWAY_TOOL_LABELS: Record<string, string> = {
@@ -24,6 +25,7 @@ export const GATEWAY_TOOL_LABELS: Record<string, string> = {
   get propose_events() { return t("Proposer des événements"); },
   get create_project() { return t("Créer un projet"); },
   get propose_brief() { return t("Proposer le brief"); },
+  get propose_opinions() { return t("Proposer des avis simulés"); },
   get create_project_from_template() { return t("Créer un projet depuis un modèle"); },
   get export_report() { return t("Exporter le dossier"); },
   get list_projects() { return t("Lister les projets"); },
@@ -320,6 +322,16 @@ function ApprovalCard({
               />
             ))}
           </dl>
+        </>
+      ) : null}
+      {request.kind === "opinions" ? (
+        <>
+          <p>
+            {t("Avis rédigés par une IA qui joue un rôle. Acceptés, ils sont enregistrés avec le projet ; aucune hypothèse ne change.")}
+          </p>
+          {(request.opinions ?? []).map((content) => (
+            <OpinionText key={content.actor} content={content} />
+          ))}
         </>
       ) : null}
       {request.kind === "export" ? (

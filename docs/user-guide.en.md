@@ -110,6 +110,10 @@ the models able to call tools. The free quota resets every day at 00:00 UTC.
 5. **Start from an idea**: "create a bike repair project in Lyon and help me describe it".
    Values the agent estimated without a source are flagged: check them before relying on
    the results.
+6. **Hear objections**: "play the customer, the banker and the competitor for my project".
+   You approve the opinions before they are saved; they appear in Results and in the report,
+   labelled "simulated". They are neither market research nor a bank's approval: check them
+   in the field. No assumption changes, and you can delete an opinion.
 
 The same screen sets each tool to allow, ask or deny, shows the last 100 calls (without
 their content) and disconnects every agent in one click. An agent sends what it reads to

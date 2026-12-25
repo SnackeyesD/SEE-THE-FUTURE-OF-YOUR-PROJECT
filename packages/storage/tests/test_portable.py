@@ -451,3 +451,19 @@ def test_export_manifest_uses_latest_schema_version(
         manifest = json.loads(reader.read("manifest.json"))
 
     assert manifest["schemaVersion"] == LATEST_SCHEMA_VERSION
+
+
+def test_simulated_opinions_survive_archive_and_duplication(tmp_path: Path) -> None:
+    with ProjectStore(tmp_path / "data") as store:
+        project = store.projects.create("Avis", currency="EUR")
+        store.opinions.add_many(project.id, [("client", {"summary": "Trop cher"})], author="codex")
+        archive = tmp_path / "avis.simproj"
+        store.export_project(project.id, archive)
+        imported = store.import_project(archive)
+        copies = store.opinions.list(imported.id)
+        assert [(item.actor, item.author, item.content) for item in copies] == [
+            ("client", "codex", {"summary": "Trop cher"})
+        ]
+        assert copies[0].id != store.opinions.list(project.id)[0].id
+        store.projects.delete(project.id)
+        assert store.opinions.list(project.id) == []

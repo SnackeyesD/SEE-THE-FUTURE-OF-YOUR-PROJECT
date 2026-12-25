@@ -34,6 +34,10 @@ Read each role's guide before playing it, in this order:
 2. `see role modeler`: set the assumptions and launch the final run.
 3. `see role narrator`: explain the results.
 
+Then, if the user wants objections, read `see role client`, `see role banker` and
+`see role competitor`, and save their simulated opinions with `see propose opinions`.
+Never present them as market research or a bank's decision.
+
 ## Key commands
 
 ```sh
@@ -50,6 +54,8 @@ see project new "Bike shop" --currency EUR
 see propose brief <projectId> --problem "…" --customer "…"   # draft; missingFields = to ask
 see propose hypotheses <projectId> --set unit_price=22
 see role interviewer|modeler|narrator     # guide to follow to lead a project
+see role client|banker|competitor         # guide to play a simulated actor
+see propose opinions <projectId> --args '<json>'   # save simulated opinions
 see models list                           # expected assumptions and distributions, for an empty project
 see propose hypotheses <projectId> --args '<json>'   # first assumptions: model + changes
 see tools                                 # full catalog and options

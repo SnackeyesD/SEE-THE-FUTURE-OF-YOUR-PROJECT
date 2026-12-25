@@ -54,7 +54,7 @@ machine, par une connexion locale réservée à votre compte : aucun port résea
 n'est ouvert et rien ne transite par un serveur See The Future.
 
 Un agent connecté peut **lire** : la liste et le contenu de vos projets (brief,
-hypothèses, événements, branches), les résultats des runs finaux, la
+hypothèses, événements, branches, avis simulés), les résultats des runs finaux, la
 provenance des chiffres, les référentiels et les modèles. Selon les
 permissions que vous réglez, il peut lancer des simulations et **proposer**
 des modifications ; aucune modification n'a lieu sans votre accord dans

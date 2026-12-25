@@ -12,6 +12,7 @@ from .errors import (
 from .integrity import assert_no_secret_columns, backup, check_integrity, restore
 from .migrations import LATEST_SCHEMA_VERSION
 from .models import (
+    ActorOpinion,
     AgentSession,
     AgentTraceEntry,
     BenchmarkPack,
@@ -60,6 +61,7 @@ from .repositories import (
 
 __all__ = [
     "AGENT_BRANCH_PREFIX",
+    "ActorOpinion",
     "GATEWAY_ALL_CLIENTS",
     "DEFAULT_KEEP_LAST_RUNS",
     "FORMAT",

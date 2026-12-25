@@ -1,6 +1,6 @@
 # ADR 0025 — Rôles et acteurs joués par un agent externe
 
-- **Statut** : proposé
+- **Statut** : accepté
 - **Date** : 2026-12-24
 - **Contexte** : `docs/V3/PLAN-V4.1-V4.2.md` ; ADR 0006, 0022, 0023
 
@@ -21,6 +21,9 @@ et n'a pas le droit d'appeler l'agent interne.
 - L'agent interne et `simulation.explain` restent inaccessibles.
 - Un acteur donne un **avis simulé**, étiqueté comme tel. Il ne produit ni
   chiffre, ni probabilité ; il peut citer un run final.
+- Un avis s'enregistre par `propose_opinions`, validé dans l'application et hors
+  accord de parcours. Un nombre absent du run cité et de ses hypothèses fait refuser
+  l'avis ; un avis ne modifie jamais une hypothèse.
 
 ## Conséquences
 

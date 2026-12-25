@@ -54,6 +54,17 @@ class ReportVersion(ReportModel):
     created_at: str | None = None
 
 
+class ReportOpinion(ReportModel):
+    """Avis d'un acteur simulé (ADR 0025), jamais présenté comme un fait."""
+
+    actor: str
+    summary: str
+    objections: list[str] = Field(default_factory=list)
+    questions: list[str] = Field(default_factory=list)
+    to_test: list[str] = Field(default_factory=list)
+    created_at: str | None = None
+
+
 class ReportInput(ReportModel):
     """Faits nécessaires au dossier, tous déjà produits ailleurs.
 
@@ -67,6 +78,7 @@ class ReportInput(ReportModel):
     result: SimulationResult
     branches: list[ReportBranch] = Field(default_factory=list)
     versions: list[ReportVersion] = Field(default_factory=list)
+    opinions: list[ReportOpinion] = Field(default_factory=list)
     generated_at: str
     narration: str | None = None
 

@@ -320,7 +320,7 @@ def test_integrity_detects_missing_foreign_key(tmp_path: Path) -> None:
         store.close()
 
 
-def test_a_v7_database_migrates_to_v8_without_loss(
+def test_a_v7_database_migrates_without_loss(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     original_migrations = database_module.MIGRATIONS
@@ -360,8 +360,11 @@ def test_a_v7_database_migrates_to_v8_without_loss(
 
     store = ProjectStore(store_dir)
     try:
-        assert store.db.conn.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert store.db.conn.execute("PRAGMA user_version").fetchone()[0] == original_latest
         assert store.projects.require("p1").name == "Projet v7"
+        saved = store.opinions.add_many("p1", [("banker", {"summary": "?"})], author="codex",
+                                        run_id="r1", seed=42)
+        assert [item.run_id for item in saved] == ["r1"]
         scenarios = store.scenarios.list("p1", include_archived=True)
         assert {record.id for record in scenarios} == {"s1", "s2"}
         assert store.scenarios.get("s2").archived_at == now

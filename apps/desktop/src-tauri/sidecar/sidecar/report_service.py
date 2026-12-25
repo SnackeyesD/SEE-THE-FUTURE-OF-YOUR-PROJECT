@@ -98,6 +98,12 @@ def _assemble(
         "result": result,
         "branches": branches,
         "versions": versions,
+        # Un avis sur un autre run citerait des chiffres absents de ce dossier.
+        "opinions": [
+            {**opinion.content, "createdAt": opinion.created_at}
+            for opinion in store.opinions.list(project_id)
+            if opinion.seed is None or opinion.run_id == run.id
+        ],
         "generatedAt": generated_at,
     }
     try:

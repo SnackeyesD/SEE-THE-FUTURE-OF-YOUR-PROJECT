@@ -8,6 +8,7 @@ from engine import EngineError, Scenario, SimulationConfig, SimulationResult
 from engine import simulate as run_simulation
 from pydantic import ValidationError
 from see_storage import (
+    ActorOpinion,
     Brief,
     ProjectStore,
     ScenarioRecord,
@@ -118,7 +119,27 @@ def data(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
         "brief": _brief_payload(store.briefs.latest(project_id)),
         "scenario": _scenario_payload(scenario),
         "run": _run_payload(store, run),
+        "opinions": [_opinion_payload(item) for item in store.opinions.list(project_id)],
     }
+
+
+def _opinion_payload(opinion: ActorOpinion) -> dict[str, Any]:
+    return {
+        "id": opinion.id,
+        "author": opinion.author,
+        "content": opinion.content,
+        "runId": opinion.run_id,
+        "seed": opinion.seed,
+        "engineVersion": opinion.engine_version,
+        "createdAt": opinion.created_at,
+    }
+
+
+def delete_opinion(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
+    project_id = _required_text(params, "projectId")
+    opinion_id = _required_text(params, "opinionId")
+    store.projects.require(project_id)
+    return {"deleted": store.opinions.delete(project_id, opinion_id)}
 
 
 def save_brief(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
@@ -678,6 +699,7 @@ __all__ = [
     "compare_runs",
     "create_version",
     "data",
+    "delete_opinion",
     "delete_version",
     "get_scenario",
     "list_branches",

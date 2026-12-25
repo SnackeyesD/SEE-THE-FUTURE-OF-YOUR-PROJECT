@@ -38,11 +38,12 @@ def catalog() -> tuple[Tool, ...]:
     """Outils exposés aux agents externes (catalogue version ``CATALOG_VERSION``)."""
 
     from .gateway_compute import COMPUTE_TOOLS
+    from .gateway_opinions import OPINION_TOOLS
     from .gateway_proposals import PROPOSAL_TOOLS
     from .gateway_roles import ROLE_TOOLS
     from .gateway_tools import READ_TOOLS
 
-    return READ_TOOLS + ROLE_TOOLS + COMPUTE_TOOLS + PROPOSAL_TOOLS
+    return READ_TOOLS + ROLE_TOOLS + COMPUTE_TOOLS + PROPOSAL_TOOLS + OPINION_TOOLS
 
 
 def _stored_permission(tool: str, client: str) -> Permission | None:

@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.31.0
+// Protocol version: 1.32.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.31.0";
+export const PROTOCOL_VERSION = "1.32.0";
 
 export type RequestId = number | string;
 
@@ -27,7 +27,7 @@ export interface JSONRPCResponse {
   error?: JSONRPCErrorObject;
 }
 
-export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "model.propose" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "app.setLanguage" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "gateway.approval.respond" | "gateway.approval.pending" | "gateway.journey.list" | "gateway.journey.stop" | "gateway.permission.list" | "gateway.permission.revoke" | "gateway.permission.set" | "gateway.permission.reset" | "gateway.tools" | "gateway.journal.list" | "gateway.journal.clear" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
+export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.opinion.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "model.propose" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "app.setLanguage" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "gateway.approval.respond" | "gateway.approval.pending" | "gateway.journey.list" | "gateway.journey.stop" | "gateway.permission.list" | "gateway.permission.revoke" | "gateway.permission.set" | "gateway.permission.reset" | "gateway.tools" | "gateway.journal.list" | "gateway.journal.clear" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
 
 export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta" | "gateway.event" | "gateway.approval.request" | "gateway.approval.closed" | "gateway.journey.changed" | "gateway.project.changed";
 
@@ -451,6 +451,7 @@ export interface ProjectDataResult {
   brief: BriefRecord | null;
   scenario: ScenarioRecord | null;
   run: SimulationRunRecord | null;
+  opinions?: OpinionRecord[];
 }
 
 export interface ProjectBriefSaveParams {
@@ -641,6 +642,33 @@ export interface ProjectVersionRestoreResult {
 export interface ProjectVersionDeleteParams {
   projectId: string;
   versionId: string;
+}
+
+export interface OpinionContent {
+  actor: "client" | "banker" | "competitor";
+  summary: string;
+  objections: string[];
+  questions: string[];
+  toTest: string[];
+}
+
+export interface OpinionRecord {
+  id: string;
+  author: string;
+  content: OpinionContent;
+  runId: string | null;
+  seed: number | null;
+  engineVersion: string | null;
+  createdAt: string;
+}
+
+export interface ProjectOpinionDeleteParams {
+  projectId: string;
+  opinionId: string;
+}
+
+export interface ProjectOpinionDeleteResult {
+  deleted: boolean;
 }
 
 export interface ProjectVersionDeleteResult {
@@ -1224,6 +1252,12 @@ export interface GatewayToolCreateProjectInput {
   sector?: string;
 }
 
+export interface GatewayToolProposeOpinionsInput {
+  projectId: string;
+  runId?: string;
+  opinions: { actor: "client" | "banker" | "competitor"; summary: string; objections: string[]; questions?: string[]; toTest?: string[] }[];
+}
+
 export interface GatewayToolProposeBriefInput {
   projectId: string;
   problem?: string;
@@ -1250,7 +1284,7 @@ export interface GatewayApprovalRequestParams {
   approvalId: string;
   client: string;
   tool: string;
-  kind: "scenario" | "project" | "brief" | "export";
+  kind: "scenario" | "project" | "brief" | "opinions" | "export";
   title: string;
   expiresInMs: number;
   journeyAvailable?: boolean;
@@ -1264,6 +1298,7 @@ export interface GatewayApprovalRequestParams {
   briefBefore?: Record<string, unknown>;
   briefWasValidated?: boolean;
   briefAfter?: Record<string, unknown>;
+  opinions?: OpinionContent[];
   description?: string;
   currency?: string;
   sector?: string;
@@ -1280,7 +1315,7 @@ export interface GatewayApprovalClosedParams {
 
 export interface GatewayProjectChangedParams {
   projectId: string;
-  change: "run" | "scenario" | "brief" | "project";
+  change: "run" | "scenario" | "brief" | "opinions" | "project";
   client: string;
   scenarioId?: string;
   runId?: string;
@@ -1445,7 +1480,7 @@ export interface GatewayToolLookupBenchmarkInput {
 export type GatewayToolListModelsInput = Record<string, unknown>;
 
 export interface GatewayToolGetRoleGuideInput {
-  role: "interviewer" | "modeler" | "narrator";
+  role: "interviewer" | "modeler" | "narrator" | "client" | "banker" | "competitor";
 }
 
 export type GatewayToolListTemplatesInput = Record<string, unknown>;

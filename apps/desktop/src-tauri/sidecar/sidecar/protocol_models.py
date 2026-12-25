@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.31.0
+# Protocol version: 1.32.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.31.0"
+PROTOCOL_VERSION = "1.32.0"
 
 RequestId = int | str
 
@@ -76,6 +76,7 @@ MethodName = Literal[
     "project.version.list",
     "project.version.restore",
     "project.version.delete",
+    "project.opinion.delete",
     "project.simulate",
     "template.list",
     "report.build",
@@ -685,6 +686,7 @@ class ProjectDataResult(BaseModel):
     brief: BriefRecord | None
     scenario: ScenarioRecord | None
     run: SimulationRunRecord | None
+    opinions: list[OpinionRecord] | None = None
 
 
 class ProjectBriefSaveParams(BaseModel):
@@ -941,6 +943,41 @@ class ProjectVersionDeleteParams(BaseModel):
 
     projectId: str
     versionId: str
+
+
+class OpinionContent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    actor: Literal["client", "banker", "competitor"]
+    summary: str
+    objections: list[str]
+    questions: list[str]
+    toTest: list[str]
+
+
+class OpinionRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    author: str
+    content: OpinionContent
+    runId: str | None
+    seed: int | None
+    engineVersion: str | None
+    createdAt: str
+
+
+class ProjectOpinionDeleteParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    opinionId: str
+
+
+class ProjectOpinionDeleteResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    deleted: bool
 
 
 class ProjectVersionDeleteResult(BaseModel):
@@ -1768,6 +1805,14 @@ class GatewayToolCreateProjectInput(BaseModel):
     sector: str | None = None
 
 
+class GatewayToolProposeOpinionsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    runId: str | None = None
+    opinions: list[dict[str, Any]]
+
+
 class GatewayToolProposeBriefInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1800,7 +1845,7 @@ class GatewayApprovalRequestParams(BaseModel):
     approvalId: str
     client: str
     tool: str
-    kind: Literal["scenario", "project", "brief", "export"]
+    kind: Literal["scenario", "project", "brief", "opinions", "export"]
     title: str
     expiresInMs: int
     journeyAvailable: bool | None = None
@@ -1814,6 +1859,7 @@ class GatewayApprovalRequestParams(BaseModel):
     briefBefore: dict[str, Any] | None = None
     briefWasValidated: bool | None = None
     briefAfter: dict[str, Any] | None = None
+    opinions: list[OpinionContent] | None = None
     description: str | None = None
     currency: str | None = None
     sector: str | None = None
@@ -1834,7 +1880,7 @@ class GatewayProjectChangedParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     projectId: str
-    change: Literal["run", "scenario", "brief", "project"]
+    change: Literal["run", "scenario", "brief", "opinions", "project"]
     client: str
     scenarioId: str | None = None
     runId: str | None = None
@@ -2065,7 +2111,7 @@ GatewayToolListModelsInput = dict[str, Any]
 class GatewayToolGetRoleGuideInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Literal["interviewer", "modeler", "narrator"]
+    role: Literal["interviewer", "modeler", "narrator", "client", "banker", "competitor"]
 
 
 GatewayToolListTemplatesInput = dict[str, Any]
@@ -3199,6 +3245,86 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       }
     }
   },
+  "GatewayToolProposeOpinionsInput": {
+    "description": "Gateway MCP tool input (ADR 0025).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "opinions"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Final run being discussed (latest by default)."
+      },
+      "opinions": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 3,
+        "description": "One per actor.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor",
+            "summary",
+            "objections"
+          ],
+          "properties": {
+            "actor": {
+              "enum": [
+                "client",
+                "banker",
+                "competitor"
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1200
+            },
+            "objections": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "questions": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "toTest": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "description": "What to check in the field or turn into an assumption."
+            }
+          }
+        }
+      }
+    }
+  },
   "GatewayToolProposeBriefInput": {
     "description": "Gateway MCP tool input (ADR 0022). Empty: field cleared.",
     "type": "object",
@@ -3555,9 +3681,12 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
         "enum": [
           "interviewer",
           "modeler",
-          "narrator"
+          "narrator",
+          "client",
+          "banker",
+          "competitor"
         ],
-        "description": "interviewer (describe), modeler (quantify) or narrator (explain)."
+        "description": "Describe, quantify, explain; the last three are simulated actors."
       }
     }
   },

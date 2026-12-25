@@ -75,6 +75,7 @@ import {
   createProject,
   createProjectFromTemplate,
   deleteAgentPermission,
+  deleteOpinion,
   getProjectData,
   getScenario,
   getSidecarHealth,
@@ -275,6 +276,17 @@ export function App() {
     return { data: nextData, session: nextSession.session, roles: nextRoles };
   }, []);
 
+  const handleDeleteOpinion = useCallback(async (opinionId: string) => {
+    const projectId = activeProjectId.current;
+    if (!projectId) return;
+    await deleteOpinion({ projectId, opinionId });
+    setData((current) =>
+      current?.projectId === projectId
+        ? { ...current, opinions: current.opinions?.filter((item) => item.id !== opinionId) }
+        : current,
+    );
+  }, []);
+
   const openProject = useCallback(
     async (project: Project) => {
       setActiveProject(project);
@@ -332,6 +344,7 @@ export function App() {
               ? {
                   ...current,
                   run: next.run,
+                  opinions: next.opinions,
                   scenario: current.scenario ?? next.scenario,
                   brief: current.brief?.id === next.brief?.id ? current.brief : next.brief,
                 }
@@ -1060,6 +1073,8 @@ export function App() {
       {view === "results" && activeProject ? (
         <ResultsScreen
           run={data?.run ?? null}
+          opinions={data?.opinions ?? []}
+          onDeleteOpinion={handleDeleteOpinion}
           narration={narration}
           narrationBusy={narrationBusy}
           reportBusy={reportBusy}

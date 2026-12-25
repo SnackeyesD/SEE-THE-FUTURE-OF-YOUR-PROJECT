@@ -1,5 +1,5 @@
 import { msg, t } from "@see/i18n";
-import type { ProjectDataResult } from "@see/protocol";
+import type { OpinionRecord, ProjectDataResult } from "@see/protocol";
 import {
   Badge,
   Button,
@@ -13,6 +13,7 @@ import {
 import { useMemo } from "react";
 import { MonthlyProfitChart, ProfitHistogram, SensitivityTornado } from "../components/Charts";
 import { CashShortageAlert, FinancingStats } from "../components/results/FinancingResults";
+import { OpinionsCard } from "../components/results/Opinions";
 import { ClientsFan, SubscriptionStats } from "../components/results/SubscriptionResults";
 import {
   formatCurrency,
@@ -26,6 +27,7 @@ import { verifyNarration } from "../lib/narration";
 
 interface Props {
   run: ProjectDataResult["run"];
+  opinions?: OpinionRecord[];
   narration: string;
   narrationBusy: boolean;
   reportBusy: boolean;
@@ -34,10 +36,12 @@ interface Props {
   onExportReport: () => Promise<void>;
   onExportPdf: () => Promise<void>;
   onBack: () => void;
+  onDeleteOpinion?: (opinionId: string) => Promise<void>;
 }
 
 export function ResultsScreen({
   run,
+  opinions = [],
   narration,
   narrationBusy,
   reportBusy,
@@ -46,11 +50,16 @@ export function ResultsScreen({
   onExportReport,
   onExportPdf,
   onBack,
+  onDeleteOpinion = async () => undefined,
 }: Props) {
   const result = run?.result ?? null;
   const unknownNumbers = useMemo(
     () => (result && narration ? verifyNarration(narration, result) : []),
     [narration, result],
+  );
+
+  const opinionsCard = (
+    <OpinionsCard opinions={opinions} runId={run?.id ?? null} onDelete={onDeleteOpinion} />
   );
 
   if (!run || !result) {
@@ -67,6 +76,7 @@ export function ResultsScreen({
             }
           />
         </Card>
+        {opinions.length > 0 ? opinionsCard : null}
       </div>
     );
   }
@@ -272,6 +282,8 @@ export function ResultsScreen({
           />
         )}
       </Card>
+
+      {opinionsCard}
     </div>
   );
 }

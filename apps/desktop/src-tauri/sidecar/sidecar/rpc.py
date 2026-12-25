@@ -689,6 +689,13 @@ def project_version_restore(
 
 
 @_storage_handler
+def project_opinion_delete(
+    params: dict[str, Any], _context: RequestContext
+) -> dict[str, Any]:
+    return project_service.delete_opinion(get_store(), params)
+
+
+@_storage_handler
 def project_version_delete(
     params: dict[str, Any], _context: RequestContext
 ) -> dict[str, Any]:
@@ -1061,6 +1068,7 @@ def default_handlers() -> dict[str, Handler]:
         "project.version.list": project_version_list,
         "project.version.restore": project_version_restore,
         "project.version.delete": project_version_delete,
+        "project.opinion.delete": project_opinion_delete,
         "project.simulate": project_simulate,
         "simulation.start": simulation_start,
         "simulation.cancel": simulation_cancel,
