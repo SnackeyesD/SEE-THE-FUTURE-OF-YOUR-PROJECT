@@ -163,6 +163,9 @@ class AggregationState:
     cash_end: float = 0.0
     inventory_value: float | None = None
     stockout_months: float | None = None
+    unmet_demand: float | None = None
+    occupancy: float | None = None
+    capacity: float | None = None
 
     def __post_init__(self) -> None:
         self.monthly_sums = {
@@ -182,6 +185,9 @@ class AggregationState:
         self.units_lost = _accumulate(self.units_lost, batch.units_lost)
         self.inventory_value = _accumulate(self.inventory_value, batch.inventory_value_end)
         self.stockout_months = _accumulate(self.stockout_months, batch.stockout_monthly)
+        self.unmet_demand = _accumulate(self.unmet_demand, batch.unmet_demand)
+        self.occupancy = _accumulate(self.occupancy, batch.occupancy)
+        self.capacity = _accumulate(self.capacity, batch.capacity)
 
     def monthly_mean(self, name: str, index: int, runs: int) -> float | None:
         sums = self.monthly_sums.get(name)
@@ -288,6 +294,9 @@ def build_metrics(
         break_even_probability=break_even_probability,
         median_break_even_month=median_break_even_month,
         min_cash_cdf=build_min_cash_cdf(min_cash),
+        mean_unmet_demand=_mean(state.unmet_demand, runs),
+        mean_occupancy=_mean(state.occupancy, runs),
+        mean_capacity_monthly=_mean(state.capacity, runs),
     )
 
 

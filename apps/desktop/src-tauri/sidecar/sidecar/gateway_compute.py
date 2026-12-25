@@ -19,6 +19,7 @@ from typing import Any, TypeVar
 
 from engine import (
     AxisSpec,
+    EngineError,
     Lever,
     Objective,
     Scenario,
@@ -81,6 +82,9 @@ def _engine(context: CallContext, function: Callable[[], T]) -> T:
         value = function()
     except SimulationCancelled as error:
         raise CallCancelled() from error
+    except EngineError as error:
+        # Message métier du moteur (borne, hypothèse manquante) : l'agent peut se corriger.
+        raise ToolError(f"calcul refusé par le moteur : {error}") from error
     context.check_cancelled()
     return value
 
@@ -213,6 +217,12 @@ def compare_runs(arguments: dict[str, Any], _context: CallContext | None = None)
             warnings.append("graines différentes : l'écart mêle hasard et hypothèses")
         if not same_engine:
             warnings.append("versions de moteur différentes : comparaison non fiable")
+        models = [str((run.result or {}).get("model") or "") for run in runs]
+        same_model = models[0] == models[1]
+        if not same_model:
+            warnings.append(
+                "modèles de calcul différents : les chiffres ne reposent pas sur le même calcul"
+            )
         a = dict(first.summary or {})
         b = dict(second.summary or {})
 
@@ -226,14 +236,15 @@ def compare_runs(arguments: dict[str, Any], _context: CallContext | None = None)
             "runs": [_run_item(first), _run_item(second)],
             "sameSeed": same_seed,
             "sameEngineVersion": same_engine,
+            "sameModel": same_model,
             "warnings": warnings,
-            "comparable": same_seed and same_engine,
+            "comparable": same_seed and same_engine and same_model,
             "profit": {key: delta(key) for key in ("p10", "p50", "p90")},
             "minCashP50": delta("minCashP50"),
             "lossProbability": delta("lossProbability"),
             "breakEvenProbability": delta("breakEvenProbability"),
             "notice": "Écarts calculés entre deux runs finaux du moteur (b − a). "
-            + (" ".join(warnings) if warnings else "Même graine et même moteur."),
+            + (" ; ".join(warnings) if warnings else "Même graine et même moteur."),
         }
 
     return _read(read)

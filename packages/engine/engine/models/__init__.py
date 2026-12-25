@@ -11,9 +11,11 @@ from .base import (
     unit_label,
 )
 from .retail_depot import RetailDepotModel
+from .service import ServiceModel
 
 MODELS: dict[str, SimulationModel] = {
     RetailDepotModel.name: RetailDepotModel(),
+    ServiceModel.name: ServiceModel(),
 }
 
 
@@ -31,6 +33,7 @@ __all__ = [
     "DeclaredModel",
     "InputSpec",
     "RetailDepotModel",
+    "ServiceModel",
     "SimulationModel",
     "get_model",
     "is_money",

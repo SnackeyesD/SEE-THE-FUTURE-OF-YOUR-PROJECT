@@ -500,6 +500,9 @@ def test_list_models_matches_the_engine() -> None:
     assert specs["loss_rate"]["default"] == 0.02 and "FCFA" not in str(listing)
     assert specs["unit_price"]["unit"] == "devise du projet/unité"
     assert "demand_mean_monthly" in listing["models"][0]["eventTargets"]
+    service = next(item for item in listing["models"] if item["name"] == "service")
+    options = {item["key"] for item in service["inputs"] if item["commonOption"]}
+    assert options == {"investment", "investment_life_months", "ramp_start_share", "ramp_months"}
 
 
 def test_later_proposals_keep_the_first_branch_and_the_estimate_label(

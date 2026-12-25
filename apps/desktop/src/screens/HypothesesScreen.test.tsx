@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { modelInputs } from "../lib/models";
 import { project } from "../test/fixtures";
 import { HypothesesScreen } from "./HypothesesScreen";
 
@@ -115,5 +116,35 @@ describe("HypothesesScreen", () => {
     const { container } = render(view(record("a", ESTIMATE)));
     expect(screen.getAllByText(/^USD\/unité/).length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/FCFA|XOF/);
+  });
+
+  it("n'enregistre une option commune que si elle est saisie", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(view(record("a", ESTIMATE), onSave));
+    await userEvent.click(save());
+    expect(onSave.mock.calls[0][1].assumptions).not.toHaveProperty("investment");
+
+    await userEvent.click(screen.getByRole("button", { name: "Afficher les options" }));
+    const values = screen.getAllByLabelText("Valeur");
+    const keys = modelInputs("retail_depot").map((input) => input.key);
+    const field = (key: string) => values[keys.indexOf(key)];
+    await userEvent.clear(field("investment"));
+    await userEvent.type(field("investment"), "9000");
+    await userEvent.click(save());
+    expect(onSave.mock.calls[1][1].assumptions.investment.value).toBe(9_000);
+
+    await userEvent.clear(field("ramp_months"));
+    await userEvent.type(field("ramp_months"), "4");
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/pour utiliser le démarrage progressif/)).toBeTruthy();
+  });
+
+  it("affiche les hypothèses du modèle service", () => {
+    const service = record("s", ESTIMATE);
+    service.scenario.model = "service";
+    render(view(service));
+    expect(screen.getByText("Taux d'occupation maximal réaliste")).toBeTruthy();
+    expect(screen.queryByText("Stock initial")).toBeNull();
   });
 });

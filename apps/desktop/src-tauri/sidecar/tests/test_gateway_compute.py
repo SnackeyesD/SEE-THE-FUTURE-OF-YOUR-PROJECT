@@ -211,6 +211,23 @@ def test_sensitivity_returns_an_engine_grid(store: ProjectStore) -> None:
     assert store.runs.list(project_id) == []
 
 
+def test_engine_refusals_are_explained_to_the_agent(store: ProjectStore) -> None:
+    project_id = store.create_project("Boutique").id
+    payload = Scenario.model_validate(SCENARIO).model_dump(by_alias=True, mode="json")
+    price = payload["assumptions"]["unit_price"]
+    payload["assumptions"]["unit_price"] = {
+        **price, "min": price["value"] - 1, "max": price["value"] + 1, "distribution": None}
+    store.scenarios.add(project_id, "Base", payload["model"], payload)
+    result = _call(McpServer(tools=TOOLS), "sensitivity", {
+        "projectId": project_id, "metric": "profit_p50",
+        "axisX": {"key": "unit_price", "minimum": 1, "maximum": price["value"]},
+        "axisY": {"key": "demand_mean_monthly", "minimum": 50, "maximum": 150},
+        "grid": 3, "runs": 50,
+    })
+    assert result["isError"] is True
+    assert "inférieur à la borne" in result["content"][0]["text"]
+
+
 def test_compare_warns_when_seeds_differ(store: ProjectStore) -> None:
     project_id = store.create_project("Comparaison").id
     first = _final_run(store, project_id, seed=7)
@@ -222,6 +239,21 @@ def test_compare_warns_when_seeds_differ(store: ProjectStore) -> None:
     assert data["comparable"] is False
     assert any("graines" in warning for warning in data["warnings"])
     assert data["profit"]["p50"]["status"] == "disponible"
+
+
+def test_compare_warns_when_models_differ(store: ProjectStore) -> None:
+    project_id = store.create_project("Comparaison").id
+    first = _final_run(store, project_id, seed=7)
+    second = _final_run(store, project_id, seed=7)
+    run = store.runs.get(second)
+    assert run is not None and run.result is not None
+    other = store.runs.add(project_id, run.engine_version, run.runs, run.summary, seed=run.seed,
+                           result={**run.result, "model": "service"}, quality="final")
+    data = _call(McpServer(tools=TOOLS), "compare_runs",
+                 {"projectId": project_id, "runIdA": first, "runIdB": other.id})[
+        "structuredContent"]
+    assert data["sameModel"] is False and data["comparable"] is False
+    assert any("modèles de calcul" in warning for warning in data["warnings"])
 
 
 def test_calls_are_rate_limited(store: ProjectStore) -> None:

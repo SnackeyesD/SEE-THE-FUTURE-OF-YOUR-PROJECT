@@ -352,6 +352,11 @@ def figures(
             "cashNegative": _figure(m.get("cashNegativeProbability")),
             "breakEven": _figure(m.get("breakEvenProbability")),
         },
+        "capacity": {
+            "monthly": _figure(m.get("meanCapacityMonthly")),
+            "occupancy": _figure(m.get("meanOccupancy")),
+            "unmetDemand": _figure(m.get("meanUnmetDemand")),
+        },
         "medianBreakEvenMonth": _figure(m.get("medianBreakEvenMonth"), NOT_REACHED),
         "topDrivers": [
             {"hypothesis": entry.hypothesis, "contribution": entry.contribution}
@@ -477,6 +482,7 @@ def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> 
                         "minimum": spec.minimum,
                         "maximum": spec.maximum,
                         "default": spec.default,
+                        "commonOption": spec.option,
                     }
                     for spec in model.inputs
                 ],
@@ -484,8 +490,9 @@ def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> 
             for model in MODELS.values()
         ],
         "distributions": list(DISTRIBUTIONS),
-        "notice": "Si l'activité ne correspond à aucun modèle, dites-le à l'utilisateur au lieu "
-                  "d'en approcher un.",
+        "notice": "Une commonOption (investissement, démarrage progressif) est sans effet tant "
+                  "qu'elle n'est pas fournie : demandez-la. Si l'activité ne correspond "
+                  "à aucun modèle, dites-le à l'utilisateur au lieu d'en approcher un.",
     }
 
 

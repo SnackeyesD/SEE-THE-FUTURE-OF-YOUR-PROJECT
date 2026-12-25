@@ -16,17 +16,22 @@ INPUT_GROUPS: dict[str, str] = {
     "prix": "Prix",
     "couts": "Coûts",
     "demande": "Demande",
+    "capacite": "Capacité",
     "stock": "Stock",
     "finance": "Finance",
 }
 """Groupes d'hypothèses, dans l'ordre d'affichage."""
 
-OPTIONAL_METRICS: tuple[str, ...] = (
+STOCK_METRICS: tuple[str, ...] = (
     "units_lost",
     "stockout_months",
     "end_stock",
     "inventory_value",
 )
+
+CAPACITY_METRICS: tuple[str, ...] = ("unmet_demand", "occupancy", "capacity")
+
+OPTIONAL_METRICS: tuple[str, ...] = STOCK_METRICS + CAPACITY_METRICS
 """Métriques qu'un modèle peut ne pas produire : elles valent alors ``None``."""
 
 _MONEY_UNITS = {
@@ -57,6 +62,124 @@ class InputSpec:
     default: float | None = None
     required: bool = True
     group: str = "finance"
+    option: bool = False
+    """Option commune : neutre par défaut, absente des résultats si elle n'est pas saisie."""
+
+
+COMMON_OPTIONS: tuple[InputSpec, ...] = (
+    InputSpec(
+        "investment",
+        "Investissement de départ",
+        "currency",
+        minimum=0.0,
+        default=0.0,
+        required=False,
+        group="finance",
+        option=True,
+    ),
+    InputSpec(
+        "investment_life_months",
+        "Durée d'amortissement de l'investissement",
+        "mois",
+        minimum=1.0,
+        maximum=600.0,
+        default=60.0,
+        required=False,
+        group="finance",
+        option=True,
+    ),
+    InputSpec(
+        "ramp_start_share",
+        "Part de la demande atteinte le premier mois",
+        "fraction",
+        minimum=0.0,
+        maximum=1.0,
+        default=1.0,
+        required=False,
+        group="demande",
+        option=True,
+    ),
+    InputSpec(
+        "ramp_months",
+        "Mois où la demande atteint 100 %",
+        "mois",
+        minimum=1.0,
+        maximum=120.0,
+        default=6.0,
+        required=False,
+        group="demande",
+        option=True,
+    ),
+)
+"""Investissement et démarrage progressif, partagés par tous les modèles (ADR 0026)."""
+
+
+def event_matrix(
+    base: np.ndarray, target: str, modifiers: EventModifiers | None
+) -> np.ndarray | None:
+    """Prépare ``base × facteur + décalage`` pour toute la durée, un mois par ligne.
+
+    ``None`` signifie « aucun modificateur » : le tableau d'origine reste alors
+    utilisé tel quel, ce qui garde le chemin sans événement identique au bit près.
+    """
+
+    factor = modifiers.factors.get(target) if modifiers is not None else None
+    offset = modifiers.offsets.get(target) if modifiers is not None else None
+    if factor is None and offset is None:
+        return None
+    matrix = base[:, None] if factor is None else base[:, None] * factor
+    if offset is not None:
+        matrix = matrix + offset
+    # Transposée pour que ``matrix[month]`` soit un vecteur contigu : les
+    # opérations mensuelles d'un modèle restent séquentielles.
+    return matrix.T
+
+
+def ramped_demand(
+    inputs: Mapping[str, np.ndarray],
+    demand_mean: np.ndarray,
+    demand_matrix: np.ndarray | None,
+    horizon: int,
+) -> np.ndarray | None:
+    """Demande de base après démarrage progressif, un mois par ligne.
+
+    La demande part de ``ramp_start_share`` au mois 1 et atteint 100 % au mois
+    ``ramp_months``, en ligne droite. Sans démarrage, l'entrée est rendue telle quelle.
+    """
+
+    start = inputs.get("ramp_start_share")
+    if start is None or bool(np.all(start >= 1.0)):
+        return demand_matrix
+    span = np.maximum(inputs["ramp_months"] - 1.0, 0.0)
+    elapsed = np.arange(horizon, dtype=np.float64)[:, None]
+    progress = np.where(
+        span > 0.0, np.minimum(elapsed / np.where(span > 0.0, span, 1.0), 1.0), 1.0
+    )
+    share = start + (1.0 - start) * progress
+    return (demand_mean if demand_matrix is None else demand_matrix) * share
+
+
+def depreciation(inputs: Mapping[str, np.ndarray], horizon: int) -> np.ndarray | None:
+    """Amortissement mensuel en ligne droite, un mois par ligne ; ``None`` sans investissement.
+
+    Le dernier mois peut être partiel : la somme ne dépasse jamais l'investissement.
+    """
+
+    investment = inputs.get("investment")
+    if investment is None or not bool(np.any(investment)):
+        return None
+    life = inputs["investment_life_months"]
+    elapsed = np.arange(horizon, dtype=np.float64)[:, None]
+    return investment / life * np.clip(life - elapsed, 0.0, 1.0)
+
+
+def monthly_depreciation(samples: Mapping[str, np.ndarray]) -> float:
+    """Amortissement mensuel moyen pendant la durée de vie, pour le point mort."""
+
+    investment = samples.get("investment")
+    if investment is None:
+        return 0.0
+    return float((investment / samples["investment_life_months"]).mean())
 
 
 @dataclass
@@ -78,6 +201,9 @@ class BatchResult:
     lost_monthly: np.ndarray | None = None
     inventory_value_end: np.ndarray | None = None
     units_lost: np.ndarray | None = None
+    unmet_demand: np.ndarray | None = None
+    occupancy: np.ndarray | None = None
+    capacity: np.ndarray | None = None
 
 
 class SimulationModel(Protocol):
@@ -87,6 +213,7 @@ class SimulationModel(Protocol):
     inputs: tuple[InputSpec, ...]
     event_targets: tuple[str, ...]
     metrics: tuple[str, ...]
+    sold_label: str
     benchmark_sector: str | None
     benchmark_subsector: str | None
 
@@ -116,6 +243,8 @@ class DeclaredModel:
     inputs: tuple[InputSpec, ...]
     event_targets: tuple[str, ...] = ()
     metrics: tuple[str, ...] = ()
+    sold_label: str = "unités"
+    """Nom de ce qui est vendu, au pluriel."""
     benchmark_sector: str | None = None
     benchmark_subsector: str | None = None
 
@@ -127,6 +256,11 @@ class DeclaredModel:
         if unknown:
             raise EngineError(
                 f"hypothèses inconnues pour le modèle {self.name}: " + ", ".join(unknown)
+            )
+        if "ramp_months" in scenario.assumptions and "ramp_start_share" not in scenario.assumptions:
+            raise EngineError(
+                "démarrage progressif incomplet: précisez aussi ramp_start_share, la part de "
+                "la demande atteinte le premier mois"
             )
         for event in scenario.events:
             if event.target not in self.event_targets:

@@ -212,6 +212,17 @@ def test_absent_value_is_not_rendered_as_zero() -> None:
     assert "Trésorerie minimale P50 | non disponible" in text
 
 
+def test_service_report_uses_capacity_not_stock() -> None:
+    result = _result(
+        metrics=_metrics(meanCapacityMonthly=432.0, meanOccupancy=0.61, meanUnmetDemand=None)
+    )
+    result["model"] = "service"
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "Capacité vendable par mois | 432,0 prestations" in text.replace("\u202f", " ")
+    assert "Demande refusée sur l'horizon | non disponible" in text
+    assert "Prestations mensuelles au point mort" in text
+
+
 def test_report_does_not_leak_secret_or_local_path() -> None:
     text = build_markdown(ReportInput.model_validate(_payload()))
     lowered = text.lower()

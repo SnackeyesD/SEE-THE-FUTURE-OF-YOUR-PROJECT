@@ -78,4 +78,21 @@ describe("ResultsScreen", () => {
 
     expect(screen.getByText("Aucun résultat à afficher")).toBeInTheDocument();
   });
+
+  it("affiche la capacité d'un modèle service, jamais un zéro inventé", () => {
+    const { result } = runRecord;
+    if (!result) throw new Error("résultat attendu");
+    const metrics = { ...result.metrics, meanOccupancy: 0.61, meanCapacityMonthly: 40 };
+    renderScreen({ run: { ...runRecord, result: { ...result, model: "service", metrics } } });
+
+    expect(screen.getByText("50 prestations/mois")).toBeInTheDocument();
+    expect(screen.getByText("Au-dessus de la capacité (40)")).toBeInTheDocument();
+    expect(screen.getByText("Taux d'occupation moyen")).toBeInTheDocument();
+    expect(screen.getByText("Non disponible")).toBeInTheDocument();
+  });
+
+  it("n'affiche pas de capacité pour un dépôt", () => {
+    renderScreen();
+    expect(screen.queryByText("Taux d'occupation moyen")).not.toBeInTheDocument();
+  });
 });

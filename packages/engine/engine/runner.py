@@ -87,6 +87,12 @@ def simulate(
     started = time.perf_counter()
 
     assumptions = model.resolve(scenario)
+    # Une option commune non saisie reste neutre : elle n'apparaît pas dans les résultats.
+    exposed = {
+        spec.key
+        for spec in model.inputs
+        if not spec.option or spec.key in scenario.assumptions
+    }
     bank = DrawBank(config.seed, scenario.horizon_months)
     for key in sorted(assumptions):
         bank.register(f"hyp:{key}")
@@ -152,7 +158,7 @@ def simulate(
     sample_cash_monthly = np.empty_like(sample_profit_monthly)
     sample_revenue_monthly = np.empty_like(sample_profit_monthly)
     sample_parameters = {
-        key: np.empty(sample_limit, dtype=np.float64) for key in assumptions
+        key: np.empty(sample_limit, dtype=np.float64) for key in assumptions if key in exposed
     }
     sample_arrays = {
         "profit_monthly": sample_profit_monthly,
@@ -245,7 +251,7 @@ def simulate(
             source = slice(0, take)
             for name in _SAMPLE_ARRAYS:
                 sample_arrays[name][destination] = getattr(batch, name)[source]
-            for key in assumptions:
+            for key in sample_parameters:
                 sample_parameters[key][destination] = batch_inputs[key][source]
             sample_filled += take
 
@@ -328,7 +334,9 @@ def simulate(
             break_even_month,
             config,
         ),
-        sensitivity=build_sensitivity(samples, profit),
+        sensitivity=build_sensitivity(
+            {key: values for key, values in samples.items() if key in exposed}, profit
+        ),
         break_even=model.break_even(samples),
         approximations=sorted(approximations) or None,
         quality=quality,

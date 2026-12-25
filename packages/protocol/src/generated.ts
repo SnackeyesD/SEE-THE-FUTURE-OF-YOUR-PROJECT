@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.25.0
+// Protocol version: 1.26.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.25.0";
+export const PROTOCOL_VERSION = "1.26.0";
 
 export type RequestId = number | string;
 
@@ -107,7 +107,7 @@ export interface ScenarioEvent {
 export interface Scenario {
   schemaVersion?: "1.0.0" | "1.1.0";
   name: string;
-  model?: "retail_depot";
+  model?: "retail_depot" | "service";
   currency?: string;
   horizonMonths?: number;
   assumptions?: Record<string, Hypothesis>;
@@ -162,6 +162,9 @@ export interface Metrics {
   breakEvenProbability?: number;
   medianBreakEvenMonth?: number | null;
   minCashCdf?: CashCdfPoint[] | null;
+  meanUnmetDemand?: number | null;
+  meanOccupancy?: number | null;
+  meanCapacityMonthly?: number | null;
 }
 
 export interface HistogramBin {
@@ -1184,7 +1187,7 @@ export interface GatewayToolSensitivityInput {
 export interface GatewayToolProposeHypothesesInput {
   projectId: string;
   scenarioId?: string;
-  model?: "retail_depot";
+  model?: "retail_depot" | "service";
   changes: Record<string, { value: number; min?: number; max?: number; distribution?: Record<string, unknown>; certain?: boolean; confidence?: number; source?: string; description?: string }>;
 }
 
