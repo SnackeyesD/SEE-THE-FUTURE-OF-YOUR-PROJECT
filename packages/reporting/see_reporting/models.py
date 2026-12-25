@@ -75,6 +75,8 @@ class ReportInput(ReportModel):
     schema_version: Literal["1.0.0"] = "1.0.0"
     project: ReportProject
     scenario: Scenario | None = None
+    scenario_changed: bool = False
+    """Vrai si le scénario du run n'existe plus tel quel : ses hypothèses sont alors omises."""
     result: SimulationResult
     branches: list[ReportBranch] = Field(default_factory=list)
     versions: list[ReportVersion] = Field(default_factory=list)

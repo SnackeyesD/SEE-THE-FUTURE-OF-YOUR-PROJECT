@@ -81,9 +81,13 @@ scenario and its results stay as they are.
 
 ## 5. Export a report
 
-In **Results**, export a Markdown or PDF report, offline, in the app's language. It holds
+In **Results**, export a Markdown, PDF or Excel report, offline, in the app's language. It holds
 the assumptions, results, branches, methodology and traceability. It contains no key, no
 local path and no personal data other than the texts you typed.
+
+The Excel workbook holds the engine's figures, month by month, without any formula: editing a
+cell does not run the simulation again. If you changed the scenario after the run, the report
+leaves the assumptions out and says so.
 
 ## 6. AI provider (optional)
 

@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.32.0",
+  "version": "1.33.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -86,6 +86,7 @@
         "template.list",
         "report.build",
         "report.buildPdf",
+        "report.buildOffice",
         "simulation.start",
         "simulation.cancel",
         "simulation.surface",
@@ -837,6 +838,43 @@
       ],
       "properties": {
         "format": { "enum": ["pdf"] },
+        "contentBase64": { "type": "string" },
+        "byteLength": { "type": "integer" },
+        "filename": { "type": "string" },
+        "generatedAt": { "type": "string" },
+        "runId": { "type": "string" },
+        "seed": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+        "engineVersion": { "type": "string" }
+      }
+    },
+    "ReportOfficeFormat": { "enum": ["xlsx"] },
+    "ReportOfficeParams": {
+      "description": "Dossier au format Office (ADR 0029), depuis un run final.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "format"],
+      "properties": {
+        "projectId": { "type": "string" },
+        "format": { "$ref": "#/$defs/ReportOfficeFormat" },
+        "runId": { "type": "string" },
+        "generatedAt": { "type": "string" }
+      }
+    },
+    "ReportOfficeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "contentBase64",
+        "byteLength",
+        "filename",
+        "generatedAt",
+        "runId",
+        "seed",
+        "engineVersion"
+      ],
+      "properties": {
+        "format": { "$ref": "#/$defs/ReportOfficeFormat" },
         "contentBase64": { "type": "string" },
         "byteLength": { "type": "integer" },
         "filename": { "type": "string" },
@@ -2647,7 +2685,7 @@
       "required": ["projectId"],
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "format": { "enum": ["markdown", "pdf"], "description": "markdown by default." },
+        "format": { "enum": ["markdown", "pdf", "xlsx"], "description": "markdown by default." },
         "runId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Final run; defaults to the latest." }
       }
     },
@@ -2690,7 +2728,7 @@
         "sector": { "type": "string" },
         "templateId": { "type": "string" },
         "templateName": { "type": "string" },
-        "format": { "enum": ["markdown", "pdf"] },
+        "format": { "enum": ["markdown", "pdf", "xlsx"] },
         "runId": { "type": "string" }
       }
     },

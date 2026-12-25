@@ -12,6 +12,7 @@ import type {
   Scenario,
   SidecarStatus,
   TemplateSummary,
+  ReportOfficeFormat,
 } from "@see/protocol";
 import { chooseLanguage, useLanguage } from "./lib/language";
 import { PROTOCOL_VERSION } from "@see/protocol";
@@ -52,7 +53,7 @@ import { GuidedTour } from "./components/onboarding/GuidedTour";
 import { useViewHotkeys } from "./hooks/useViewHotkeys";
 import { installCrashLogger, installTechnicalLogger } from "./lib/crashlog";
 import { toIpcError, type ErrorAction } from "./lib/errors";
-import { downloadBase64, downloadText } from "./lib/download";
+import { downloadBase64, downloadText, OFFICE_MIME } from "./lib/download";
 import { DEFAULT_MODEL, modelOf } from "./lib/models";
 import { BriefScreen } from "./screens/BriefScreen";
 import { BranchesScreen } from "./screens/BranchesScreen";
@@ -70,6 +71,7 @@ import {
   agentTurn,
   branchProjectScenario,
   buildReport,
+  buildReportOffice,
   buildReportPdf,
   cancelAgentTurn,
   createProject,
@@ -191,6 +193,9 @@ function sandboxProposalFromEvent(event: AgentToolEvent): SandboxProposal | null
     analysis: parsed,
   };
 }
+
+const LANGUAGE_ATTEMPTS = 5;
+const LANGUAGE_RETRY_MS = 1000;
 
 export function App() {
   const [theme, setTheme] = useTheme();
@@ -406,8 +411,26 @@ export function App() {
   // Un moteur redémarré repart en français : la langue lui est redite à chaque processus.
   useEffect(() => {
     if (!status?.running) return;
-    void setAppLanguage(language).catch(() => undefined);
-  }, [language, status?.running, status?.pid]);
+    let timer: number | undefined;
+    let stopped = false;
+    const send = async (attempt: number) => {
+      const applied = await setAppLanguage(language).then(
+        (result) => result.language === language,
+        () => false,
+      );
+      if (applied || stopped) return;
+      if (attempt >= LANGUAGE_ATTEMPTS) {
+        pushLog("error", t("La langue n'a pas pu être transmise au moteur local."));
+        return;
+      }
+      timer = window.setTimeout(() => void send(attempt + 1), LANGUAGE_RETRY_MS);
+    };
+    void send(1);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [language, pushLog, status?.running, status?.pid]);
 
   useEffect(() => installCrashLogger(), []);
   useEffect(() => installTechnicalLogger(), []);
@@ -609,6 +632,24 @@ export function App() {
         "success",
         t("Dossier PDF exporté : {filename} ({byteLength} octets).", { filename: report.filename, byteLength: report.byteLength }),
       );
+    } catch (reason) {
+      setError(humanize(reason));
+    } finally {
+      setReportBusy(false);
+    }
+  }, [activeProject, data?.run?.id, pushLog]);
+
+  const handleExportOffice = useCallback(async (format: ReportOfficeFormat) => {
+    if (!activeProject) return;
+    setReportBusy(true);
+    setError("");
+    try {
+      const report = await buildReportOffice({ projectId: activeProject.id, runId: data?.run?.id, format });
+      if (!downloadBase64(report.filename, report.contentBase64, OFFICE_MIME[format])) {
+        setError(t("Le téléchargement du dossier n'est pas disponible dans cet environnement."));
+        return;
+      }
+      pushLog("success", t("Dossier exporté : {filename}.", { filename: report.filename }));
     } catch (reason) {
       setError(humanize(reason));
     } finally {
@@ -1082,6 +1123,7 @@ export function App() {
           onNarrate={handleNarrate}
           onExportReport={handleExportReport}
           onExportPdf={handleExportPdf}
+          onExportOffice={handleExportOffice}
           onBack={() => navigate("simulation")}
         />
       ) : null}

@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toIpcError } from "../../lib/errors";
 import {
   buildReport,
+  buildReportOffice,
   buildReportPdf,
   listPendingApprovals,
   onGatewayApproval,
   requestAttention,
   respondToApproval,
 } from "../../lib/ipc";
-import { downloadBase64, downloadText } from "../../lib/download";
+import { downloadBase64, downloadText, OFFICE_MIME } from "../../lib/download";
 import { diffBriefs } from "../../lib/briefDiff";
 import { defaultedLabels, firstHypotheses } from "../../lib/firstScenario";
 import { MODELS, modelOf, type ModelName } from "../../lib/models";
@@ -129,6 +130,10 @@ export function ApprovalCenter({ onApplied, now = Date.now }: Props) {
     if (request.format === "pdf") {
       const report = await buildReportPdf(params);
       return downloadBase64(report.filename, report.contentBase64, "application/pdf");
+    }
+    if (request.format === "xlsx") {
+      const report = await buildReportOffice({ ...params, format: request.format });
+      return downloadBase64(report.filename, report.contentBase64, OFFICE_MIME[request.format]);
     }
     const report = await buildReport(params);
     return downloadText(report.filename, report.content);

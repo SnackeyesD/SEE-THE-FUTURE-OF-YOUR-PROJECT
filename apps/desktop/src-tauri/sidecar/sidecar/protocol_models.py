@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.32.0
+# Protocol version: 1.33.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.32.0"
+PROTOCOL_VERSION = "1.33.0"
 
 RequestId = int | str
 
@@ -81,6 +81,7 @@ MethodName = Literal[
     "template.list",
     "report.build",
     "report.buildPdf",
+    "report.buildOffice",
     "simulation.start",
     "simulation.cancel",
     "simulation.surface",
@@ -552,6 +553,33 @@ class ReportPdfResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     format: Literal["pdf"]
+    contentBase64: str
+    byteLength: int
+    filename: str
+    generatedAt: str
+    runId: str
+    seed: int | None
+    engineVersion: str
+
+
+ReportOfficeFormat = Literal[
+    "xlsx",
+]
+
+
+class ReportOfficeParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    format: ReportOfficeFormat
+    runId: str | None = None
+    generatedAt: str | None = None
+
+
+class ReportOfficeResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    format: ReportOfficeFormat
     contentBase64: str
     byteLength: int
     filename: str
@@ -1835,7 +1863,7 @@ class GatewayToolExportReportInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     projectId: str
-    format: Literal["markdown", "pdf"] | None = None
+    format: Literal["markdown", "pdf", "xlsx"] | None = None
     runId: str | None = None
 
 
@@ -1865,7 +1893,7 @@ class GatewayApprovalRequestParams(BaseModel):
     sector: str | None = None
     templateId: str | None = None
     templateName: str | None = None
-    format: Literal["markdown", "pdf"] | None = None
+    format: Literal["markdown", "pdf", "xlsx"] | None = None
     runId: str | None = None
 
 
@@ -3413,7 +3441,8 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
       "format": {
         "enum": [
           "markdown",
-          "pdf"
+          "pdf",
+          "xlsx"
         ],
         "description": "markdown by default."
       },

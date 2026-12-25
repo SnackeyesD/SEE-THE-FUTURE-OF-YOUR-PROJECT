@@ -28,7 +28,7 @@ understands and explains; the engine computes. No simulation figure comes from a
   model (Ollama, LM Studio, vLLM). Keys stay in the system keychain.
 - **"Where does this figure come from?"**: provenance of every metric, with an
   explanation whose figures are checked. Offline, a deterministic text takes over.
-- **Pitch report** in Markdown and PDF, produced offline from a final run.
+- **Pitch report** in Markdown, PDF and Excel, produced offline from a final run.
 - **External agents**: Claude Code, Claude Desktop, Codex CLI, Gemini CLI, Cursor or any
   stdio MCP client can read your projects, run simulations and *propose* changes that
   you approve in the app.

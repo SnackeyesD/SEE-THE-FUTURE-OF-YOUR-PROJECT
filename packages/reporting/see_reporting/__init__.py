@@ -11,6 +11,7 @@ from .formatting import format_date, format_money, format_number, format_ratio
 from .markdown import build_markdown
 from .models import ReportBranch, ReportInput, ReportProject, ReportVersion
 from .pdf import build_pdf, markdown_to_pdf
+from .xlsx import build_xlsx
 
 __version__ = "0.1.0"
 
@@ -21,6 +22,7 @@ __all__ = [
     "ReportVersion",
     "build_markdown",
     "build_pdf",
+    "build_xlsx",
     "markdown_to_pdf",
     "format_date",
     "format_money",

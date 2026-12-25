@@ -614,6 +614,20 @@ def simulate(
     }
 
 
+def scenario_at_run(store: ProjectStore, run: SimulationRun) -> dict[str, Any] | None:
+    """Scénario tel qu'il était pour ce run, ou ``None`` s'il a changé depuis."""
+
+    if run.scenario_version_id is not None:
+        version = store.versions.get(run.scenario_version_id)
+        if version is not None:
+            return version.scenario
+    if run.scenario_id is not None:
+        record = store.scenarios.get(run.scenario_id)
+        if record is not None and record.updated_at <= run.created_at:
+            return record.scenario
+    return None
+
+
 def persist_result(
     store: ProjectStore,
     project_id: str,

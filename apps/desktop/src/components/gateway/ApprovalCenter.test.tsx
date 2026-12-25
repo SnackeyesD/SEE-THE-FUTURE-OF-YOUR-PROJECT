@@ -13,11 +13,16 @@ const ipc = vi.hoisted(() => ({
   respondToApproval: vi.fn(),
   requestAttention: vi.fn(),
   buildReport: vi.fn(),
+  buildReportOffice: vi.fn(),
   buildReportPdf: vi.fn(),
 }));
 vi.mock("../../lib/ipc", () => ipc);
 
-const download = vi.hoisted(() => ({ downloadText: vi.fn(), downloadBase64: vi.fn() }));
+const download = vi.hoisted(() => ({
+  downloadText: vi.fn(),
+  downloadBase64: vi.fn(),
+  OFFICE_MIME: { xlsx: "mime/xlsx" },
+}));
 vi.mock("../../lib/download", () => download);
 
 let emit: (event: GatewayApprovalEvent) => void = () => undefined;
@@ -164,6 +169,25 @@ describe("ApprovalCenter", () => {
       "JVBERi0=",
       "application/pdf",
     );
+  });
+
+  it("exporte le classeur Excel demandé par l'agent", async () => {
+    ipc.buildReportOffice.mockResolvedValue({ filename: "d.xlsx", contentBase64: "UEs=" });
+    download.downloadBase64.mockReturnValue(true);
+    render(<ApprovalCenter />);
+    await showRequest(
+      scenarioRequest({
+        tool: "export_report", kind: "export", before: undefined, after: undefined,
+        format: "xlsx", runId: "r1",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Accepter" }));
+    await waitFor(() =>
+      expect(download.downloadBase64).toHaveBeenCalledWith("d.xlsx", "UEs=", "mime/xlsx"),
+    );
+    expect(ipc.buildReportOffice).toHaveBeenCalledWith({
+      projectId: "p1", runId: "r1", format: "xlsx",
+    });
   });
 
   it("signale un export impossible à l'agent comme un échec", async () => {

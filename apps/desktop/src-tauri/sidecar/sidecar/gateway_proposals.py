@@ -745,6 +745,9 @@ def create_project_from_template(arguments: dict[str, Any],
     }
 
 
+EXPORT_FORMATS = {"markdown": "Markdown", "pdf": "PDF", "xlsx": "Excel"}
+
+
 def export_report(arguments: dict[str, Any], context: CallContext) -> dict[str, Any]:
     params = _parse(GatewayToolExportReportInput, arguments)
     report_format = params.format or "markdown"
@@ -757,7 +760,7 @@ def export_report(arguments: dict[str, Any], context: CallContext) -> dict[str, 
     decision = broker.request(context, "export_report", {
         "kind": "export",
         "title": t("Exporter le dossier {format} de « {project} »",
-                   format="PDF" if report_format == "pdf" else "Markdown", project=project_name),
+                   format=EXPORT_FORMATS[report_format], project=project_name),
         "projectId": params.projectId,
         "projectName": project_name,
         "format": report_format,

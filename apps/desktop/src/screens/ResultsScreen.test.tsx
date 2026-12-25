@@ -16,6 +16,7 @@ function renderScreen(overrides: Partial<Parameters<typeof ResultsScreen>[0]> = 
     onNarrate: vi.fn().mockResolvedValue(undefined),
     onExportReport: vi.fn().mockResolvedValue(undefined),
     onExportPdf: vi.fn().mockResolvedValue(undefined),
+    onExportOffice: vi.fn().mockResolvedValue(undefined),
     onBack: vi.fn(),
     ...overrides,
   };
@@ -121,6 +122,8 @@ describe("ResultsScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Exporter en PDF" }));
     expect(props.onExportPdf).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en Excel" }));
+    expect(props.onExportOffice).toHaveBeenCalledWith("xlsx");
   });
 
   it("affiche un état vide sans run", () => {

@@ -1,5 +1,5 @@
 import { msg, t } from "@see/i18n";
-import type { OpinionRecord, ProjectDataResult } from "@see/protocol";
+import type { OpinionRecord, ProjectDataResult, ReportOfficeFormat } from "@see/protocol";
 import {
   Badge,
   Button,
@@ -35,6 +35,7 @@ interface Props {
   onNarrate: () => Promise<void>;
   onExportReport: () => Promise<void>;
   onExportPdf: () => Promise<void>;
+  onExportOffice: (format: ReportOfficeFormat) => Promise<void>;
   onBack: () => void;
   onDeleteOpinion?: (opinionId: string) => Promise<void>;
 }
@@ -49,6 +50,7 @@ export function ResultsScreen({
   onNarrate,
   onExportReport,
   onExportPdf,
+  onExportOffice,
   onBack,
   onDeleteOpinion = async () => undefined,
 }: Props) {
@@ -105,6 +107,9 @@ export function ResultsScreen({
           </Button>
           <Button variant="secondary" onClick={() => void onExportPdf()} disabled={reportBusy}>
             {reportBusy ? t("Préparation…") : t("Exporter en PDF")}
+          </Button>
+          <Button variant="secondary" onClick={() => void onExportOffice("xlsx")} disabled={reportBusy}>
+            {reportBusy ? t("Préparation…") : t("Exporter en Excel")}
           </Button>
         </div>
       </div>

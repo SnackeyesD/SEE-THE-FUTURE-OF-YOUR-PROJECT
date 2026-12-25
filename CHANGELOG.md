@@ -8,6 +8,14 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Export Excel, phase 16** : classeur `.xlsx` depuis l'écran Résultats, `export_report` ou
+  `see export --format xlsx` : résumé, hypothèses, trésorerie mois par mois, événements et
+  provenance. Chiffres du moteur sans arrondi, aucune formule (ADR 0029). Protocole `1.33.0`.
+- Corrigé : après une modification des hypothèses, le dossier (Markdown et PDF) affichait les
+  nouvelles à côté des anciens résultats. Elles sont maintenant omises, avec une explication.
+- Corrigé : l'export du dossier échouait pour un run lancé depuis l'application, dont le
+  détail est gardé en base et non dans un fichier.
+- Corrigé : la langue choisie est renvoyée au moteur local jusqu'à confirmation.
 - **Acteurs simulés, phase 15** : un agent connecté peut jouer un client, un banquier et un
   concurrent (`propose_opinions`, `see role client|banker|competitor`). Vous validez les avis ;
   ils sont étiquetés « simulé » dans l'écran Résultats et le dossier, et ne changent aucune

@@ -282,6 +282,8 @@ class ProjectStore:
         run = self.runs.get(run_id)
         if run is None or run.project_id != project_id:
             raise StorageValidationError(f"run introuvable: {run_id}")
+        if run.result is not None:
+            return run.result
         if run.result_path is None:
             raise StorageValidationError(f"run sans résultat détaillé: {run_id}")
         relative = safe_relative_path(run.result_path)

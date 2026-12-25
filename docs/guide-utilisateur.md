@@ -110,7 +110,13 @@ fenêtre de validation : rien n'est écrit et l'agent refait sa proposition.
 Dans **Résultats** :
 
 - **Exporter le dossier** produit un Markdown ;
-- **Exporter en PDF** produit le même contenu, paginé, hors ligne.
+- **Exporter en PDF** produit le même contenu, paginé, hors ligne ;
+- **Exporter en Excel** produit un classeur : résumé, hypothèses, trésorerie mois par mois,
+  événements et provenance. Il contient les chiffres du moteur, sans formule : modifier une
+  cellule ne relance pas la simulation.
+
+Si vous avez modifié le scénario depuis le run, le dossier omet les hypothèses et le dit :
+relancez une simulation pour les retrouver.
 
 Le dossier contient les hypothèses, les résultats, les branches, la
 méthodologie, la traçabilité et l'avertissement de transparence. Il ne contient
