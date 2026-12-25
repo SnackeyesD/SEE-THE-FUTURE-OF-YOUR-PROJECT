@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type {
   Explanation,
   Provenance,
@@ -9,7 +10,7 @@ import { Badge, Button, InlineAlert } from "@see/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDialogFocus } from "../../hooks/useDialogFocus";
-import { formatCurrency, formatNumber, formatPercent } from "../../lib/format";
+import { formatCurrency, formatMonths, formatNumber, formatPercent } from "../../lib/format";
 import {
   explainMetric,
   getProvenance,
@@ -30,15 +31,15 @@ export interface ProvenancePanelProps {
 }
 
 const SOURCE_LABELS: Record<ProvenanceInput["source"], string> = {
-  user: "utilisateur",
-  benchmark: "benchmark",
-  estimate: "estimation",
+  get user() { return t("utilisateur"); },
+  get benchmark() { return t("benchmark"); },
+  get estimate() { return t("estimation"); },
 };
 
 function formatValue(value: number, unit: string): string {
   if (unit === "%") return formatPercent(value, 1);
-  if (unit === "mois") return `${formatNumber(value, 1)} mois`;
-  if (unit === "unités") return `${formatNumber(value)} unités`;
+  if (unit === "mois") return formatMonths(value);
+  if (unit === "unités") return t("{value} unités", { value: formatNumber(value) });
   if (/^[A-Za-z]{3}$/.test(unit)) return formatCurrency(value, unit);
   return formatNumber(value, 2);
 }
@@ -57,12 +58,12 @@ function ValueBlock({ provenance }: { provenance: Provenance }) {
   return (
     <dl className="provenance-values">
       <div>
-        <dt>Valeur retenue</dt>
+        <dt>{t("Valeur retenue")}</dt>
         <dd>{formatValue(provenance.value, provenance.unit)}</dd>
       </div>
       {provenance.range && provenance.range.length === 2 ? (
         <div>
-          <dt>Fourchette P10–P90</dt>
+          <dt>{t("Fourchette P10–P90")}</dt>
           <dd>
             {formatValue(provenance.range[0], provenance.unit)} –{" "}
             {formatValue(provenance.range[1], provenance.unit)}
@@ -70,15 +71,15 @@ function ValueBlock({ provenance }: { provenance: Provenance }) {
         </div>
       ) : null}
       <div>
-        <dt>Graine</dt>
+        <dt>{t("Graine")}</dt>
         <dd>{formatNumber(provenance.seed)}</dd>
       </div>
       <div>
-        <dt>Runs</dt>
+        <dt>{t("Runs")}</dt>
         <dd>{formatNumber(provenance.runs)}</dd>
       </div>
       <div>
-        <dt>Moteur</dt>
+        <dt>{t("Moteur")}</dt>
         <dd>{provenance.engineVersion}</dd>
       </div>
     </dl>
@@ -87,21 +88,21 @@ function ValueBlock({ provenance }: { provenance: Provenance }) {
 
 function InputTable({ inputs }: { inputs: ProvenanceInput[] }) {
   if (inputs.length === 0) {
-    return <p className="ui-muted">Aucune hypothèse documentée pour ce calcul.</p>;
+    return <p className="ui-muted">{t("Aucune hypothèse documentée pour ce calcul.")}</p>;
   }
   return (
     <div className="provenance-table">
       <table>
         <caption className="ui-visually-hidden">
-          Hypothèses, sources et contribution à la variance
+          {t("Hypothèses, sources et contribution à la variance")}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Hypothèse</th>
-            <th scope="col">Valeur</th>
-            <th scope="col">Plage tirée</th>
-            <th scope="col">Source</th>
-            <th scope="col">Contribution</th>
+            <th scope="col">{t("Hypothèse")}</th>
+            <th scope="col">{t("Valeur")}</th>
+            <th scope="col">{t("Plage tirée")}</th>
+            <th scope="col">{t("Source")}</th>
+            <th scope="col">{t("Contribution")}</th>
           </tr>
         </thead>
         <tbody>
@@ -120,16 +121,14 @@ function InputTable({ inputs }: { inputs: ProvenanceInput[] }) {
                 ) : null}
                 {input.confidence !== null && input.confidence !== undefined ? (
                   <span className="ui-muted">
-                    {" "}
-                    · confiance {formatPercent(input.confidence, 0)}
+                    {t("· confiance {confidence}", { confidence: formatPercent(input.confidence, 0) })}
                   </span>
                 ) : null}
               </td>
               <td>
                 {formatPercent(input.contribution, 1)}
                 <span className="ui-muted">
-                  {" "}
-                  · corrélation {formatNumber(input.correlation, 2)}
+                  {t("· corrélation {correlation}", { correlation: formatNumber(input.correlation, 2) })}
                 </span>
               </td>
             </tr>
@@ -159,15 +158,14 @@ function ExplanationBlock({
     <div className="provenance-explanation">
       <div className="provenance-explanation__head">
         {source === "llm" ? (
-          <Badge tone="ok">généré à partir des données ci-dessus</Badge>
+          <Badge tone="ok">{t("généré à partir des données ci-dessus")}</Badge>
         ) : (
-          <Badge tone="neutral">repli déterministe</Badge>
+          <Badge tone="neutral">{t("repli déterministe")}</Badge>
         )}
-        {source === "llm" && cached ? <Badge tone="neutral">en cache</Badge> : null}
-        {reason ? <span className="ui-muted">motif : {reason}</span> : null}
+        {source === "llm" && cached ? <Badge tone="neutral">{t("en cache")}</Badge> : null}
+        {reason ? <span className="ui-muted">{t("motif : {reason}", { reason })}</span> : null}
         <span className="ui-muted">
-          {model ? `${model} · ` : ""}
-          invite {promptVersion}
+          {t("{value}invite {promptVersion}", { value: model ? `${model} · ` : "", promptVersion })}
         </span>
       </div>
       <p>{explanation.summary}</p>
@@ -180,7 +178,7 @@ function ExplanationBlock({
       ) : null}
       {explanation.caveats.length > 0 ? (
         <details>
-          <summary>Limites à garder en tête</summary>
+          <summary>{t("Limites à garder en tête")}</summary>
           <ul>
             {explanation.caveats.map((caveat) => (
               <li key={caveat}>{caveat}</li>
@@ -291,34 +289,34 @@ export function ProvenancePanel({
       >
         <div className="cockpit-dialog__head">
           <div>
-            <h2 id="provenance-title">D'où vient ce chiffre ?</h2>
+            <h2 id="provenance-title">{t("D'où vient ce chiffre ?")}</h2>
             <p className="ui-muted">
               {target.point === null
-                ? "Indicateur agrégé sur l'horizon"
-                : `Point du mois ${target.point}`}{" "}
+                ? t("Indicateur agrégé sur l'horizon")
+                : t("Point du mois {point}", { point: target.point })}{" "}
               · {target.metric}
             </p>
           </div>
           <Button variant="ghost" size="small" onClick={onClose}>
-            Fermer
+            {t("Fermer")}
           </Button>
         </div>
 
         {loadError ? (
-          <InlineAlert tone="danger" title="Provenance indisponible">
+          <InlineAlert tone="danger" title={t("Provenance indisponible")}>
             {loadError}
           </InlineAlert>
         ) : provenance === null ? (
-          <p className="ui-muted">Chargement de la provenance…</p>
+          <p className="ui-muted">{t("Chargement de la provenance…")}</p>
         ) : (
           <>
             <p>{provenance.definition}</p>
-            <p className="ui-muted">Formule : {provenance.formula}</p>
+            <p className="ui-muted">{t("Formule : {formula}", { formula: provenance.formula })}</p>
             <ValueBlock provenance={provenance} />
             <InputTable inputs={provenance.inputs} />
             {provenance.caveats.length > 0 ? (
               <details>
-                <summary>Limites de ce calcul</summary>
+                <summary>{t("Limites de ce calcul")}</summary>
                 <ul>
                   {provenance.caveats.map((caveat) => (
                     <li key={caveat}>{caveat}</li>
@@ -327,16 +325,16 @@ export function ProvenancePanel({
               </details>
             ) : null}
             <p className="ui-muted">
-              Empreinte du scénario : <code>{provenance.scenariosHash.slice(0, 12)}…</code>
+              {t("Empreinte du scénario :")}{" "}<code>{provenance.scenariosHash.slice(0, 12)}…</code>
             </p>
             <details>
-              <summary>Données exactes transmises au fournisseur</summary>
+              <summary>{t("Données exactes transmises au fournisseur")}</summary>
               <pre className="provenance-payload">
                 {JSON.stringify(provenance, null, 2)}
               </pre>
             </details>
 
-            <section className="provenance-actions" aria-label="Explication du chiffre">
+            <section className="provenance-actions" aria-label={t("Explication du chiffre")}>
               <div className="ui-actions">
                 <Button
                   variant="secondary"
@@ -344,7 +342,7 @@ export function ProvenancePanel({
                   disabled={explaining}
                   onClick={() => runExplain(false)}
                 >
-                  Explication déterministe
+                  {t("Explication déterministe")}
                 </Button>
                 {narrator ? (
                   <Button
@@ -353,17 +351,16 @@ export function ProvenancePanel({
                     disabled={explaining}
                     onClick={() => runExplain(true)}
                   >
-                    {explaining ? "Explication en cours…" : "Expliquer avec l'IA"}
+                    {explaining ? t("Explication en cours…") : t("Expliquer avec l'IA")}
                   </Button>
                 ) : (
                   <span className="ui-muted">
-                    Aucun fournisseur configuré pour le rôle Narrateur : l'explication IA
-                    est désactivée.
+                    {t("Aucun fournisseur configuré pour le rôle Narrateur : l'explication IA est désactivée.")}
                   </span>
                 )}
               </div>
               {explainError ? (
-                <InlineAlert tone="danger" title="Explication indisponible">
+                <InlineAlert tone="danger" title={t("Explication indisponible")}>
                   {explainError}
                 </InlineAlert>
               ) : null}

@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type {
   ConvergenceState,
   Metrics,
@@ -6,15 +7,14 @@ import type {
 } from "@see/protocol";
 import { Badge, Stat } from "@see/ui";
 
-import { formatCurrency, formatNumber, formatProbability } from "../../lib/format";
+import { formatCurrency, formatMonths, formatNumber, formatProbability } from "../../lib/format";
 import type { SessionStatus } from "../../store/cockpitStore";
 import { ConvergenceBadge } from "./ConvergenceBadge";
 import { SeedControl } from "./SeedControl";
 
-const NOT_AVAILABLE = "non disponible";
 
 function currencyValue(value: number | null | undefined, currency: string): string {
-  return value === null || value === undefined ? NOT_AVAILABLE : formatCurrency(value, currency);
+  return value === null || value === undefined ? t("non disponible") : formatCurrency(value, currency);
 }
 
 function SourceButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -22,10 +22,10 @@ function SourceButton({ label, onClick }: { label: string; onClick: () => void }
     <button
       type="button"
       className="ui-link-like cockpit-kpi__source"
-      aria-label={`D'où vient ce chiffre ? — ${label}`}
+      aria-label={t("D'où vient ce chiffre ? — {label}", { label })}
       onClick={onClick}
     >
-      D'où vient ce chiffre ?
+      {t("D'où vient ce chiffre ?")}
     </button>
   );
 }
@@ -93,18 +93,18 @@ export function KpiBar({
 
   const runsLabel =
     runs && runs > 0
-      ? `${formatNumber(runsRetained ?? runs)} / ${formatNumber(runs)} runs`
-      : "runs non disponibles";
+      ? t("{kept} / {runs} runs", { kept: formatNumber(runsRetained ?? runs), runs: formatNumber(runs) })
+      : t("runs non disponibles");
 
   return (
-    <section className="cockpit-kpi" aria-label="Indicateurs clés">
+    <section className="cockpit-kpi" aria-label={t("Indicateurs clés")}>
       <div
         className="cockpit-kpi__item"
-        title="Probabilité que le point mort soit atteint au plus tard au mois choisi (cumul des runs)."
+        title={t("Probabilité que le point mort soit atteint au plus tard au mois choisi (cumul des runs).")}
       >
         <div className="cockpit-kpi__head">
           <label className="cockpit-kpi__label" htmlFor="cockpit-break-even">
-            Point mort ≤
+            {t("Point mort ≤")}
           </label>
           <select
             id="cockpit-break-even"
@@ -116,19 +116,19 @@ export function KpiBar({
             {options.length === 0 ? <option value="">—</option> : null}
             {options.map((months) => (
               <option key={months} value={months}>
-                {months === horizon ? `${months} mois (horizon)` : `${months} mois`}
+                {months === horizon ? t("{months} mois (horizon)", { months: months }) : formatMonths(months)}
               </option>
             ))}
           </select>
         </div>
         <Stat
-          label="Probabilité"
+          label={t("Probabilité")}
           value={formatProbability(breakEvenProbability)}
           hint={runsLabel}
         />
         {onExplain && selectedMonth > 0 ? (
           <SourceButton
-            label="Point mort"
+            label={t("Point mort")}
             onClick={() => onExplain("break_even_probability", selectedMonth)}
           />
         ) : null}
@@ -136,10 +136,10 @@ export function KpiBar({
 
       <div
         className="cockpit-kpi__item"
-        title="Trésorerie minimale projetée : besoin de financement P50 et P90 sur les runs retenus."
+        title={t("Trésorerie minimale projetée : besoin de financement P50 et P90 sur les runs retenus.")}
       >
         <Stat
-          label="Besoin de financement"
+          label={t("Besoin de financement")}
           value={currencyValue(metrics?.financingNeedP50, currency)}
           hint={
             metrics?.financingNeedP90 === undefined
@@ -149,7 +149,7 @@ export function KpiBar({
         />
         {onExplain && metrics ? (
           <SourceButton
-            label="Besoin de financement"
+            label={t("Besoin de financement")}
             onClick={() => onExplain("financing_need_p50", null)}
           />
         ) : null}
@@ -157,10 +157,10 @@ export function KpiBar({
 
       <div
         className="cockpit-kpi__item"
-        title="Probabilité que la trésorerie minimale devienne négative sur l'horizon."
+        title={t("Probabilité que la trésorerie minimale devienne négative sur l'horizon.")}
       >
         <Stat
-          label="P(trésorerie < 0)"
+          label={t("P(trésorerie < 0)")}
           value={formatProbability(metrics?.cashNegativeProbability)}
           tone={
             metrics?.cashNegativeProbability !== undefined &&
@@ -172,7 +172,7 @@ export function KpiBar({
         />
         {onExplain && metrics ? (
           <SourceButton
-            label="Probabilité de trésorerie négative"
+            label={t("Probabilité de trésorerie négative")}
             onClick={() => onExplain("cash_negative_probability", null)}
           />
         ) : null}
@@ -180,10 +180,10 @@ export function KpiBar({
 
       <div
         className="cockpit-kpi__item"
-        title="Profit cumulé médian (P50) et fourchette P10–P90 sur les runs retenus."
+        title={t("Profit cumulé médian (P50) et fourchette P10–P90 sur les runs retenus.")}
       >
         <Stat
-          label="Profit P50"
+          label={t("Profit P50")}
           value={currencyValue(metrics?.p50, currency)}
           hint={
             metrics === null
@@ -195,23 +195,23 @@ export function KpiBar({
           }
         />
         {onExplain && metrics ? (
-          <SourceButton label="Profit P50" onClick={() => onExplain("profit_p50", null)} />
+          <SourceButton label={t("Profit P50")} onClick={() => onExplain("profit_p50", null)} />
         ) : null}
       </div>
 
-      <div className="cockpit-kpi__item cockpit-kpi__item--status" title="Convergence observée du calcul.">
+      <div className="cockpit-kpi__item cockpit-kpi__item--status" title={t("Convergence observée du calcul.")}>
         <ConvergenceBadge convergence={convergence} status={status} />
         {quality ? (
           <Badge tone={quality === "draft" ? "warn" : "ok"}>
-            {quality === "draft" ? "Brouillon" : "Final"}
+            {quality === "draft" ? t("Brouillon") : t("Final")}
           </Badge>
         ) : null}
         {engineVersion ? (
-          <span className="cockpit-kpi__engine">moteur {engineVersion}</span>
+          <span className="cockpit-kpi__engine">{t("moteur {engineVersion}", { engineVersion })}</span>
         ) : null}
       </div>
 
-      <div className="cockpit-kpi__item cockpit-kpi__item--seed" title="Graine du calcul en cours.">
+      <div className="cockpit-kpi__item cockpit-kpi__item--seed" title={t("Graine du calcul en cours.")}>
         <SeedControl
           seed={seed}
           disabled={disabled}

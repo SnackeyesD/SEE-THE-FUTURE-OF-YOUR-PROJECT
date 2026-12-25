@@ -179,7 +179,7 @@ def test_compare_runs_warns_on_seed_and_engine_mismatch(
     same = _run(store, project.id, scenario.id, seed=4)
     other = store.runs.add(
         project.id,
-        "0.5.0",
+        "0.7.0",
         30,
         {},
         scenario_id=scenario.id,

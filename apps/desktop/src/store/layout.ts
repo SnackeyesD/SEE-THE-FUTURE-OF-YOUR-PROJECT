@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 export type LayoutPreset = "analyse" | "pilotage" | "presentation" | "custom";
 export type PresetName = Exclude<LayoutPreset, "custom">;
 export type LayoutFullscreen = "main" | "secondary" | null;
@@ -26,9 +27,9 @@ export const PRESET_FRACTIONS: Record<PresetName, LayoutFractions> = {
 };
 
 export const PRESET_LABELS: Record<PresetName, string> = {
-  analyse: "Analyse",
-  pilotage: "Pilotage",
-  presentation: "Présentation",
+  get analyse() { return t("Analyse"); },
+  get pilotage() { return t("Pilotage"); },
+  get presentation() { return t("Présentation"); },
 };
 
 export const PRESET_NAMES: PresetName[] = ["analyse", "pilotage", "presentation"];

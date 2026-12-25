@@ -1,5 +1,7 @@
 # Guide utilisateur — See The Future
 
+**Français** · [English](user-guide.en.md)
+
 > Version `3.0.0` (provisoire). Deux pages suffisent pour un premier résultat.
 
 ## 1. Installer et démarrer
@@ -11,7 +13,8 @@
    **Redémarrer**. Le diagnostic local peut aider le support.
 
 L'application fonctionne sans réseau. Un fournisseur d'IA n'est nécessaire que
-pour l'explication en langage naturel.
+pour l'explication en langage naturel. La langue est celle du système ; elle se change
+dans **Réglages**, sans redémarrer.
 
 ## 2. Obtenir un premier résultat en moins de deux minutes
 
@@ -23,6 +26,9 @@ pour l'explication en langage naturel.
    le calcul. Un run final est conservé ; un brouillon ne l'est jamais.
 5. Ouvrez **Résultats** : P10/P50/P90, probabilité de perte, point mort et
    sensibilité viennent du moteur, jamais du texte.
+
+Un exemple importé est écrit dans la langue choisie à ce moment-là. Il vous appartient
+ensuite : changer la langue de l'application ne le traduit plus.
 
 ## 3. Comprendre les chiffres
 
@@ -36,6 +42,57 @@ pour l'explication en langage naturel.
 
 Le panneau **« D'où vient ce chiffre ? »** montre la provenance et les bornes.
 Une valeur absente s'affiche « non disponible », jamais `0`.
+
+### Modèles de calcul
+
+| Modèle | Pour | Ce qui limite les ventes |
+|---|---|---|
+| **Dépôt de revente** | boutique, négoce, revente en ligne | le stock disponible |
+| **Service** | agence, salon, artisan, conseil | la capacité : postes, prestations par jour, jours ouvrés, taux d'occupation |
+| **Abonnement** | logiciel en ligne, salle de sport, newsletter payante | le nombre de clients : arrivées, départs, maximum facultatif |
+| **Production et restauration** | café, food truck, marque artisanale, atelier | la demande, la capacité et les matières disponibles, pertes déduites |
+
+Ces options existent pour tous les modèles (**Afficher les options**) :
+
+- **Investissement de départ** : il sort de la trésorerie le premier mois et se
+  répartit dans le profit sur sa durée d'amortissement. La trésorerie initiale est
+  donc le montant **avant** cet achat.
+- **Démarrage progressif** : part de la demande atteinte le premier mois, et mois où
+  elle atteint 100 %.
+- **Emprunt** : montant, taux annuel et durée. Il est reçu le premier mois et remboursé
+  par mensualités égales. Les intérêts pèsent sur le profit ; le capital ne touche que
+  la trésorerie.
+- **Ventes payées en retard** : part des ventes et délai en mois (`1,5` pour 45 jours
+  environ). Le profit ne change pas, l'argent arrive plus tard.
+- **Ventes jamais payées** : à ne pas confondre avec les retards ; elles réduisent le
+  profit et la trésorerie.
+- **Délai accordé par les fournisseurs** : vos achats sont payés plus tard.
+
+**Rentable, mais à court d'argent** : cette alerte apparaît dans **Résultats** quand le
+profit médian est positif mais que la trésorerie passe sous zéro dans plus de 30 % des
+simulations. Elle indique le financement à prévoir.
+
+**Lire un modèle Production** : la part perdue s'écrit comme une fraction (`0,06` pour
+6 %). Une unité perdue ou invendue coûte ses matières sans rien rapporter. Ce qui est
+fabriqué est vendu dans le mois : il n'y a pas de stock de produits finis.
+
+**Lire un modèle Abonnement** :
+
+- le **taux de départ** est mensuel et s'écrit comme une fraction : `0,05` pour 5 % des
+  clients par mois. L'app vous alerte au-delà de `0,15` ;
+- un nouveau client coûte une acquisition, puis paie dès son premier mois ;
+- le **seuil de rentabilité** est le nombre de clients actifs à garder ; il compte le
+  remplacement des départs ;
+- sans aucun départ, la durée d'un abonnement est « non disponible ».
+
+**Choisir un modèle** : dans **Hypothèses**, répondez à trois questions, ou cliquez sur
+**Demander à l'IA** si une IA est configurée pour le rôle modélisateur. Chaque modèle
+affiche sa limite, et l'app peut répondre qu'aucun ne convient. Vous décidez toujours.
+
+**Changer de modèle** crée une nouvelle branche : votre scénario actuel et ses résultats
+ne changent pas. Les hypothèses qui ont le même sens sont reprises, les autres sont à
+remplir. Quand un agent IA propose un modèle, vous pouvez en choisir un autre dans la
+fenêtre de validation : rien n'est écrit et l'agent refait sa proposition.
 
 ## 4. Explorer sans casser la référence
 
@@ -88,6 +145,59 @@ au-delà, l'offre Workers Paid est nécessaire. Cloudflare retire régulièremen
 des modèles : si un modèle disparaît, l'application le signale et vous en
 choisissez un autre dans les réglages.
 
+### Connecter un agent IA (Claude, Codex…)
+
+Un agent que vous utilisez déjà peut lire vos projets, lancer des simulations
+et proposer des changements. Les chiffres viennent toujours du moteur local.
+
+1. **Réglages** → **Agents externes** → **Activer les agents externes**
+   (désactivé par défaut ; aucun port réseau n'est ouvert).
+2. **Claude Desktop** (macOS, Windows) : **Installer dans Claude Desktop**
+   crée un paquet `.mcpb` sur votre machine et l'ouvre ; confirmez dans
+   Claude Desktop. Pour les autres agents, copiez la ligne affichée : commande Claude Code,
+   `config.toml` de Codex, ou configuration JSON (Claude Desktop, Gemini CLI,
+   Cursor). Elle ne contient aucun secret.
+3. Demandez par exemple à l'agent : « liste mes projets », puis « donne-moi
+   les P10/P50/P90 du dernier run ». Tant qu'un agent est connecté, l'en-tête
+   affiche « Un agent consulte vos projets ».
+4. Quand l'agent propose une modification, une fenêtre s'ouvre dans un coin de
+   l'application avec le détail des changements. **Accepter** crée une branche
+   « proposée par … » sans toucher à votre branche courante ; **Refuser** ou
+   l'absence de réponse en 2 minutes n'écrit rien.
+   Pour éviter une fenêtre à chaque étape, cochez **Autoriser ce parcours pendant
+   1 h** avant d'accepter : l'agent peut alors faire 20 autres propositions sur ce
+   projet. Un bandeau le rappelle, avec un bouton **Arrêter**. Créer un projet,
+   exporter et modifier un brief que vous avez validé restent à valider.
+5. **Partir d'une idée** : « crée un projet de dépôt de boissons à Abidjan et
+   aide-moi à le décrire ». Vous validez la création, puis le brief, enregistré
+   en **brouillon** ; vous seul le validez dans l'écran Brief. Une saisie en
+   cours n'est jamais remplacée.
+   Il peut ensuite proposer les premières hypothèses. La fenêtre les montre toutes et
+   signale celles qui sont une **estimation de l'agent**, sans source : vérifiez-les
+   avant de vous fier aux résultats. Dans Claude Code, les commandes
+   `/mcp__see-the-future__interviewer`, `…__modeler` et `…__narrator` lancent chaque étape.
+
+Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
+autorisations permanentes, affiche le journal des 100 derniers appels (sans
+leur contenu) et coupe tous les agents d'un clic avec **Révoquer l'accès**.
+Un agent envoie ce qu'il lit à **son** fournisseur d'IA, hors du contrôle de
+l'application.
+
+**Commande `see` (agents avec terminal).** Une fois les agents activés,
+**Installer la commande see** crée un lien dans `~/.local/bin` (macOS, Linux)
+ou `%LOCALAPPDATA%\SeeTheFuture\bin` (Windows), sans droits administrateur ;
+ajoutez ce dossier au `PATH` si l'écran le demande. `see help` liste les
+commandes, en anglais (`see projects list`, `see results <projet>`, `see compare …`). Le
+Skill affiché en dessous se copie dans le dossier de Skills de votre agent pour
+qu'il sache quand et comment s'en servir. Mêmes outils, mêmes permissions et
+même journal que le serveur MCP.
+
+**Graphiques dans la conversation.** Les agents compatibles MCP Apps
+(Claude Desktop, par exemple) affichent sous les résultats d'un run
+l'éventail P10–P90 de trésorerie et les indicateurs clés, avec la graine. La
+vue est fournie par l'application, n'accède à aucun réseau et ne calcule rien :
+ce sont les chiffres du moteur, identiques au cockpit.
+
 ## 7. Données, diagnostic et support
 
 - Les projets, runs et versions restent sur votre machine.
@@ -111,5 +221,6 @@ choisissez un autre dans les réglages.
 | Chiffres différents | Vérifier graine et version moteur avant de comparer |
 | Fournisseur en échec | Tester la connexion, vérifier la clé dans le trousseau |
 | Quota gratuit épuisé (Cloudflare) | Attendre 00:00 UTC, passer à Workers Paid ou changer de fournisseur |
+| L'agent ne se connecte pas | Ouvrir l'application et activer Réglages → Agents externes ; recopier la ligne de configuration après une mise à jour |
 
 Les limites connues et les nouveautés sont listées dans `CHANGELOG.md`.

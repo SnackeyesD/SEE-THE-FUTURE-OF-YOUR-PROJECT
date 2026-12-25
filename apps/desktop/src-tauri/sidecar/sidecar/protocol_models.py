@@ -1,15 +1,16 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.17.0
+# Protocol version: 1.31.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.17.0"
+PROTOCOL_VERSION = "1.31.0"
 
 RequestId = int | str
 
@@ -87,6 +88,7 @@ MethodName = Literal[
     "simulation.run_params",
     "simulation.provenance",
     "simulation.explain",
+    "model.propose",
     "integrity.check",
     "storage.backup",
     "provider.catalog",
@@ -115,6 +117,23 @@ MethodName = Literal[
     "agent.trace",
     "agent.trace.export",
     "agent.tools",
+    "app.setLanguage",
+    "gateway.message",
+    "gateway.status",
+    "gateway.settings.get",
+    "gateway.settings.set",
+    "gateway.disconnect",
+    "gateway.approval.respond",
+    "gateway.approval.pending",
+    "gateway.journey.list",
+    "gateway.journey.stop",
+    "gateway.permission.list",
+    "gateway.permission.revoke",
+    "gateway.permission.set",
+    "gateway.permission.reset",
+    "gateway.tools",
+    "gateway.journal.list",
+    "gateway.journal.clear",
     "benchmark.lookup",
     "benchmark.pack.list",
     "benchmark.pack.import",
@@ -130,6 +149,11 @@ NotificationName = Literal[
     "simulation.cancelled",
     "simulation.error",
     "agent.delta",
+    "gateway.event",
+    "gateway.approval.request",
+    "gateway.approval.closed",
+    "gateway.journey.changed",
+    "gateway.project.changed",
 ]
 
 
@@ -239,7 +263,7 @@ class Scenario(BaseModel):
 
     schemaVersion: Literal["1.0.0", "1.1.0"] | None = None
     name: str
-    model: Literal["retail_depot"] | None = None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None = None
     currency: str | None = None
     horizonMonths: int | None = None
     assumptions: dict[str, Hypothesis] | None = None
@@ -285,10 +309,10 @@ class Metrics(BaseModel):
     meanTax: float
     meanCashEnd: float
     meanUnitsSold: float
-    meanUnitsLost: float
-    meanStockoutMonths: float
-    meanEndStock: float
-    meanInventoryValue: float
+    meanUnitsLost: float | None
+    meanStockoutMonths: float | None
+    meanEndStock: float | None
+    meanInventoryValue: float | None
     meanProfitMargin: float
     cashNegativeProbability: float | None = None
     meanMinCash: float | None = None
@@ -300,6 +324,13 @@ class Metrics(BaseModel):
     breakEvenProbability: float | None = None
     medianBreakEvenMonth: int | None = None
     minCashCdf: list[CashCdfPoint] | None = None
+    meanUnmetDemand: float | None = None
+    meanOccupancy: float | None = None
+    meanCapacityMonthly: float | None = None
+    meanAcquisitionCosts: float | None = None
+    meanLoanBalanceEnd: float | None = None
+    meanReceivablesEnd: float | None = None
+    meanPayablesEnd: float | None = None
 
 
 class HistogramBin(BaseModel):
@@ -326,14 +357,20 @@ class MonthlyAverage(BaseModel):
     meanProfit: float
     meanDemand: float
     meanUnitsSold: float
-    meanStockEnd: float
-    stockoutProbability: float
+    meanStockEnd: float | None
+    stockoutProbability: float | None
     profitP10: float | None = None
     profitP50: float | None = None
     profitP90: float | None = None
     cashP10: float | None = None
     cashP50: float | None = None
     cashP90: float | None = None
+    clientsP10: float | None = None
+    clientsP50: float | None = None
+    clientsP90: float | None = None
+    recurringRevenueP10: float | None = None
+    recurringRevenueP50: float | None = None
+    recurringRevenueP90: float | None = None
     breakEvenProbability: float | None = None
     profitHistogram: list[HistogramBin] | None = None
     cashHistogram: list[HistogramBin] | None = None
@@ -369,6 +406,8 @@ class BreakEven(BaseModel):
     unitMargin: float
     breakEvenUnitsMonthly: float | None
     breakEvenRevenueMonthly: float | None
+    clientLifetimeMonths: float | None = None
+    acquisitionPaybackMonths: float | None = None
 
 
 class SimulationResult(BaseModel):
@@ -437,7 +476,7 @@ class ProjectCreateParams(BaseModel):
 
     name: str
     description: str | None = None
-    currency: str | None = None
+    currency: str
     sector: str | None = None
 
 
@@ -1584,6 +1623,454 @@ class AgentDelta(BaseModel):
     ok: bool | None = None
 
 
+class GatewayMessageParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    connectionId: str
+    client: str | None = None
+    message: dict[str, Any]
+
+
+class GatewayMessageResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reply: dict[str, Any] | None
+
+
+class GatewaySettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
+GatewaySettingsGetParams = dict[str, Any]
+
+
+GatewayStatusParams = dict[str, Any]
+
+
+class GatewayStatusResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    catalogVersion: str
+    toolCount: int
+    mcpVersions: list[str]
+
+
+class GatewayDisconnectParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    connectionId: str
+
+
+class GatewayDisconnectResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cancelled: int
+
+
+class GatewayEventParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    connectionId: str
+    message: dict[str, Any]
+
+
+class GatewayToolRunSimulationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    quality: Literal["draft", "final"] | None = None
+    seed: int | None = None
+
+
+class GatewayToolCompareRunsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    runIdA: str
+    runIdB: str
+
+
+class GatewayToolGoalSeekInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    metric: Literal[
+        "profit_p50",
+        "profit_p10",
+        "profit_p90",
+        "break_even_months_p50",
+        "financing_need_p90",
+        "loss_probability",
+    ]
+    comparator: Literal[">=", "<="]
+    target: float
+    lever: dict[str, Any]
+    maxEvaluations: int | None = None
+
+
+class GatewayToolSensitivityInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    metric: Literal[
+        "profit_p50",
+        "profit_p10",
+        "profit_p90",
+        "break_even_months_p50",
+        "financing_need_p90",
+        "loss_probability",
+    ]
+    axisX: dict[str, Any]
+    axisY: dict[str, Any]
+    grid: int | None = None
+    runs: int | None = None
+
+
+class GatewayToolProposeHypothesesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None = None
+    modelReason: str | None = None
+    modelAlternative: Literal["retail_depot", "service", "subscription", "production"] | None = None
+    changes: dict[str, dict[str, Any]]
+
+
+class GatewayToolProposeEventsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    add: list[dict[str, Any]] | None = None
+    remove: list[str] | None = None
+
+
+class GatewayToolCreateProjectFromTemplateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    templateId: str
+    name: str | None = None
+
+
+class GatewayToolCreateProjectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    currency: str
+    description: str | None = None
+    sector: str | None = None
+
+
+class GatewayToolProposeBriefInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    problem: str | None = None
+    customer: str | None = None
+    valueProposition: str | None = None
+    revenueModel: str | None = None
+    costStructure: str | None = None
+    geography: str | None = None
+    competitors: str | None = None
+    constraints: str | None = None
+    notes: str | None = None
+    keyAssumptions: list[str] | None = None
+    currency: str | None = None
+    horizonMonths: int | None = None
+
+
+class GatewayToolExportReportInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    format: Literal["markdown", "pdf"] | None = None
+    runId: str | None = None
+
+
+class GatewayApprovalRequestParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approvalId: str
+    client: str
+    tool: str
+    kind: Literal["scenario", "project", "brief", "export"]
+    title: str
+    expiresInMs: int
+    journeyAvailable: bool | None = None
+    projectId: str | None = None
+    projectName: str | None = None
+    modelChoice: dict[str, Any] | None = None
+    sourceBranch: str | None = None
+    branchLabel: str | None = None
+    before: Scenario | None = None
+    after: Scenario | None = None
+    briefBefore: dict[str, Any] | None = None
+    briefWasValidated: bool | None = None
+    briefAfter: dict[str, Any] | None = None
+    description: str | None = None
+    currency: str | None = None
+    sector: str | None = None
+    templateId: str | None = None
+    templateName: str | None = None
+    format: Literal["markdown", "pdf"] | None = None
+    runId: str | None = None
+
+
+class GatewayApprovalClosedParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approvalId: str
+    reason: Literal["accepted", "refused", "timeout", "cancelled", "failed"]
+
+
+class GatewayProjectChangedParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    change: Literal["run", "scenario", "brief", "project"]
+    client: str
+    scenarioId: str | None = None
+    runId: str | None = None
+
+
+class GatewayApprovalRespondParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approvalId: str
+    decision: Literal["accept", "refuse", "failed"]
+    remember: bool | None = None
+    journey: bool | None = None
+    model: Literal["retail_depot", "service", "subscription", "production"] | None = None
+
+
+class GatewayJourney(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    journeyId: str
+    client: str
+    projectId: str
+    projectName: str
+    remainingMs: int
+    writesLeft: int
+
+
+class GatewayJourneyListResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    journeys: list[GatewayJourney]
+
+
+class AppSetLanguageParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    language: AppLanguage
+
+
+class AppSetLanguageResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    language: AppLanguage
+
+
+AppLanguage = Literal[
+    "en",
+    "es",
+    "fr",
+    "de",
+    "pt-BR",
+]
+
+
+class GatewayJourneyStopParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    journeyId: str | None = None
+
+
+class GatewayJourneyStopResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stopped: int
+
+
+class GatewayApprovalRespondResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recorded: bool
+
+
+class GatewayApprovalPendingResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    requests: list[GatewayApprovalRequestParams]
+
+
+class GatewayPermissionEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client: str
+    tool: str
+    decision: Literal["allow", "ask", "deny"]
+    updatedAt: str
+
+
+class GatewayPermissionListResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    permissions: list[GatewayPermissionEntry]
+
+
+class GatewayPermissionRevokeParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client: str
+    tool: str
+
+
+class GatewayPermissionRevokeResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revoked: bool
+
+
+class GatewayPermissionSetParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client: str
+    tool: str
+    decision: Literal["allow", "ask", "deny"]
+
+
+class GatewayPermissionResetResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reset: int
+
+
+class GatewayToolEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    title: str
+    readOnly: bool
+    approval: bool
+    defaultPermission: Literal["allow", "ask", "deny"]
+    rule: Literal["allow", "ask", "deny", None] | None = None
+
+
+class GatewayToolsResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tools: list[GatewayToolEntry]
+
+
+class GatewayJournalListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int | None = None
+    client: str | None = None
+
+
+class GatewayJournalEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    at: str
+    client: str
+    tool: str
+    decision: str
+    outcome: str
+    durationMs: int
+
+
+class GatewayJournalListResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entries: list[GatewayJournalEntry]
+    clients: list[str]
+
+
+class GatewayJournalClearResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cleared: int
+
+
+class GatewayToolListProjectsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cursor: str | None = None
+    limit: int | None = None
+    includeArchived: bool | None = None
+
+
+class GatewayToolGetProjectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+
+
+class GatewayToolListScenariosInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    includeArchived: bool | None = None
+
+
+class GatewayToolListRunsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    scenarioId: str | None = None
+    cursor: str | None = None
+    limit: int | None = None
+
+
+class GatewayToolGetResultsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    runId: str | None = None
+
+
+class GatewayToolGetProvenanceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    runId: str
+    metric: str
+    month: int | None = None
+
+
+class GatewayToolLookupBenchmarkInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    indicator: str
+    country: str | None = None
+    region: str | None = None
+    sector: str | None = None
+    subsector: str | None = None
+    asOf: str | None = None
+
+
+GatewayToolListModelsInput = dict[str, Any]
+
+
+class GatewayToolGetRoleGuideInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["interviewer", "modeler", "narrator"]
+
+
+GatewayToolListTemplatesInput = dict[str, Any]
+
+
 class AgentCancelParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1644,6 +2131,7 @@ class AgentPendingPermission(BaseModel):
     callId: str
     decision: AgentPermissionMode
     reason: str
+    once: bool | None = None
 
 
 class AgentToolEvent(BaseModel):
@@ -2014,6 +2502,7 @@ class BenchmarkLookupParams(BaseModel):
     indicator: str
     country: str | None = None
     region: str | None = None
+    place: str | None = None
     sector: str | None = None
     subsector: str | None = None
     asOf: str | None = None
@@ -2194,6 +2683,32 @@ class Explanation(BaseModel):
     caveats: list[str]
 
 
+class ModelProposeParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    profile: ProviderProfile | None = None
+    apiKey: str | None = None
+    model: str | None = None
+
+
+class ModelProposeResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["proposed", "none_fits", "unavailable"]
+    model: Literal["retail_depot", "service", "subscription", "production"] | None
+    reason: str | None
+    alternative: Literal["retail_depot", "service", "subscription", "production"] | None
+    unavailableReason: Literal[
+        "no_brief",
+        "no_provider",
+        "invalid_output",
+        "timeout",
+        "budget_exceeded",
+        "provider_error",
+    ] | None
+
+
 class SimulationExplainParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2217,3 +2732,839 @@ class SimulationExplainResult(BaseModel):
     repaired: bool
     reason: str | None = None
     provenance: Provenance
+
+# Schémas JSON bruts des outils MCP de la passerelle, contraintes comprises.
+GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
+  "GatewayToolRunSimulationInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Branch; defaults to the active branch."
+      },
+      "quality": {
+        "enum": [
+          "draft",
+          "final"
+        ],
+        "description": "final (default): 5,000 draws, saved; draft: preview, not saved."
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647,
+        "description": "Seed, accepted for a draft only."
+      }
+    }
+  },
+  "GatewayToolCompareRunsInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "runIdA",
+      "runIdB"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runIdA": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runIdB": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      }
+    }
+  },
+  "GatewayToolGoalSeekInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "metric",
+      "comparator",
+      "target",
+      "lever"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Branch; defaults to the active branch."
+      },
+      "metric": {
+        "enum": [
+          "profit_p50",
+          "profit_p10",
+          "profit_p90",
+          "break_even_months_p50",
+          "financing_need_p90",
+          "loss_probability"
+        ]
+      },
+      "comparator": {
+        "enum": [
+          ">=",
+          "<="
+        ]
+      },
+      "target": {
+        "type": "number"
+      },
+      "lever": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "minimum",
+          "maximum"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          }
+        }
+      },
+      "maxEvaluations": {
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 120,
+        "description": "Engine evaluation budget (40 by default)."
+      }
+    }
+  },
+  "GatewayToolSensitivityInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "metric",
+      "axisX",
+      "axisY"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Branch; defaults to the active branch."
+      },
+      "metric": {
+        "enum": [
+          "profit_p50",
+          "profit_p10",
+          "profit_p90",
+          "break_even_months_p50",
+          "financing_need_p90",
+          "loss_probability"
+        ]
+      },
+      "axisX": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "minimum",
+          "maximum"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          }
+        }
+      },
+      "axisY": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "minimum",
+          "maximum"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          }
+        }
+      },
+      "grid": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 25,
+        "description": "Points per axis (15 by default)."
+      },
+      "runs": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 1000,
+        "description": "Draws per point (200 by default)."
+      }
+    }
+  },
+  "GatewayToolProposeHypothesesInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "changes"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Source branch; defaults to the active branch."
+      },
+      "model": {
+        "enum": [
+          "retail_depot",
+          "service",
+          "subscription",
+          "production"
+        ],
+        "description": "Model (list_models), required if no scenario; a change creates a branch."
+      },
+      "modelReason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Why this model; required if it is new."
+      },
+      "modelAlternative": {
+        "enum": [
+          "retail_depot",
+          "service",
+          "subscription",
+          "production"
+        ],
+        "description": "Another possible model, if any."
+      },
+      "changes": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 30,
+        "description": "Assumptions by key (get_project, list_models).",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "distribution": {
+              "type": "object",
+              "description": "Distribution: kind and its parameters (list_models)."
+            },
+            "certain": {
+              "type": "boolean",
+              "description": "true if the value is known for certain (no distribution)."
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        }
+      }
+    }
+  },
+  "GatewayToolProposeEventsInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Source branch; defaults to the active branch."
+      },
+      "add": {
+        "type": "array",
+        "maxItems": 20,
+        "description": "Events added or replaced (same id).",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type",
+            "startMonth",
+            "durationMonths",
+            "target",
+            "magnitude"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            "type": {
+              "enum": [
+                "supplier_price_rise",
+                "supply_disruption",
+                "competitor_entry",
+                "power_outage",
+                "fx_shock",
+                "demand_peak",
+                "key_customer_loss"
+              ]
+            },
+            "startMonth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "First month, starting at 1."
+            },
+            "durationMonths": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "Duration in months, bounds included."
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "mode": {
+              "enum": [
+                "multiplicative",
+                "additive"
+              ]
+            },
+            "magnitude": {
+              "type": "object",
+              "description": "Distribution of the effect (e.g. triangular low/mode/high)."
+            },
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "remove": {
+        "type": "array",
+        "maxItems": 20,
+        "description": "Ids of removed events.",
+        "items": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "GatewayToolCreateProjectFromTemplateInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "templateId"
+    ],
+    "properties": {
+      "templateId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "Template (list_templates)."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    }
+  },
+  "GatewayToolCreateProjectInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "currency"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "currency": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$",
+        "description": "3-letter ISO code (USD, EUR, BRL, XOF…)."
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "sector": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    }
+  },
+  "GatewayToolProposeBriefInput": {
+    "description": "Gateway MCP tool input (ADR 0022). Empty: field cleared.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "minProperties": 2,
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "problem": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "The customer's concrete problem."
+      },
+      "customer": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "Who pays, where, how often."
+      },
+      "valueProposition": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "revenueModel": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "costStructure": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "geography": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "competitors": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "constraints": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "keyAssumptions": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "currency": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "horizonMonths": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 120
+      }
+    }
+  },
+  "GatewayToolExportReportInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "format": {
+        "enum": [
+          "markdown",
+          "pdf"
+        ],
+        "description": "markdown by default."
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Final run; defaults to the latest."
+      }
+    }
+  },
+  "GatewayToolEntry": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "title",
+      "readOnly",
+      "approval",
+      "defaultPermission"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "readOnly": {
+        "type": "boolean"
+      },
+      "approval": {
+        "type": "boolean",
+        "description": "Peut être soumis à validation (ask)."
+      },
+      "defaultPermission": {
+        "enum": [
+          "allow",
+          "ask",
+          "deny"
+        ]
+      },
+      "rule": {
+        "enum": [
+          "allow",
+          "ask",
+          "deny",
+          null
+        ],
+        "description": "Règle commune enregistrée, sinon null."
+      }
+    }
+  },
+  "GatewayToolsResult": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tools"
+    ],
+    "properties": {
+      "tools": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/GatewayToolEntry"
+        }
+      }
+    }
+  },
+  "GatewayToolListProjectsInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]{1,6}$",
+        "description": "Opaque cursor returned by the previous call (nextCursor)."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "description": "Items per page (50 at most, 20 by default)."
+      },
+      "includeArchived": {
+        "type": "boolean",
+        "description": "Include archived items."
+      }
+    }
+  },
+  "GatewayToolGetProjectInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Project id (list_projects)."
+      }
+    }
+  },
+  "GatewayToolListScenariosInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "includeArchived": {
+        "type": "boolean",
+        "description": "Include archived items."
+      }
+    }
+  },
+  "GatewayToolListRunsInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "scenarioId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Restrict to one branch."
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]{1,6}$",
+        "description": "Opaque cursor returned by the previous call (nextCursor)."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "description": "Items per page (50 at most, 20 by default)."
+      }
+    }
+  },
+  "GatewayToolGetResultsInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Final run to read; defaults to the latest."
+      }
+    }
+  },
+  "GatewayToolGetProvenanceInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "runId",
+      "metric"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "runId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "metric": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,40}$",
+        "description": "For example profit_p50, loss_probability; with month: cash_p50."
+      },
+      "month": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 600,
+        "description": "Month (1 = first) for a monthly metric."
+      }
+    }
+  },
+  "GatewayToolLookupBenchmarkInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "indicator"
+    ],
+    "properties": {
+      "indicator": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "Canonical indicator, for example gross_margin_rate."
+      },
+      "country": {
+        "type": "string",
+        "maxLength": 8,
+        "description": "ISO country code (US, DE, CI). Without it, only worldwide values."
+      },
+      "region": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "sector": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "subsector": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "asOf": {
+        "type": "string",
+        "format": "date",
+        "description": "Reference date YYYY-MM-DD."
+      }
+    }
+  },
+  "GatewayToolListModelsInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "GatewayToolGetRoleGuideInput": {
+    "description": "Gateway MCP tool input (ADR 0025).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "role"
+    ],
+    "properties": {
+      "role": {
+        "enum": [
+          "interviewer",
+          "modeler",
+          "narrator"
+        ],
+        "description": "interviewer (describe), modeler (quantify) or narrator (explain)."
+      }
+    }
+  },
+  "GatewayToolListTemplatesInput": {
+    "description": "Gateway MCP tool input (ADR 0022).",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}""")

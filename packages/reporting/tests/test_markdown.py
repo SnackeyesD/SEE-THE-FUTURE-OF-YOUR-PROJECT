@@ -212,6 +212,50 @@ def test_absent_value_is_not_rendered_as_zero() -> None:
     assert "Trésorerie minimale P50 | non disponible" in text
 
 
+def test_service_report_uses_capacity_not_stock() -> None:
+    result = _result(
+        metrics=_metrics(meanCapacityMonthly=432.0, meanOccupancy=0.61, meanUnmetDemand=None)
+    )
+    result["model"] = "service"
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "Capacité vendable par mois | 432,0 prestations" in text.replace("\u202f", " ")
+    assert "Demande refusée sur l'horizon | non disponible" in text
+    assert "Ventes mensuelles au point mort (prestations)" in text
+
+
+def test_subscription_report_shows_clients_and_never_an_invented_lifetime() -> None:
+    result = _result(metrics=_metrics(meanAcquisitionCosts=900.0))
+    result["model"] = "subscription"
+    result["monthly"]["values"][-1] |= {"clientsP10": 80, "clientsP50": 100, "clientsP90": 130}
+    result["breakEven"]["acquisitionPaybackMonths"] = 2.0
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "Clients actifs au dernier mois (P10 / P50 / P90) | 80 / 100 / 130" in text
+    assert "Durée moyenne d'un abonnement | non disponible" in text
+    assert "Remboursement du coût d'acquisition | 2 mois" in text
+    assert "Clients actifs au point mort" in text
+
+
+def test_production_report_shows_losses_debts_and_the_cash_alert() -> None:
+    result = _result(metrics=_metrics(
+        p50=5_000.0, cashNegativeProbability=0.42, meanUnitsLost=120.0,
+        meanLoanBalanceEnd=0.0, meanReceivablesEnd=900.0,
+    ))
+    result["model"] = "production"
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "Unités perdues ou invendues sur l'horizon | 120,0" in text
+    # Un prêt soldé vaut bien 0 ; une option non saisie n'apparaît pas.
+    assert "Emprunt restant dû à la fin de l'horizon | 0" in text
+    assert "Ventes pas encore encaissées à la fin" in text
+    assert "Achats pas encore payés à la fin" not in text
+    assert "rentable dans le scénario médian" in text
+
+
+def test_cash_alert_is_silent_for_a_project_at_a_loss() -> None:
+    result = _result(metrics=_metrics(p50=-1.0, cashNegativeProbability=0.9))
+    text = build_markdown(ReportInput.model_validate(_payload(result=result)))
+    assert "rentable dans le scénario médian" not in text
+
+
 def test_report_does_not_leak_secret_or_local_path() -> None:
     text = build_markdown(ReportInput.model_validate(_payload()))
     lowered = text.lower()
@@ -284,3 +328,16 @@ def test_hypotheses_use_the_unit_declared_by_the_engine() -> None:
     assert "1,00 mois" in text
     assert "220,00 unités/mois" in text
     assert "0,04 XAF" not in text
+
+
+def test_a_dollar_project_never_mentions_another_currency() -> None:
+    payload = _payload(result=_result(currency="USD"))
+    payload["project"]["currency"] = "USD"
+    payload["scenario"]["currency"] = "USD"
+    payload["scenario"]["assumptions"]["fixed_costs_monthly"] = {"value": 900.0}
+    payload["scenario"]["assumptions"]["initial_cash"] = {"value": 5000.0}
+    text = build_markdown(ReportInput.model_validate(payload))
+    assert "14 200,00 USD/unité" in text
+    assert "900,00 USD/mois" in text
+    assert "5 000,00 USD" in text
+    assert not any(code in text for code in ("FCFA", "XOF", "XAF", "currency"))

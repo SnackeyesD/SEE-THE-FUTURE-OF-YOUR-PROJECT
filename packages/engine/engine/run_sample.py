@@ -25,3 +25,5 @@ class RunSample:
     cash_monthly: np.ndarray
     revenue_monthly: np.ndarray
     parameters: dict[str, np.ndarray]
+    clients_monthly: np.ndarray | None = None
+    """Présent seulement pour un modèle à abonnés."""

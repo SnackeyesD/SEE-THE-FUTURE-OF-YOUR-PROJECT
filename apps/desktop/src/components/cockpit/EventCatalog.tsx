@@ -1,5 +1,6 @@
+import { t } from "@see/i18n";
 import type { ScenarioEvent } from "@see/protocol";
-import { EVENT_CATALOG } from "@see/protocol";
+import type { EventCatalogEntry } from "@see/protocol";
 import { Button } from "@see/ui";
 import { useRef } from "react";
 
@@ -11,11 +12,13 @@ import { useDialogFocus } from "../../hooks/useDialogFocus";
  * parent, qui construit un événement valide avec la magnitude par défaut.
  */
 export function EventCatalog({
+  entries,
   month,
   horizon,
   onPick,
   onClose,
 }: {
+  entries: EventCatalogEntry[];
   month: number;
   horizon: number;
   onPick: (type: ScenarioEvent["type"]) => void;
@@ -37,19 +40,18 @@ export function EventCatalog({
       >
         <div className="cockpit-dialog__head">
           <div>
-            <h2 id="event-catalog-title">Catalogue d'événements</h2>
+            <h2 id="event-catalog-title">{t("Catalogue d'événements")}</h2>
             <p className="ui-muted">
-              Ajout au mois {month} sur {horizon} mois · durée par défaut 3 mois, probabilité
-              100 %.
+              {t("Ajout au mois {month} sur {horizon} mois · durée par défaut 3 mois, probabilité 100 %.", { month, horizon })}
             </p>
           </div>
           <Button variant="ghost" size="small" onClick={onClose}>
-            Fermer
+            {t("Fermer")}
           </Button>
         </div>
 
         <ul className="cockpit-catalog">
-          {EVENT_CATALOG.map((entry) => (
+          {entries.map((entry) => (
             <li key={entry.type}>
               <button
                 type="button"
@@ -59,8 +61,7 @@ export function EventCatalog({
                 <span className="cockpit-catalog__label">{entry.label}</span>
                 <span className="cockpit-catalog__description">{entry.description}</span>
                 <span className="cockpit-catalog__meta">
-                  cible : {entry.targetLabel} ·{" "}
-                  {entry.mode === "multiplicative" ? "multiplicatif" : "additif"}
+                  {t("cible : {targetLabel} · {value}", { targetLabel: entry.targetLabel, value: entry.mode === "multiplicative" ? t("multiplicatif") : t("additif") })}
                 </span>
               </button>
             </li>

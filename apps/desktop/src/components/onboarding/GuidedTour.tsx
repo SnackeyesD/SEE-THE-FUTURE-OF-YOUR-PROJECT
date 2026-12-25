@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button } from "@see/ui";
 import { useCallback, useEffect, useState } from "react";
 
@@ -11,28 +12,28 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   {
-    title: "Voici vos hypothèses",
-    body: "Chaque valeur porte sa source et son incertitude. Celles marquées « estimation » sont à remplacer par vos relevés réels.",
+    get title() { return t("Voici vos hypothèses"); },
+    get body() { return t("Chaque valeur porte sa source et son incertitude. Celles marquées « estimation » sont à remplacer par vos relevés réels."); },
     view: "hypotheses",
   },
   {
-    title: "Lancez un calcul final",
-    body: "Le moteur tire des milliers de scénarios avec la même graine. Aucun chiffre ne vient de l'IA.",
+    get title() { return t("Lancez un calcul final"); },
+    get body() { return t("Le moteur tire des milliers de scénarios avec la même graine. Aucun chiffre ne vient de l'IA."); },
     view: "simulation",
   },
   {
-    title: "Lisez le point mort",
-    body: "La fourchette P10–P90 décrit l'incertitude, pas une promesse. La graine et la version du moteur restent visibles.",
+    get title() { return t("Lisez le point mort"); },
+    get body() { return t("La fourchette P10–P90 décrit l'incertitude, pas une promesse. La graine et la version du moteur restent visibles."); },
     view: "results",
   },
   {
-    title: "Bougez un prix",
-    body: "Dans le cockpit, modifiez une hypothèse et relancez. Comparez ensuite la branche « Prix -10 % ».",
+    get title() { return t("Bougez un prix"); },
+    get body() { return t("Dans le cockpit, modifiez une hypothèse et relancez. Comparez ensuite la branche « Prix -10 % »."); },
     view: "cockpit",
   },
   {
-    title: "Exportez votre dossier",
-    body: "Le dossier Markdown reprend les faits du run final, sans recalcul ni secret. Il se génère hors ligne.",
+    get title() { return t("Exportez votre dossier"); },
+    get body() { return t("Le dossier Markdown reprend les faits du run final, sans recalcul ni secret. Il se génère hors ligne."); },
     view: "results",
   },
 ];
@@ -92,20 +93,20 @@ export function GuidedTour({ projectId, onNavigate }: Props) {
     <aside
       className="guided-tour"
       role="dialog"
-      aria-label="Parcours découverte"
+      aria-label={t("Parcours découverte")}
       aria-live="polite"
     >
       <div className="guided-tour__head">
         <span className="ui-eyebrow">
-          Découverte · étape {index + 1}/{TOUR_STEPS.length}
+          {t("Découverte · étape {index}/{length}", { index: index + 1, length: TOUR_STEPS.length })}
         </span>
         <button
           type="button"
           className="guided-tour__skip"
           onClick={dismiss}
-          aria-label="Passer le parcours"
+          aria-label={t("Passer le parcours")}
         >
-          Passer
+          {t("Passer")}
         </button>
       </div>
       <strong className="guided-tour__title">{step.title}</strong>
@@ -116,9 +117,9 @@ export function GuidedTour({ projectId, onNavigate }: Props) {
           onClick={() => setIndex((current) => Math.max(0, current - 1))}
           disabled={index === 0}
         >
-          Précédent
+          {t("Précédent")}
         </Button>
-        <Button onClick={goNext}>{last ? "Terminer" : "Suivant"}</Button>
+        <Button onClick={goNext}>{last ? t("Terminer") : t("Suivant")}</Button>
       </div>
     </aside>
   );

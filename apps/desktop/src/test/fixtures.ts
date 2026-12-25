@@ -122,8 +122,8 @@ export const simulationResult: SimulationResult = {
     ],
   },
   sensitivity: [
-    { hypothesis: "demand_mean_monthly", correlation: 0.72, contribution: 120_000 },
-    { hypothesis: "unit_price", correlation: 0.45, contribution: 80_000 },
+    { hypothesis: "demand_mean_monthly", correlation: 0.72, contribution: 0.72 },
+    { hypothesis: "unit_price", correlation: 0.45, contribution: 0.28 },
   ],
   breakEven: {
     monthlyFixedCosts: 100_000,

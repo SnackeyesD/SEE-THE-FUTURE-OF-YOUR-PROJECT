@@ -12,10 +12,12 @@ import copy
 import json
 import os
 import re
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
 from engine import Scenario
+from engine.i18n import t
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from see_storage import ProjectStore, StorageValidationError
 from see_storage.utils import utc_now
@@ -127,7 +129,7 @@ class TemplateService:
 
     def create_project(self, store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
         template_id = _required_text(params, "templateId")
-        template = self.load(template_id)
+        template = _localized(self.load(template_id))
         name = _optional_text(params, "name") or template.name
         currency = _optional_text(params, "currency") or template.currency
 
@@ -175,6 +177,11 @@ class TemplateService:
                     "seed": template.seed,
                 },
             )["version"]
+            # La branche par défaut est la plus récente : les variantes du modèle
+            # sont datées juste avant le scénario de base, qui reste celui ouvert.
+            before_base = (
+                datetime.fromisoformat(saved["createdAt"]) - timedelta(milliseconds=1)
+            ).isoformat()
             created_branches = [
                 project_service.branch_scenario(
                     store,
@@ -184,6 +191,7 @@ class TemplateService:
                         "label": label,
                         "scenario": branch_payload,
                     },
+                    created_at=before_base,
                 )["scenario"]
                 for label, branch_payload in branches
             ]
@@ -204,6 +212,24 @@ class TemplateService:
 
 def get_service(base_dir: Path | None = None) -> TemplateService:
     return TemplateService(base_dir=base_dir)
+
+
+_IDENTIFIERS = {"id", "url", "sourceUrl"}
+
+
+def _localized(template: Template) -> Template:
+    """Copie du modèle dans la langue de l'application : phrases seules, jamais une valeur."""
+
+    def visit(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                key: item if key in _IDENTIFIERS else visit(item) for key, item in value.items()
+            }
+        if isinstance(value, list):
+            return [visit(item) for item in value]
+        return t(value) if isinstance(value, str) and " " in value else value
+
+    return Template.model_validate(visit(template.model_dump(by_alias=True, mode="json")))
 
 
 def _summary(template: Template) -> dict[str, Any]:

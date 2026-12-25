@@ -130,4 +130,12 @@ describe("ComparisonView", () => {
     });
     expect(actions.onSelect).toHaveBeenCalledWith(1, "run-a");
   });
+
+  it("avertit quand les modèles de calcul diffèrent", () => {
+    const base = comparison();
+    base.runs[1].result = { ...base.runs[1].result, model: "service" };
+    setup({ comparison: base });
+    expect(screen.getByText("Modèles de calcul différents")).toBeTruthy();
+    expect(screen.getByText(/Dépôt de revente vs Service/)).toBeTruthy();
+  });
 });

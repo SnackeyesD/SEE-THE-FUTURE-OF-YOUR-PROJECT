@@ -1,7 +1,8 @@
-"""Génère le catalogue d'événements TypeScript depuis le moteur.
+"""Génère les catalogues TypeScript (événements et modèles) depuis le moteur.
 
-Le catalogue est une **donnée** du moteur (:data:`engine.EVENT_CATALOG`).
-L'UI ne doit ni le recopier à la main ni le demander au sidecar au runtime :
+Les catalogues sont des **données** du moteur (:data:`engine.EVENT_CATALOG` et
+la déclaration de chaque modèle de :data:`engine.models.MODELS`).
+L'UI ne doit ni les recopier à la main ni les demander au sidecar au runtime :
 ce script produit ``packages/protocol/src/catalog.generated.ts`` et
 ``--check`` échoue si le fichier n'est plus synchronisé.
 
@@ -17,12 +18,14 @@ import sys
 from pathlib import Path
 
 from engine.events import EVENT_CATALOG, EVENT_TARGETS
+from engine.models import FIT_QUESTIONS, INPUT_GROUPS, MODELS
 
 ROOT = Path(__file__).resolve().parents[3]
 TARGET = ROOT / "packages/protocol/src/catalog.generated.ts"
 
 HEADER = """// AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/engine/engine/events.py (EVENT_CATALOG)
+//         packages/engine/engine/models (MODELS)
 // Regenerate with: npm run catalog:generate
 import type { DistributionSpec, ScenarioEvent } from "./generated";
 
@@ -42,6 +45,51 @@ export type EventCatalogEntry = {
   mode: "multiplicative" | "additive";
   allowedTargets: EventCatalogTarget[];
   defaultMagnitude: DistributionSpec;
+};
+
+export type ModelInput = {
+  key: string;
+  label: string;
+  /** Unité neutre : `currency`, `currency/unit`, `currency/month` ou un texte. */
+  unit: string;
+  group: string;
+  required: boolean;
+  minimum: number;
+  maximum: number | null;
+  default: number | null;
+  /** Option commune à tous les modèles, sans effet tant qu'elle n'est pas saisie. */
+  option: boolean;
+  /** Au-delà, la valeur reste permise mais `warning` est montré. */
+  warnAbove: number | null;
+  warning: string | null;
+  /** Options à saisir avec celle-ci. */
+  needs: string[];
+  /** Option principale sans laquelle celle-ci n'a pas de sens. */
+  refines: string | null;
+};
+
+export type ModelDeclaration = {
+  name: string;
+  title: string;
+  summary: string;
+  inputs: ModelInput[];
+  eventTargets: string[];
+  /** Métriques facultatives produites ; les autres sont « non disponible ». */
+  metrics: string[];
+  /** Nom de ce qui est vendu, au pluriel. */
+  soldLabel: string;
+  /** Limite principale, à montrer avant de choisir le modèle. */
+  limitation: string;
+  /** Réponses du questionnaire auxquelles le modèle convient. */
+  fits: Record<string, string[]>;
+  benchmarkSector: string | null;
+  benchmarkSubsector: string | null;
+};
+
+export type FitQuestion = {
+  id: string;
+  label: string;
+  options: Array<{ id: string; label: string }>;
 };
 """
 
@@ -69,6 +117,42 @@ def entries() -> list[dict[str, object]]:
     return result
 
 
+def models() -> list[dict[str, object]]:
+    return [
+        {
+            "name": model.name,
+            "title": model.title,
+            "summary": model.summary,
+            "inputs": [
+                {
+                    "key": spec.key,
+                    "label": spec.label,
+                    "unit": spec.unit,
+                    "group": spec.group,
+                    "required": spec.required,
+                    "minimum": spec.minimum,
+                    "maximum": spec.maximum,
+                    "default": spec.default,
+                    "option": spec.option,
+                    "warnAbove": spec.warn_above,
+                    "warning": spec.warning,
+                    "needs": list(spec.needs),
+                    "refines": spec.refines,
+                }
+                for spec in model.inputs
+            ],
+            "eventTargets": list(model.event_targets),
+            "metrics": list(model.metrics),
+            "soldLabel": model.sold_label,
+            "limitation": model.limitation,
+            "fits": {key: list(values) for key, values in model.fits.items()},
+            "benchmarkSector": model.benchmark_sector,
+            "benchmarkSubsector": model.benchmark_subsector,
+        }
+        for model in MODELS.values()
+    ]
+
+
 def render() -> str:
     catalog = entries()
     body = ",\n".join(
@@ -88,7 +172,31 @@ def render() -> str:
         + ",\n];\n\n"
         + "export const EVENT_CATALOG_BY_TYPE: Record<EventType, EventCatalogEntry> = {\n"
         + by_type
-        + ",\n};\n"
+        + ",\n};\n\n"
+        + "/** Groupes d'hypothèses, dans l'ordre d'affichage. */\n"
+        + "export const INPUT_GROUPS: Array<{ id: string; label: string }> = "
+        + json.dumps(
+            [{"id": key, "label": label} for key, label in INPUT_GROUPS.items()],
+            ensure_ascii=False,
+            indent=2,
+        )
+        + ";\n\n/** Questionnaire pour choisir un modèle sans IA. */\n"
+        + "export const FIT_QUESTIONS: FitQuestion[] = "
+        + json.dumps(
+            [
+                {
+                    "id": question.id,
+                    "label": question.label,
+                    "options": [{"id": key, "label": label} for key, label in question.options],
+                }
+                for question in FIT_QUESTIONS
+            ],
+            ensure_ascii=False,
+            indent=2,
+        )
+        + ";\n\nexport const MODEL_CATALOG: ModelDeclaration[] = "
+        + json.dumps(models(), ensure_ascii=False, indent=2)
+        + ";\n"
     )
 
 

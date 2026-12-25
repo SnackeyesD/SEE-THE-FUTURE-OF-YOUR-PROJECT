@@ -18,6 +18,7 @@ from .loader import (
     load_catalog,
 )
 from .lookup import lookup_packs
+from .places import resolve_place
 from .schema import (
     DEFAULT_AGING_DAYS,
     DEFAULT_FRESH_DAYS,
@@ -104,6 +105,7 @@ __all__ = [
     "load_public_key_set",
     "load_signature",
     "lookup_packs",
+    "resolve_place",
     "sign_bytes",
     "sign_file",
     "verify_bytes",

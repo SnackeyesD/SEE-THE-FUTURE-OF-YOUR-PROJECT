@@ -11,10 +11,13 @@
     "bundle:check": "vite build --manifest && node scripts/check-3d-bundle.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mcp-app:build": "node scripts/build-mcp-app.mjs",
+    "mcp-app:check": "node scripts/build-mcp-app.mjs --check"
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",
+    "@see/i18n": "*",
     "@see/protocol": "*",
     "@see/sandbox": "*",
     "@see/ui": "*",

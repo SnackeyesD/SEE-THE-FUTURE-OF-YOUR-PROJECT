@@ -1,6 +1,7 @@
-import { EVENT_CATALOG_BY_TYPE, type Metrics, type Scenario, type ScenarioEvent } from "@see/protocol";
+import { msg, t } from "@see/i18n";
+import { type Metrics, type Scenario, type ScenarioEvent } from "@see/protocol";
 
-import { ASSUMPTION_BY_KEY } from "./assumptions";
+import { EVENT_CATALOG_BY_TYPE, inputLabel, modelOf } from "./models";
 
 /**
  * Aplatissement et comparaison **purs** de scénarios (phase 13).
@@ -44,13 +45,13 @@ export interface MetricComparison {
 }
 
 const DISTRIBUTION_FIELDS: Array<[string, string]> = [
-  ["kind", "loi"],
-  ["mean", "moyenne"],
-  ["std", "écart-type"],
+  ["kind", msg("loi")],
+  ["mean", msg("moyenne")],
+  ["std", msg("écart-type")],
   ["sigma", "sigma"],
-  ["low", "minimum"],
-  ["mode", "mode"],
-  ["high", "maximum"],
+  ["low", msg("minimum")],
+  ["mode", msg("mode")],
+  ["high", msg("maximum")],
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -61,22 +62,19 @@ function eventLabel(event: ScenarioEvent): string {
   return EVENT_CATALOG_BY_TYPE[event.type]?.label ?? event.type;
 }
 
-function assumptionLabel(key: string): string {
-  return ASSUMPTION_BY_KEY.get(key)?.label ?? key;
-}
-
 function hypothesisLeaves(
+  model: string | undefined,
   key: string,
   hypothesis: Record<string, unknown>,
 ): ScenarioLeaf[] {
   const base = `assumptions.${key}`;
-  const label = assumptionLabel(key);
+  const label = inputLabel(model, key);
   const leaves: ScenarioLeaf[] = [];
   for (const [field, fieldLabel] of [
-    ["value", "valeur"],
-    ["min", "minimum"],
-    ["max", "maximum"],
-    ["confidence", "confiance"],
+    ["value", t("valeur")],
+    ["min", t("minimum")],
+    ["max", t("maximum")],
+    ["confidence", t("confiance")],
     ["source", "source"],
     ["description", "description"],
   ] as const) {
@@ -94,7 +92,7 @@ function hypothesisLeaves(
       if (distribution[field] !== undefined) {
         leaves.push({
           path: `${base}.distribution.${field}`,
-          label: `${label} · loi ${fieldLabel}`,
+          label: t("{label} · loi {field}", { label, field: t(fieldLabel) }),
           value: distribution[field],
         });
       }
@@ -109,12 +107,12 @@ function eventLeaves(event: ScenarioEvent): ScenarioLeaf[] {
   const leaves: ScenarioLeaf[] = [];
   for (const [field, fieldLabel] of [
     ["type", "type"],
-    ["startMonth", "mois de début"],
-    ["durationMonths", "durée"],
-    ["target", "cible"],
-    ["mode", "mode"],
-    ["probability", "probabilité"],
-    ["enabled", "actif"],
+    ["startMonth", t("mois de début")],
+    ["durationMonths", t("durée")],
+    ["target", t("cible")],
+    ["mode", t("mode")],
+    ["probability", t("probabilité")],
+    ["enabled", t("actif")],
   ] as const) {
     const value = (event as unknown as Record<string, unknown>)[field];
     if (value !== undefined) {
@@ -130,7 +128,7 @@ function eventLeaves(event: ScenarioEvent): ScenarioLeaf[] {
     if (value !== undefined) {
       leaves.push({
         path: `${base}.magnitude.${field}`,
-        label: `${label} · intensité ${fieldLabel}`,
+        label: t("{label} · intensité {fieldLabel}", { label, fieldLabel: t(fieldLabel) }),
         value,
       });
     }
@@ -146,13 +144,14 @@ function eventLeaves(event: ScenarioEvent): ScenarioLeaf[] {
 export function flattenScenario(scenario: Scenario): ScenarioLeaf[] {
   const leaves: ScenarioLeaf[] = [];
   for (const [field, label] of [
-    ["name", "Nom"],
-    ["model", "Modèle"],
-    ["currency", "Devise"],
-    ["horizonMonths", "Horizon (mois)"],
-    ["notes", "Notes"],
+    ["name", t("Nom")],
+    ["model", t("Modèle")],
+    ["currency", t("Devise")],
+    ["horizonMonths", t("Horizon (mois)")],
+    ["notes", t("Notes")],
   ] as const) {
-    const value = (scenario as unknown as Record<string, unknown>)[field];
+    const raw = (scenario as unknown as Record<string, unknown>)[field];
+    const value = field === "model" && raw ? (modelOf(scenario.model)?.title ?? raw) : raw;
     if (value !== undefined) {
       leaves.push({ path: field, label, value });
     }
@@ -160,13 +159,13 @@ export function flattenScenario(scenario: Scenario): ScenarioLeaf[] {
   if (scenario.seasonality !== undefined && scenario.seasonality !== null) {
     leaves.push({
       path: "seasonality",
-      label: "Saisonnalité",
+      label: t("Saisonnalité"),
       value: scenario.seasonality,
     });
   }
   const assumptions = scenario.assumptions ?? {};
   for (const key of Object.keys(assumptions).sort()) {
-    leaves.push(...hypothesisLeaves(key, assumptions[key] as unknown as Record<string, unknown>));
+    leaves.push(...hypothesisLeaves(scenario.model, key, assumptions[key] as unknown as Record<string, unknown>));
   }
   const events = [...(scenario.events ?? [])].sort((left, right) =>
     left.id.localeCompare(right.id),
@@ -218,7 +217,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     if (before !== undefined && after === undefined) {
       entries.push({
         path: `assumptions.${key}`,
-        label: assumptionLabel(key),
+        label: inputLabel(a.model, key),
         kind: "removed",
         before,
       });
@@ -227,20 +226,20 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     if (before === undefined && after !== undefined) {
       entries.push({
         path: `assumptions.${key}`,
-        label: assumptionLabel(key),
+        label: inputLabel(b.model, key),
         kind: "added",
         after,
       });
       continue;
     }
     const leavesA = new Map(
-      hypothesisLeaves(key, before as unknown as Record<string, unknown>).map((leaf) => [
+      hypothesisLeaves(a.model, key, before as unknown as Record<string, unknown>).map((leaf) => [
         leaf.path,
         leaf,
       ]),
     );
     const leavesB = new Map(
-      hypothesisLeaves(key, after as unknown as Record<string, unknown>).map((leaf) => [
+      hypothesisLeaves(b.model, key, after as unknown as Record<string, unknown>).map((leaf) => [
         leaf.path,
         leaf,
       ]),
@@ -248,7 +247,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     for (const path of [...new Set([...leavesA.keys(), ...leavesB.keys()])].sort()) {
       const left = leavesA.get(path);
       const right = leavesB.get(path);
-      if (left && right && deepEqual(left.value, right.value)) continue;
+      if (deepEqual(left?.value ?? null, right?.value ?? null)) continue;
       entries.push({
         path,
         label: (right ?? left)!.label,
@@ -288,7 +287,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
     for (const path of [...new Set([...leavesA.keys(), ...leavesB.keys()])].sort()) {
       const left = leavesA.get(path);
       const right = leavesB.get(path);
-      if (left && right && deepEqual(left.value, right.value)) continue;
+      if (deepEqual(left?.value ?? null, right?.value ?? null)) continue;
       entries.push({
         path,
         label: (right ?? left)!.label,
@@ -313,7 +312,7 @@ export function diffScenarios(a: Scenario, b: Scenario): DiffEntry[] {
   for (const path of [...new Set([...topA.keys(), ...topB.keys()])].sort()) {
     const left = topA.get(path);
     const right = topB.get(path);
-    if (left && right && deepEqual(left.value, right.value)) continue;
+    if (deepEqual(left?.value ?? null, right?.value ?? null)) continue;
     entries.push({
       path,
       label: (right ?? left)!.label,
@@ -349,24 +348,24 @@ export function compareMetrics(before: Metrics, after: Metrics): MetricCompariso
     unit: MetricComparison["unit"];
     pick: (metrics: Metrics) => number | null | undefined;
   }> = [
-    { key: "profit_p10", label: "Profit P10", unit: "currency", pick: (m) => m.p10 },
-    { key: "profit_p50", label: "Profit P50", unit: "currency", pick: (m) => m.p50 },
-    { key: "profit_p90", label: "Profit P90", unit: "currency", pick: (m) => m.p90 },
+    { key: "profit_p10", label: t("Profit P10"), unit: "currency", pick: (m) => m.p10 },
+    { key: "profit_p50", label: t("Profit P50"), unit: "currency", pick: (m) => m.p50 },
+    { key: "profit_p90", label: t("Profit P90"), unit: "currency", pick: (m) => m.p90 },
     {
       key: "break_even_probability",
-      label: "Probabilité de point mort",
+      label: t("Probabilité de point mort"),
       unit: "percent",
       pick: (m) => m.breakEvenProbability,
     },
     {
       key: "financing_need_p50",
-      label: "Besoin de financement P50",
+      label: t("Besoin de financement P50"),
       unit: "currency",
       pick: (m) => m.financingNeedP50,
     },
     {
       key: "cash_negative_probability",
-      label: "P(trésorerie < 0)",
+      label: t("P(trésorerie < 0)"),
       unit: "percent",
       pick: (m) => m.cashNegativeProbability,
     },

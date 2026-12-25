@@ -2,6 +2,27 @@ import type {
   AgentCancelParams,
   AgentCancelResult,
   AgentDelta,
+  GatewayApprovalClosedParams,
+  GatewayProjectChangedParams,
+  GatewayJournalClearResult,
+  GatewayJourneyListResult,
+  AppLanguage,
+  AppSetLanguageResult,
+  GatewayJourneyStopResult,
+  GatewayJournalListParams,
+  GatewayJournalListResult,
+  GatewayPermissionEntry,
+  GatewayPermissionResetResult,
+  GatewayPermissionSetParams,
+  GatewayToolsResult,
+  GatewayApprovalPendingResult,
+  GatewayApprovalRequestParams,
+  GatewayApprovalRespondParams,
+  GatewayApprovalRespondResult,
+  GatewayPermissionListResult,
+  GatewayPermissionRevokeParams,
+  GatewayPermissionRevokeResult,
+  GatewayStatusResult,
   AgentPermissionDeleteParams,
   AgentPermissionDeleteResult,
   AgentPermissionListResult,
@@ -94,6 +115,8 @@ import type {
   SimulationCancelled,
   SimulationDone,
   SimulationError,
+  ModelProposeParams,
+  ModelProposeResult,
   SimulationExplainParams,
   SimulationExplainResult,
   SimulationGoalSeekParams,
@@ -112,6 +135,7 @@ import type {
   SurfacePartial,
   TemplateListResult,
 } from "@see/protocol";
+import { DEFAULT_MODEL } from "./models";
 import { invoke as tauriInvoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { toIpcError } from "./errors";
@@ -153,6 +177,177 @@ export function appLogTail(lines = 100): Promise<string[]> {
   return invoke<string[]>("app_log_tail", { lines });
 }
 
+/** État de la passerelle pour agents externes (ADR 0022). */
+export interface GatewayPanelStatus extends GatewayStatusResult {
+  listening: boolean;
+  connections: number;
+  /** Noms déclarés par les agents connectés. */
+  clients?: string[];
+  command: string | null;
+  /** Claude Desktop existe sur ce système (macOS, Windows). */
+  mcpbSupported?: boolean;
+}
+
+export interface McpbPackage {
+  supported: boolean;
+  platform?: string;
+  path?: string;
+  command?: string;
+}
+
+export function prepareMcpb(): Promise<McpbPackage> {
+  return invoke<McpbPackage>("mcpb_prepare");
+}
+
+export function openMcpb(): Promise<{ opened: boolean }> {
+  return invoke<{ opened: boolean }>("mcpb_open");
+}
+
+export function onGatewayConnections(
+  handler: (clients: string[]) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<{ clients: string[] }>("gateway:connections", (event) =>
+    handler(event.payload.clients),
+  );
+}
+
+export function listGatewayTools(): Promise<GatewayToolsResult> {
+  return invoke<GatewayToolsResult>("gateway_tools");
+}
+
+export function setGatewayPermission(
+  params: GatewayPermissionSetParams,
+): Promise<GatewayPermissionEntry> {
+  return invoke<GatewayPermissionEntry>("gateway_permission_set", { params });
+}
+
+export function resetGatewayPermissions(): Promise<GatewayPermissionResetResult> {
+  return invoke<GatewayPermissionResetResult>("gateway_permission_reset");
+}
+
+export function listGatewayJournal(
+  params: GatewayJournalListParams = {},
+): Promise<GatewayJournalListResult> {
+  return invoke<GatewayJournalListResult>("gateway_journal_list", { params });
+}
+
+export function clearGatewayJournal(): Promise<GatewayJournalClearResult> {
+  return invoke<GatewayJournalClearResult>("gateway_journal_clear");
+}
+
+export interface CliStatus {
+  path: string;
+  directory: string;
+  installed: boolean;
+  occupied: boolean;
+  onPath: boolean;
+  skill?: string;
+}
+
+export function getCliStatus(): Promise<CliStatus> {
+  if (!ipcAvailable) return Promise.reject(new Error("CLI indisponible hors de l'application"));
+  return invoke<CliStatus>("cli_status");
+}
+
+export function installCli(): Promise<CliStatus> {
+  return invoke<CliStatus>("cli_install");
+}
+
+export function uninstallCli(): Promise<CliStatus> {
+  return invoke<CliStatus>("cli_uninstall");
+}
+
+export function getGatewayStatus(): Promise<GatewayPanelStatus> {
+  return invoke<GatewayPanelStatus>("gateway_status");
+}
+
+export function setGatewayEnabled(enabled: boolean): Promise<GatewayPanelStatus> {
+  return invoke<GatewayPanelStatus>("gateway_set_enabled", { enabled });
+}
+
+export function revokeGatewayAccess(): Promise<GatewayPanelStatus> {
+  return invoke<GatewayPanelStatus>("gateway_revoke");
+}
+
+/** Notification de validation d'une proposition d'agent externe (ADR 0023). */
+export type GatewayApprovalEvent =
+  | { method: "gateway.approval.request"; params: GatewayApprovalRequestParams }
+  | { method: "gateway.approval.closed"; params: GatewayApprovalClosedParams };
+
+export function onGatewayApproval(
+  handler: (event: GatewayApprovalEvent) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<GatewayApprovalEvent>("gateway:approval", (event) => handler(event.payload));
+}
+
+/** Un agent externe a écrit dans un projet : run final, branche ou nouveau projet. */
+export function onGatewayProjectChanged(
+  handler: (change: GatewayProjectChangedParams) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<GatewayProjectChangedParams>("gateway:project", (event) =>
+    handler(event.payload),
+  );
+}
+
+/** Accords de parcours en cours (ADR 0024). */
+export function onGatewayJourneys(
+  handler: (state: GatewayJourneyListResult) => void,
+): Promise<UnlistenFn> {
+  if (!ipcAvailable) return Promise.resolve(() => undefined);
+  return listen<GatewayJourneyListResult>("gateway:journey", (event) => handler(event.payload));
+}
+
+/** Langue des rapports, des explications et des réponses de l'IA. */
+export function setAppLanguage(language: AppLanguage): Promise<AppSetLanguageResult> {
+  if (!ipcAvailable) return Promise.resolve({ language });
+  return invoke<AppSetLanguageResult>("app_set_language", { params: { language } });
+}
+
+export function listGatewayJourneys(): Promise<GatewayJourneyListResult> {
+  if (!ipcAvailable) return Promise.resolve({ journeys: [] });
+  return invoke<GatewayJourneyListResult>("gateway_journey_list");
+}
+
+export function stopGatewayJourney(journeyId: string): Promise<GatewayJourneyStopResult> {
+  return invoke<GatewayJourneyStopResult>("gateway_journey_stop", { params: { journeyId } });
+}
+
+export function respondToApproval(
+  params: GatewayApprovalRespondParams,
+): Promise<GatewayApprovalRespondResult> {
+  return invoke<GatewayApprovalRespondResult>("gateway_approval_respond", { params });
+}
+
+export function listPendingApprovals(): Promise<GatewayApprovalPendingResult> {
+  if (!ipcAvailable) return Promise.resolve({ requests: [] });
+  return invoke<GatewayApprovalPendingResult>("gateway_approval_pending");
+}
+
+export function listGatewayPermissions(): Promise<GatewayPermissionListResult> {
+  if (!ipcAvailable) return Promise.resolve({ permissions: [] });
+  return invoke<GatewayPermissionListResult>("gateway_permission_list");
+}
+
+export function revokeGatewayPermission(
+  params: GatewayPermissionRevokeParams,
+): Promise<GatewayPermissionRevokeResult> {
+  return invoke<GatewayPermissionRevokeResult>("gateway_permission_revoke", { params });
+}
+
+/** Attire l'attention quand l'application est en arrière-plan (barre des tâches, Dock). */
+export async function requestAttention(): Promise<void> {
+  if (!ipcAvailable || (typeof document !== "undefined" && document.hasFocus())) return;
+  try {
+    const { getCurrentWindow, UserAttentionType } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().requestUserAttention(UserAttentionType.Informational);
+  } catch {
+    // Facultatif : la fenêtre de validation reste affichée dans l'application.
+  }
+}
+
 export function getSidecarStatus(): Promise<SidecarStatus> {
   return invoke<SidecarStatus>("sidecar_status");
 }
@@ -177,8 +372,12 @@ export function listProjects(): Promise<{ projects: Project[] }> {
   return invoke("project_list", { includeArchived: false });
 }
 
-export function createProject(name: string, description?: string): Promise<ProjectResult> {
-  return invoke("project_create", { name, description: description ?? "" });
+export function createProject(
+  name: string,
+  currency: string,
+  description?: string,
+): Promise<ProjectResult> {
+  return invoke("project_create", { name, currency, description: description ?? "" });
 }
 
 export function listTemplates(): Promise<TemplateListResult> {
@@ -577,6 +776,11 @@ export function explainMetric(
   return invoke<SimulationExplainResult>("simulation_explain", { params });
 }
 
+/** Modèle de calcul proposé par l'IA configurée ; rien n'est écrit (ADR 0027). */
+export function proposeModel(params: ModelProposeParams): Promise<ModelProposeResult> {
+  return invoke<ModelProposeResult>("model_propose", { params });
+}
+
 function zeroConvergence() {
   return {
     converged: false,
@@ -602,8 +806,8 @@ function startWebSimulation(params: SimulationStartParams): SimulationStartResul
     runId,
     engineVersion: "web-shim",
     scenarioName: params.scenario.name,
-    model: params.scenario.model ?? "retail_depot",
-    currency: params.scenario.currency ?? "XOF",
+    model: params.scenario.model ?? DEFAULT_MODEL,
+    currency: params.scenario.currency ?? "",
     horizonMonths: params.scenario.horizonMonths ?? 36,
     runs: totalRuns,
     seed: params.seed,

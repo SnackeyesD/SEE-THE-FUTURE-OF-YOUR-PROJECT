@@ -66,6 +66,14 @@ describe("diffScenarios", () => {
     expect(diffScenarios(base(), base())).toEqual([]);
   });
 
+  it("traite un champ absent et un champ nul comme identiques", () => {
+    const left = base();
+    const right = base();
+    left.assumptions = { unit_price: { value: 20, min: null } } as unknown as typeof left.assumptions;
+    right.assumptions = { unit_price: { value: 20 } } as typeof right.assumptions;
+    expect(diffScenarios(left, right)).toEqual([]);
+  });
+
   it("distingue ajout, suppression et modification", () => {
     const before = base();
     const after = base();
@@ -202,5 +210,12 @@ describe("compareMetrics", () => {
       delta: 500,
       deltaPercent: null,
     });
+  });
+
+  it("nomme les modèles comme à l'écran", () => {
+    const depot = { name: "x", model: "retail_depot", assumptions: {} } as unknown as Scenario;
+    expect(diffScenarios(depot, { ...depot, model: "service" })).toEqual([
+      expect.objectContaining({ path: "model", before: "Dépôt de revente", after: "Service" }),
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import { msg, t } from "@see/i18n";
 import type {
   AgentDelta,
   AgentPendingPermission,
@@ -37,23 +38,23 @@ interface Props {
 }
 
 const STATE_LABELS: Record<string, string> = {
-  idea: "Idée",
-  interviewing: "Entretien",
-  brief_draft: "Brief en cours",
-  brief_validated: "Brief validé",
-  hypotheses_set: "Hypothèses prêtes",
-  simulating: "Simulation",
-  results_ready: "Résultats prêts",
-  narrating: "Narration",
-  done: "Terminé",
+  get idea() { return t("Idée"); },
+  get interviewing() { return t("Entretien"); },
+  get brief_draft() { return t("Brief en cours"); },
+  get brief_validated() { return t("Brief validé"); },
+  get hypotheses_set() { return t("Hypothèses prêtes"); },
+  get simulating() { return t("Simulation"); },
+  get results_ready() { return t("Résultats prêts"); },
+  get narrating() { return t("Narration"); },
+  get done() { return t("Terminé"); },
 };
 
 const ROLE_LABELS: Record<RoleName, string> = {
-  interviewer: "Intervieweur",
-  modeler: "Modélisateur",
-  narrator: "Narrateur",
-  delegate: "Délégué",
-  coder: "Codeur",
+  get interviewer() { return t("Intervieweur"); },
+  get modeler() { return t("Modélisateur"); },
+  get narrator() { return t("Narrateur"); },
+  get delegate() { return t("Délégué"); },
+  get coder() { return t("Codeur"); },
 };
 
 // Une ligne d'attente par étape : le texte doit dire ce que l'agent fait
@@ -70,17 +71,15 @@ const THINKING_LABELS: Record<string, string> = {
   done: "L'agent termine le parcours…",
 };
 
-const THINKING_FALLBACK = "Il réfléchit…";
-
 const TOOL_LABELS: Record<string, string> = {
-  update_brief: "Mise à jour du brief",
-  set_hypotheses: "Enregistrement des hypothèses",
-  run_simulation: "Simulation",
-  compare_scenarios: "Comparaison de scénarios",
-  get_benchmark: "Recherche de valeurs de référence",
-  export_report: "Export du dossier",
-  run_custom_script: "Script personnalisé",
-  web_search: "Recherche web",
+  get update_brief() { return t("Mise à jour du brief"); },
+  get set_hypotheses() { return t("Enregistrement des hypothèses"); },
+  get run_simulation() { return t("Simulation"); },
+  get compare_scenarios() { return t("Comparaison de scénarios"); },
+  get get_benchmark() { return t("Recherche de valeurs de référence"); },
+  get export_report() { return t("Export du dossier"); },
+  get run_custom_script() { return t("Script personnalisé"); },
+  get web_search() { return t("Recherche web"); },
 };
 
 function toolLabel(tool: string): string {
@@ -111,9 +110,9 @@ function applyDelta(current: StreamState, delta: AgentDelta): StreamState {
 }
 
 const SUGGESTIONS = [
-  "Je veux ouvrir un dépôt de boissons à Abidjan avec 500 000 FCFA.",
-  "Mon idée : vendre des repas préparés près des bureaux.",
-  "Je veux tester un petit élevage de poulets de chair.",
+  msg("Je veux ouvrir une boutique de vélos avec un petit budget de départ."),
+  msg("Mon idée : vendre des repas préparés près des bureaux."),
+  msg("Je veux revendre du café de spécialité en ligne."),
 ];
 
 export function InterviewScreen({
@@ -217,10 +216,10 @@ export function InterviewScreen({
     <div className="screen">
       <div className="screen__heading">
         <div>
-          <p className="ui-eyebrow">Entretien guidé</p>
+          <p className="ui-eyebrow">{t("Entretien guidé")}</p>
           <h1>{project.name}</h1>
           <p className="ui-muted">
-            Décrivez votre idée. L'agent pose les questions manquantes et prépare le brief.
+            {t("Décrivez votre idée. L'agent pose les questions manquantes et prépare le brief.")}
           </p>
         </div>
         <div className="ui-actions">
@@ -230,22 +229,22 @@ export function InterviewScreen({
       </div>
 
       {!hasRole ? (
-        <InlineAlert tone="warn" title="Aucun fournisseur associé">
-          Configurez un profil et assignez-le au rôle d'intervieweur dans les réglages.{" "}
+        <InlineAlert tone="warn" title={t("Aucun fournisseur associé")}>
+          {t("Configurez un profil et assignez-le au rôle d'intervieweur dans les réglages.")}
           <Button variant="ghost" size="small" onClick={onOpenSettings}>
-            Ouvrir les réglages
+            {t("Ouvrir les réglages")}
           </Button>
         </InlineAlert>
       ) : null}
 
       {error ? (
-        <InlineAlert tone="danger" title="Action impossible">
+        <InlineAlert tone="danger" title={t("Action impossible")}>
           {error}
           {errorAction === "settings" ? (
             <>
               {" "}
               <Button variant="ghost" size="small" onClick={onOpenSettings}>
-                Ouvrir les réglages
+                {t("Ouvrir les réglages")}
               </Button>
             </>
           ) : null}
@@ -254,15 +253,15 @@ export function InterviewScreen({
 
       <Card className="chat-card">
         <CardHeader
-          eyebrow="Conversation"
-          title="Votre entretien"
-          description="Les réponses restent stockées dans ce projet, sur cet appareil."
+          eyebrow={t("Conversation")}
+          title={t("Votre entretien")}
+          description={t("Les réponses restent stockées dans ce projet, sur cet appareil.")}
         />
         <div className="chat-thread" role="log" aria-live="polite">
           {messages.length === 0 && !queued ? (
             <EmptyState
-              title="Commencez par votre idée"
-              description="Pas besoin d'un business plan. Une phrase suffit pour démarrer."
+              title={t("Commencez par votre idée")}
+              description={t("Pas besoin d'un business plan. Une phrase suffit pour démarrer.")}
               action={
                 <div className="suggestion-list">
                   {SUGGESTIONS.map((suggestion) => (
@@ -270,10 +269,10 @@ export function InterviewScreen({
                       key={suggestion}
                       variant="secondary"
                       size="small"
-                      onClick={() => setDraft(suggestion)}
+                      onClick={() => setDraft(t(suggestion))}
                       disabled={busy}
                     >
-                      {suggestion}
+                      {t(suggestion)}
                     </Button>
                   ))}
                 </div>
@@ -286,14 +285,14 @@ export function InterviewScreen({
               className={message.role === "user" ? "chat-message chat-message--user" : "chat-message"}
             >
               <span className="chat-message__role">
-                {message.role === "user" ? "Vous" : ROLE_LABELS[session?.role ?? "interviewer"]}
+                {message.role === "user" ? t("Vous") : ROLE_LABELS[session?.role ?? "interviewer"]}
               </span>
               <p>{message.content}</p>
             </div>
           ))}
           {queued ? (
             <div className="chat-message chat-message--user">
-              <span className="chat-message__role">Vous</span>
+              <span className="chat-message__role">{t("Vous")}</span>
               <p>{queued}</p>
             </div>
           ) : null}
@@ -307,14 +306,14 @@ export function InterviewScreen({
               <span className="chat-message__role">
                 {ROLE_LABELS[session?.role ?? "interviewer"]}
               </span>
-              <p>{stream.text || THINKING_LABELS[session?.state ?? ""] || THINKING_FALLBACK}</p>
+              <p>{stream.text || THINKING_LABELS[session?.state ?? ""] || t("Il réfléchit…")}</p>
               {stream.tool ? (
                 <span className="ui-muted">{toolLabel(stream.tool)}…</span>
               ) : null}
               {turnId && onCancel ? (
                 <div className="ui-actions">
                   <Button variant="ghost" size="small" onClick={cancel} disabled={cancelling}>
-                    {cancelling ? "Annulation…" : "Annuler"}
+                    {cancelling ? t("Annulation…") : t("Annuler")}
                   </Button>
                 </div>
               ) : null}
@@ -328,7 +327,7 @@ export function InterviewScreen({
             {pending.map((permission, index) => (
               <div className="permission-card" key={permission.callId}>
                 <div>
-                  <strong>Permission requise : {toolLabel(permission.tool)}</strong>
+                  <strong>{t("Permission requise : {tool}", { tool: toolLabel(permission.tool) })}</strong>
                   <p>{permission.reason}</p>
                   <span className="ui-muted">
                     Demande {index + 1} sur {pending.length}
@@ -342,8 +341,9 @@ export function InterviewScreen({
                     }
                     disabled={busy}
                   >
-                    Autoriser
+                    {t("Autoriser")}
                   </Button>
+                  {permission.once ? null : (
                   <Button
                     size="small"
                     variant="secondary"
@@ -352,8 +352,9 @@ export function InterviewScreen({
                     }
                     disabled={busy}
                   >
-                    Toujours autoriser
+                    {t("Toujours autoriser")}
                   </Button>
+                  )}
                   <Button
                     size="small"
                     variant="danger"
@@ -362,7 +363,7 @@ export function InterviewScreen({
                     }
                     disabled={busy}
                   >
-                    Refuser
+                    {t("Refuser")}
                   </Button>
                 </div>
               </div>
@@ -372,25 +373,24 @@ export function InterviewScreen({
 
         <div className="composer">
           <TextareaField
-            label="Votre message"
+            label={t("Votre message")}
             value={draft}
             onChange={setDraft}
             onKeyDown={sendOnEnter}
             rows={3}
-            placeholder="Décrivez votre idée, vos clients, vos contraintes…"
+            placeholder={t("Décrivez votre idée, vos clients, vos contraintes…")}
             hint={
               restored
-                ? "Votre message est conservé ici : modifiez-le ou renvoyez-le."
-                : "Entrée pour envoyer, Maj+Entrée pour aller à la ligne."
+                ? t("Votre message est conservé ici : modifiez-le ou renvoyez-le.")
+                : t("Entrée pour envoyer, Maj+Entrée pour aller à la ligne.")
             }
           />
           <Button onClick={send} disabled={busy || !draft.trim() || pending.length > 0}>
-            Envoyer
+            {t("Envoyer")}
           </Button>
         </div>
         <p className="ui-muted">
-          L'agent ne calcule aucun chiffre : il prépare le brief et appelle le moteur quand vous le
-          validez.
+          {t("L'agent ne calcule aucun chiffre : il prépare le brief et appelle le moteur quand vous le validez.")}
         </p>
       </Card>
     </div>

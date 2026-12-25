@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { BenchmarkPackInfo, BenchmarkPackListResult } from "@see/protocol";
 import {
   Badge,
@@ -12,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { importBenchmarkPack, listBenchmarkPacks } from "../lib/ipc";
 import { formatDateTime } from "../lib/format";
 import type { LogLevel } from "../lib/logs";
+import { statusLabel } from "../lib/statusLabels";
 
 interface Props {
   disabled: boolean;
@@ -36,7 +38,7 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
       setError("");
     } catch (reason) {
       setError(String(reason));
-      onLog("error", `Packs de références: ${String(reason)}`);
+      onLog("error", t("Packs de références: {reason}", { reason: String(reason) }));
     }
   }, [onLog]);
 
@@ -46,7 +48,7 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
 
   const importPack = async () => {
     if (!path.trim()) {
-      setError("Chemin du pack requis.");
+      setError(t("Chemin du pack requis."));
       return;
     }
     setBusy(true);
@@ -57,11 +59,11 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
       await load();
       onLog(
         "success",
-        `Pack ${imported.pack.name} ${imported.pack.version} importé (${imported.pack.status}).`,
+        t("Pack {name} {version} importé ({status}).", { name: imported.pack.name, version: imported.pack.version, status: imported.pack.status }),
       );
     } catch (reason) {
       setError(String(reason));
-      onLog("error", `Import du pack: ${String(reason)}`);
+      onLog("error", t("Import du pack: {reason}", { reason: String(reason) }));
     } finally {
       setBusy(false);
     }
@@ -70,17 +72,17 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
   return (
     <Card>
       <CardHeader
-        eyebrow="Références de marché"
-        title="Packs de benchmarks signés"
-        description="Les valeurs sont sourcées, datées et vérifiées par clé Ed25519 avant usage."
+        eyebrow={t("Références de marché")}
+        title={t("Packs de benchmarks signés")}
+        description={t("Les valeurs sont sourcées, datées et vérifiées par clé Ed25519 avant usage.")}
         action={
           <Button variant="ghost" size="small" onClick={() => void load()} disabled={disabled}>
-            Recharger
+            {t("Recharger")}
           </Button>
         }
       />
       {error ? (
-        <InlineAlert tone="danger" title="Packs indisponibles">
+        <InlineAlert tone="danger" title={t("Packs indisponibles")}>
           {error}
         </InlineAlert>
       ) : null}
@@ -88,7 +90,7 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
         columns={[
           {
             key: "name",
-            header: "Pack",
+            header: t("Pack"),
             render: (pack) => (
               <div>
                 <strong>{pack.name}</strong>
@@ -96,49 +98,49 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
               </div>
             ),
           },
-          { key: "version", header: "Version", mono: true },
+          { key: "version", header: t("Version"), mono: true },
           {
             key: "zone",
-            header: "Zone",
+            header: t("Zone"),
             render: (pack) => `${pack.country}${pack.region ? ` — ${pack.region}` : ""}`,
           },
-          { key: "valueCount", header: "Valeurs", mono: true },
+          { key: "valueCount", header: t("Valeurs"), mono: true },
           {
             key: "publishedAt",
-            header: "Publié",
+            header: t("Publié"),
             mono: true,
             render: (pack) => formatDateTime(pack.publishedAt),
           },
           {
             key: "status",
-            header: "Statut",
-            render: (pack) => <Badge tone={statusTone(pack.status)}>{pack.status}</Badge>,
+            header: t("Statut"),
+            render: (pack) => <Badge tone={statusTone(pack.status)}>{statusLabel(pack.status)}</Badge>,
           },
           {
             key: "source",
-            header: "Origine",
+            header: t("Origine"),
             render: (pack) => (
               <div>
                 <span>{pack.source}</span>
-                <p className="ui-muted">{pack.keyId || "clé inconnue"}</p>
+                <p className="ui-muted">{pack.keyId || t("clé inconnue")}</p>
               </div>
             ),
           },
         ]}
         rows={result?.packs ?? []}
         rowKey={(pack) => `${pack.packId}@${pack.version}`}
-        empty="Aucun pack installé."
+        empty={t("Aucun pack installé.")}
       />
       {result && result.errors.length > 0 ? (
-        <InlineAlert tone="warn" title="Packs ignorés">
+        <InlineAlert tone="warn" title={t("Packs ignorés")}>
           {result.errors.join(" · ")}
         </InlineAlert>
       ) : null}
       <div className="ui-field-grid">
         <Field
-          label="Fichier .json à importer"
+          label={t("Fichier .json à importer")}
           value={path}
-          placeholder="C:\chemin\pack.json"
+          placeholder={t("C:\\chemin\\pack.json")}
           onChange={(event) => setPath(event.target.value)}
         />
       </div>
@@ -148,7 +150,7 @@ export function BenchmarkPacksPanel({ disabled, onLog }: Props) {
           onClick={() => void importPack()}
           disabled={disabled || busy}
         >
-          Importer le pack et sa signature
+          {t("Importer le pack et sa signature")}
         </Button>
       </div>
     </Card>

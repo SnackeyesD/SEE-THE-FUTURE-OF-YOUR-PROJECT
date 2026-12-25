@@ -37,7 +37,8 @@ def _matches_geography(
         if not query.allow_fallback:
             return None
         return 0, "global"
-    if query.country is not None and value.country != query.country:
+    # Sans pays, aucune valeur locale : elle serait empruntée à un autre pays.
+    if value.country != query.country:
         return None
     if query.region is not None:
         if value.region == query.region:
@@ -107,6 +108,11 @@ def lookup_packs(
             return BenchmarkLookupResult(
                 found=False,
                 reason=f"indicateur absent des packs signés: {query.indicator}",
+            )
+        if query.country is None:
+            return BenchmarkLookupResult(
+                found=False,
+                reason="précisez le pays : aucune valeur mondiale pour cet indicateur",
             )
         return BenchmarkLookupResult(
             found=False,

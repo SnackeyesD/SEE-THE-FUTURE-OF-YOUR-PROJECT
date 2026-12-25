@@ -1,3 +1,4 @@
+import { getLocale, t } from "@see/i18n";
 import type {
   BranchRef,
   Project,
@@ -38,12 +39,14 @@ export interface BranchesScreenProps {
   currency: string;
   onOpenBranch: (scenarioId: string) => Promise<void> | void;
   onChanged?: () => void;
+  /** Incrémentée quand un agent externe écrit dans le projet : la liste est relue. */
+  revision?: number;
 }
 
 const TABS = [
-  { id: "branches", label: "Branches & diff" },
-  { id: "compare", label: "Comparer" },
-  { id: "versions", label: "Versions" },
+  { id: "branches", get label() { return t("Branches & diff"); } },
+  { id: "compare", get label() { return t("Comparer"); } },
+  { id: "versions", get label() { return t("Versions"); } },
 ];
 
 function humanize(error: unknown): string {
@@ -69,6 +72,7 @@ export function BranchesScreen({
   currency,
   onOpenBranch,
   onChanged,
+  revision = 0,
 }: BranchesScreenProps) {
   const stackRef = useRef<CommandStack | null>(null);
   if (stackRef.current === null) stackRef.current = new CommandStack();
@@ -112,7 +116,7 @@ export function BranchesScreen({
     return () => {
       cancelled = true;
     };
-  }, [reload]);
+  }, [reload, revision]);
 
   // Diff des deux branches sélectionnées.
   useEffect(() => {
@@ -205,7 +209,7 @@ export function BranchesScreen({
         const createdId = created.scenario.id;
         let firstRun = true;
         stack.dispatch({
-          label: `Créer la branche ${label}`,
+          label: t("Créer la branche {label}", { label }),
           undo: () => {
             void archiveScenario({
               projectId: project.id,
@@ -228,7 +232,7 @@ export function BranchesScreen({
               .catch((reason) => setError(humanize(reason)));
           },
         });
-        setNotice(`Branche « ${label} » créée.`);
+        setNotice(t("Branche « {label} » créée.", { label }));
         await refreshAll();
         await onOpenBranch(createdId);
       } catch (reason) {
@@ -246,7 +250,7 @@ export function BranchesScreen({
       const previousLabel = branch.branchLabel;
       setError(null);
       stack.dispatch({
-        label: "Renommer la branche",
+        label: t("Renommer la branche"),
         undo: () => {
           void renameScenario({
             projectId: project.id,
@@ -268,7 +272,7 @@ export function BranchesScreen({
             .catch((reason) => setError(humanize(reason)));
         },
       });
-      setNotice(`Branche renommée en « ${newName} ».`);
+      setNotice(t("Branche renommée en « {newName} ».", { newName }));
     },
     [project.id, refreshAll, stack],
   );
@@ -278,7 +282,7 @@ export function BranchesScreen({
       setError(null);
       setPendingArchive(null);
       stack.dispatch({
-        label: `Archiver ${displayName(branch)}`,
+        label: t("Archiver {branch}", { branch: displayName(branch) }),
         undo: () => {
           void unarchiveScenario({
             projectId: project.id,
@@ -297,7 +301,7 @@ export function BranchesScreen({
             .catch((reason) => setError(humanize(reason)));
         },
       });
-      setNotice(`Branche « ${displayName(branch)} » archivée.`);
+      setNotice(t("Branche « {branch} » archivée.", { branch: displayName(branch) }));
     },
     [project.id, refreshAll, stack],
   );
@@ -320,7 +324,7 @@ export function BranchesScreen({
     (branch: BranchRef) => {
       setError(null);
       stack.dispatch({
-        label: `Restaurer ${displayName(branch)}`,
+        label: t("Restaurer {branch}", { branch: displayName(branch) }),
         undo: () => {
           void archiveScenario({
             projectId: project.id,
@@ -339,7 +343,7 @@ export function BranchesScreen({
             .catch((reason) => setError(humanize(reason)));
         },
       });
-      setNotice(`Branche « ${displayName(branch)} » restaurée.`);
+      setNotice(t("Branche « {branch} » restaurée.", { branch: displayName(branch) }));
     },
     [project.id, refreshAll, stack],
   );
@@ -352,7 +356,7 @@ export function BranchesScreen({
           let versionId = created.version.id;
           let firstRun = true;
           stack.dispatch({
-            label: `Créer la version ${label}`,
+            label: t("Créer la version {label}", { label }),
             undo: () => {
               void deleteVersion({ projectId: project.id, versionId })
                 .then(refreshAll)
@@ -371,7 +375,7 @@ export function BranchesScreen({
                 .catch((reason) => setError(humanize(reason)));
             },
           });
-          setNotice(`Version « ${label} » enregistrée.`);
+          setNotice(t("Version « {label} » enregistrée.", { label }));
           return refreshAll();
         })
         .catch((reason) => setError(humanize(reason)));
@@ -387,7 +391,7 @@ export function BranchesScreen({
           const createdId = restored.scenario.id;
           let firstRun = true;
           stack.dispatch({
-            label: `Restaurer la version ${version.label}`,
+            label: t("Restaurer la version {label}", { label: version.label }),
             undo: () => {
               void archiveScenario({
                 projectId: project.id,
@@ -410,7 +414,7 @@ export function BranchesScreen({
                 .catch((reason) => setError(humanize(reason)));
             },
           });
-          setNotice(`Version « ${version.label} » restaurée en nouvelle branche.`);
+          setNotice(t("Version « {label} » restaurée en nouvelle branche.", { label: version.label }));
           return refreshAll();
         })
         .catch((reason) => setError(humanize(reason)));
@@ -423,7 +427,7 @@ export function BranchesScreen({
       setError(null);
       void deleteVersion({ projectId: project.id, versionId: version.id })
         .then(() => {
-          setNotice(`Version « ${version.label} » supprimée.`);
+          setNotice(t("Version « {label} » supprimée.", { label: version.label }));
           return refreshAll();
         })
         .catch((reason) => setError(humanize(reason)));
@@ -467,10 +471,9 @@ export function BranchesScreen({
     <section className="screen branches-screen" aria-labelledby="branches-title">
       <header className="screen__heading">
         <div>
-          <h1 id="branches-title">Branches &amp; comparaison</h1>
+          <h1 id="branches-title">{t("Branches & comparaison")}</h1>
           <p className="ui-muted">
-            Dupliquez un scénario, comparez deux branches ou deux runs avec la même
-            graine, et figez des versions. Les calculs restent dans le moteur.
+            {t("Dupliquez un scénario, comparez deux branches ou deux runs avec la même graine, et figez des versions. Les calculs restent dans le moteur.")}
           </p>
         </div>
         <div className="ui-actions">
@@ -481,7 +484,7 @@ export function BranchesScreen({
             title={historyLabel.undoLabel ?? undefined}
             onClick={() => stack.undo()}
           >
-            Annuler
+            {t("Annuler")}
           </Button>
           <Button
             variant="ghost"
@@ -490,35 +493,34 @@ export function BranchesScreen({
             title={historyLabel.redoLabel ?? undefined}
             onClick={() => stack.redo()}
           >
-            Refaire
+            {t("Refaire")}
           </Button>
         </div>
       </header>
 
       {error ? (
-        <InlineAlert tone="danger" title="Action impossible">
+        <InlineAlert tone="danger" title={t("Action impossible")}>
           {error}
           <div className="ui-actions">
             <Button variant="ghost" size="small" onClick={() => setError(null)}>
-              Fermer
+              {t("Fermer")}
             </Button>
           </div>
         </InlineAlert>
       ) : null}
       {notice ? (
-        <InlineAlert tone="ok" title="Action effectuée">
+        <InlineAlert tone="ok" title={t("Action effectuée")}>
           {notice}
           <div className="ui-actions">
             <Button variant="ghost" size="small" onClick={() => setNotice(null)}>
-              Fermer
+              {t("Fermer")}
             </Button>
           </div>
         </InlineAlert>
       ) : null}
       {pendingArchive ? (
-        <InlineAlert tone="warn" title="Des runs épinglés référencent cette branche">
-          Archiver «&nbsp;{displayName(pendingArchive)}&nbsp;» conserve les runs, mais la
-          branche disparaîtra de la liste. Confirmez-vous ?
+        <InlineAlert tone="warn" title={t("Des runs épinglés référencent cette branche")}>
+          {t("Archiver « {pendingArchive} » conserve les runs, mais la branche disparaîtra de la liste. Confirmez-vous ?", { pendingArchive: displayName(pendingArchive) })}
           <div className="ui-actions">
             <Button
               variant="danger"
@@ -526,20 +528,20 @@ export function BranchesScreen({
               disabled={busy}
               onClick={() => archiveBranch(pendingArchive, true)}
             >
-              Confirmer l'archivage
+              {t("Confirmer l'archivage")}
             </Button>
             <Button
               variant="ghost"
               size="small"
               onClick={() => setPendingArchive(null)}
             >
-              Annuler
+              {t("Annuler")}
             </Button>
           </div>
         </InlineAlert>
       ) : null}
 
-      <Tabs items={TABS} value={tab} onChange={setTab} ariaLabel="Sections branches" />
+      <Tabs items={TABS} value={tab} onChange={setTab} ariaLabel={t("Sections branches")} />
 
       <div hidden={tab !== "branches"} className="branches-screen__panel">
         <div className="branches-screen__toolbar">
@@ -549,11 +551,10 @@ export function BranchesScreen({
               checked={includeArchived}
               onChange={(event) => setIncludeArchived(event.target.checked)}
             />
-            <span>Afficher les branches archivées</span>
+            <span>{t("Afficher les branches archivées")}</span>
           </label>
           <Badge tone={limitReached ? "warn" : "neutral"}>
-            {branches.filter((branch) => branch.archivedAt === null).length} / 20 branches
-            actives
+            {t("{length} / 20 branches actives", { length: branches.filter((branch) => branch.archivedAt === null).length })}
           </Badge>
         </div>
 
@@ -572,20 +573,19 @@ export function BranchesScreen({
         />
 
         {compareIds.length === 2 ? (
-          <section className="branches-screen__diff" aria-label="Diff des branches">
+          <section className="branches-screen__diff" aria-label={t("Diff des branches")}>
             <h2>
-              Diff : {leftBranch ? displayName(leftBranch) : "branche A"} →{" "}
-              {rightBranch ? displayName(rightBranch) : "branche B"}
+              {t("Diff : {leftBranch} → {rightBranch}", { leftBranch: leftBranch ? displayName(leftBranch) : t("branche A"), rightBranch: rightBranch ? displayName(rightBranch) : t("branche B") })}
             </h2>
             <BranchDiff
               entries={diff}
-              leftLabel={leftBranch ? displayName(leftBranch) : "Branche A"}
-              rightLabel={rightBranch ? displayName(rightBranch) : "Branche B"}
+              leftLabel={leftBranch ? displayName(leftBranch) : t("Branche A")}
+              rightLabel={rightBranch ? displayName(rightBranch) : t("Branche B")}
             />
           </section>
         ) : (
           <p className="ui-muted">
-            Sélectionnez deux branches avec « Comparer » pour afficher leur diff.
+            {t("Sélectionnez deux branches avec « Comparer » pour afficher leur diff.")}
           </p>
         )}
       </div>
@@ -611,7 +611,7 @@ export function BranchesScreen({
         <VersionList
           versions={versions}
           busy={busy}
-          suggestedLabel={`Version du ${new Date().toLocaleDateString("fr-FR")}`}
+          suggestedLabel={t("Version du {toLocaleDateString}", { toLocaleDateString: new Date().toLocaleDateString(getLocale()) })}
           onCreate={saveVersion}
           onRestore={restoreSavedVersion}
           onDelete={removeVersion}

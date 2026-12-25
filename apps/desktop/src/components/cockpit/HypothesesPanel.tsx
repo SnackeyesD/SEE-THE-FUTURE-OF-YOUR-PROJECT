@@ -1,13 +1,11 @@
+import { plural, t } from "@see/i18n";
 import type { Hypothesis, Scenario } from "@see/protocol";
 import { Badge, EmptyState } from "@see/ui";
 import { useEffect, useRef } from "react";
 
-import {
-  ASSUMPTION_BY_KEY,
-  ASSUMPTION_GROUPS,
-  type AssumptionGroup,
-} from "../../lib/assumptions";
 import { formatNumber, formatPercent } from "../../lib/format";
+import { sourceLabel } from "../../lib/firstScenario";
+import { INPUT_GROUPS, modelInput, unitLabel } from "../../lib/models";
 import { TriHandleSlider, type TriValue } from "./TriHandleSlider";
 
 export interface BenchmarkReference {
@@ -64,6 +62,7 @@ function sameTri(left: TriValue, right: TriValue): boolean {
  */
 export function HypothesesPanel({
   scenario,
+  currency,
   locks,
   benchmarks = {},
   disabled = false,
@@ -73,6 +72,7 @@ export function HypothesesPanel({
   onResetToBenchmark,
 }: {
   scenario: Scenario;
+  currency: string;
   locks: ReadonlySet<string>;
   benchmarks?: Record<string, BenchmarkReference>;
   disabled?: boolean;
@@ -98,10 +98,10 @@ export function HypothesesPanel({
   const domainFor = (key: string, hypothesis: Hypothesis): [number, number] => {
     const cached = domains.current[key];
     if (cached) return cached;
-    const spec = ASSUMPTION_BY_KEY.get(key);
+    const spec = modelInput(scenario.model, key);
     const tri = triFromHypothesis(hypothesis);
-    const lower = spec?.min ?? Math.min(0, tri.low * 0.5);
-    const upper = spec?.max ?? Math.max(tri.high * 2, tri.mode * 2, 1);
+    const lower = spec?.minimum ?? Math.min(0, tri.low * 0.5);
+    const upper = spec?.maximum ?? Math.max(tri.high * 2, tri.mode * 2, 1);
     const domain: [number, number] = [lower, Math.max(upper, tri.high)];
     domains.current[key] = domain;
     return domain;
@@ -110,34 +110,34 @@ export function HypothesesPanel({
   if (keys.length === 0) {
     return (
       <EmptyState
-        title="Aucune hypothèse"
-        description="Enregistrez un scénario dans l'écran Hypothèses pour voir les curseurs du cockpit."
+        title={t("Aucune hypothèse")}
+        description={t("Enregistrez un scénario dans l'écran Hypothèses pour voir les curseurs du cockpit.")}
       />
     );
   }
 
-  const groupOf = (key: string): AssumptionGroup | "autres" =>
-    ASSUMPTION_BY_KEY.get(key)?.group ?? "autres";
+  const groupOf = (key: string): string =>
+    modelInput(scenario.model, key)?.group ?? "autres";
 
   const groups: Array<{ id: string; label: string; keys: string[] }> = [
-    ...ASSUMPTION_GROUPS.map((group) => ({
+    ...INPUT_GROUPS.map((group) => ({
       id: group.id,
       label: group.label,
       keys: keys.filter((key) => groupOf(key) === group.id),
     })),
     {
       id: "autres",
-      label: "Autres",
+      label: t("Autres"),
       keys: keys.filter((key) => groupOf(key) === "autres"),
     },
   ].filter((group) => group.keys.length > 0);
 
   return (
-    <section className="cockpit-hypotheses" aria-label="Hypothèses">
+    <section className="cockpit-hypotheses" aria-label={t("Hypothèses")}>
       <header className="cockpit-hypotheses__head">
-        <strong>Hypothèses</strong>
+        <strong>{t("Hypothèses")}</strong>
         <span className="ui-muted">
-          {keys.length} paramètre{keys.length > 1 ? "s" : ""}
+          {plural(keys.length, "{count} paramètre", "{count} paramètres")}
         </span>
       </header>
 
@@ -147,9 +147,9 @@ export function HypothesesPanel({
           {group.keys.map((key) => {
             const hypothesis = assumptions[key];
             if (!hypothesis) return null;
-            const spec = ASSUMPTION_BY_KEY.get(key);
+            const spec = modelInput(scenario.model, key);
             const label = spec?.label ?? key;
-            const unit = spec?.unit;
+            const unit = spec ? unitLabel(spec.unit, currency) : undefined;
             const locked = locks.has(key);
             const tri = triFromHypothesis(hypothesis);
             const reference = benchmarks[key];
@@ -184,30 +184,30 @@ export function HypothesesPanel({
 
                 <div className="cockpit-hypothesis__meta">
                   {provenance?.kind === "benchmark" ? (
-                    <Badge tone="accent">Benchmark · {provenance.label}</Badge>
+                    <Badge tone="accent">{t("Benchmark · {label}", { label: provenance.label })}</Badge>
                   ) : hypothesis.source ? (
-                    <Badge tone="neutral">{hypothesis.source}</Badge>
+                    <Badge tone="neutral">{sourceLabel(hypothesis.source)}</Badge>
                   ) : null}
                   {hypothesis.confidence !== undefined ? (
                     <Badge tone="neutral">
-                      Confiance {formatPercent(hypothesis.confidence)}
+                      {t("Confiance {confidence}", { confidence: formatPercent(hypothesis.confidence) })}
                     </Badge>
                   ) : null}
                   <button
                     type="button"
                     className="cockpit-hypothesis__lock"
                     aria-pressed={locked}
-                    aria-label={`${locked ? "Déverrouiller" : "Verrouiller"} ${label}`}
+                    aria-label={`${locked ? t("Déverrouiller") : t("Verrouiller")} ${label}`}
                     onClick={() => onToggleLock(key)}
                   >
-                    {locked ? "Verrouillé" : "Verrou"}
+                    {locked ? t("Verrouillé") : t("Verrou")}
                   </button>
                 </div>
 
                 {reference ? (
                   <div className="cockpit-hypothesis__benchmark">
                     <span className="ui-muted">
-                      Référence : {reference.label} · {formatNumber(reference.value, 4)}
+                      {t("Référence : {label} · {value}", { label: reference.label, value: formatNumber(reference.value, 4) })}
                     </span>
                     {onResetToBenchmark ? (
                       <button
@@ -215,7 +215,7 @@ export function HypothesesPanel({
                         className="cockpit-hypothesis__reset"
                         onClick={() => onResetToBenchmark(key, reference)}
                       >
-                        Revenir au benchmark
+                        {t("Revenir au benchmark")}
                       </button>
                     ) : null}
                   </div>

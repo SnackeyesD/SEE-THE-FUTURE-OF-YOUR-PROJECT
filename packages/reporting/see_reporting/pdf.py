@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import re
 
-from .markdown import build_markdown
+from engine.i18n import msg, t
+
+from .markdown import build_markdown, report_title
 from .models import ReportInput
 
 PAGE_W = 595.28
@@ -32,7 +34,7 @@ SMALL_LEADING = 9.6
 HEADING_SIZES = {1: 17.0, 2: 12.5, 3: 10.5}
 HEADING_LEADING = {1: 21.0, 2: 16.0, 3: 13.5}
 
-DISCLAIMER_FOOTER = "Simulation basée sur vos hypothèses — pas une prévision garantie."
+DISCLAIMER_FOOTER = msg("Simulation basée sur vos hypothèses — pas une prévision garantie.")
 
 _NARROW = set("ilI.,:;'!|()[]")
 _WIDE = set("mwMW@")
@@ -42,7 +44,7 @@ def build_pdf(report: ReportInput) -> bytes:
     """Construit le PDF du dossier depuis les mêmes faits que le Markdown."""
 
     markdown = build_markdown(report)
-    return markdown_to_pdf(markdown, title=f"Dossier de simulation — {report.project.name}")
+    return markdown_to_pdf(markdown, title=report_title(report.project.name))
 
 
 def markdown_to_pdf(markdown: str, *, title: str = "Dossier de simulation") -> bytes:
@@ -321,7 +323,7 @@ class _Canvas:
             )
             ops.append(
                 f"BT 0.45 0.45 0.45 rg /F1 7 Tf 1 0 0 1 {MARGIN_X:.2f} "
-                f"{MARGIN_BOTTOM - 26:.2f} Tm ({_pdf_text(DISCLAIMER_FOOTER)}) Tj ET"
+                f"{MARGIN_BOTTOM - 26:.2f} Tm ({_pdf_text(t(DISCLAIMER_FOOTER))}) Tj ET"
             )
             label = f"Page {number} / {total}"
             ops.append(

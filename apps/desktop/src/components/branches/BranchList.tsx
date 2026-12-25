@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { BranchRef } from "@see/protocol";
 import { Badge, Button } from "@see/ui";
 import { useState } from "react";
@@ -20,6 +21,13 @@ export interface BranchListProps {
 
 function displayName(branch: BranchRef): string {
   return branch.branchLabel?.trim() || branch.name;
+}
+
+const AGENT_BRANCH = /^agent\/([^/]+)\//;
+
+/** Client de l'agent externe qui a proposé la branche (ADR 0023), sinon null. */
+export function proposingAgent(branch: BranchRef): string | null {
+  return AGENT_BRANCH.exec(branch.branchLabel ?? "")?.[1] ?? null;
 }
 
 /**
@@ -63,7 +71,7 @@ export function BranchList({
 
   function startDuplicate(branch: BranchRef): void {
     setDuplicatingId(branch.scenarioId);
-    setDuplicateDraft(`${displayName(branch)} — variante`);
+    setDuplicateDraft(t("{name} — variante", { name: displayName(branch) }));
   }
 
   function submitDuplicate(branch: BranchRef): void {
@@ -89,15 +97,18 @@ export function BranchList({
                 <div>
                   <strong>{displayName(branch)}</strong>
                   {branch.scenarioId === activeBranchId ? (
-                    <Badge tone="ok">branche courante</Badge>
+                    <Badge tone="ok">{t("branche courante")}</Badge>
                   ) : null}
-                  {archived ? <Badge tone="neutral">archivée</Badge> : null}
+                  {archived ? <Badge tone="neutral">{t("archivée")}</Badge> : null}
+                  {proposingAgent(branch) ? (
+                    <Badge tone="warn">{t("proposée par {branch}", { branch: proposingAgent(branch) })}</Badge>
+                  ) : null}
                   {branch.parentId ? (
                     <span className="ui-muted">
-                      branche de {parentNames.get(branch.parentId) ?? "scénario source"}
+                      {t("branche de {parentId}", { parentId: parentNames.get(branch.parentId) ?? t("scénario source") })}
                     </span>
                   ) : (
-                    <span className="ui-muted">scénario racine</span>
+                    <span className="ui-muted">{t("scénario racine")}</span>
                   )}
                 </div>
                 <div className="ui-actions">
@@ -105,10 +116,10 @@ export function BranchList({
                     variant={selected ? "primary" : "ghost"}
                     size="small"
                     aria-pressed={selected}
-                    aria-label={`Comparer la branche ${displayName(branch)}`}
+                    aria-label={t("Comparer la branche {branch}", { branch: displayName(branch) })}
                     onClick={() => onSelectCompare?.(branch.scenarioId)}
                   >
-                    {selected ? "Comparée" : "Comparer"}
+                    {selected ? t("Comparée") : t("Comparer")}
                   </Button>
                   <Button
                     variant="secondary"
@@ -116,7 +127,7 @@ export function BranchList({
                     disabled={busy || archived}
                     onClick={() => onOpen?.(branch)}
                   >
-                    Ouvrir
+                    {t("Ouvrir")}
                   </Button>
                   <Button
                     variant="ghost"
@@ -124,7 +135,7 @@ export function BranchList({
                     disabled={busy || archived}
                     onClick={() => startRename(branch)}
                   >
-                    Renommer
+                    {t("Renommer")}
                   </Button>
                   <Button
                     variant="ghost"
@@ -132,12 +143,12 @@ export function BranchList({
                     disabled={busy || archived || limitReached}
                     title={
                       limitReached
-                        ? "Limite de 20 branches actives atteinte"
+                        ? t("Limite de 20 branches actives atteinte")
                         : undefined
                     }
                     onClick={() => startDuplicate(branch)}
                   >
-                    Dupliquer
+                    {t("Dupliquer")}
                   </Button>
                   {archived ? (
                     <Button
@@ -146,7 +157,7 @@ export function BranchList({
                       disabled={busy}
                       onClick={() => onUnarchive?.(branch)}
                     >
-                      Restaurer
+                      {t("Restaurer")}
                     </Button>
                   ) : (
                     <Button
@@ -155,20 +166,20 @@ export function BranchList({
                       disabled={busy}
                       onClick={() => onArchive?.(branch)}
                     >
-                      Archiver
+                      {t("Archiver")}
                     </Button>
                   )}
                 </div>
               </div>
               <div className="branch-list__meta ui-muted">
-                <span>Mise à jour {formatDateTime(branch.updatedAt)}</span>
+                <span>{t("Mise à jour {updatedAt}", { updatedAt: formatDateTime(branch.updatedAt) })}</span>
                 {branch.seed === null ? (
-                  <span>Aucun run final</span>
+                  <span>{t("Aucun run final")}</span>
                 ) : (
-                  <span>Graine du dernier run final : {formatNumber(branch.seed)}</span>
+                  <span>{t("Graine du dernier run final : {seed}", { seed: formatNumber(branch.seed) })}</span>
                 )}
                 {branch.lastFinalRunId ? (
-                  <span>Run {branch.lastFinalRunId.slice(0, 8)}…</span>
+                  <span>{t("Run {slice}…", { slice: branch.lastFinalRunId.slice(0, 8) })}</span>
                 ) : null}
               </div>
 
@@ -181,22 +192,22 @@ export function BranchList({
                   }}
                 >
                   <label>
-                    <span>Nouveau nom</span>
+                    <span>{t("Nouveau nom")}</span>
                     <input
                       value={renameDraft}
                       onChange={(event) => setRenameDraft(event.target.value)}
-                      aria-label={`Nouveau nom pour ${displayName(branch)}`}
+                      aria-label={t("Nouveau nom pour {branch}", { branch: displayName(branch) })}
                     />
                   </label>
                   <Button type="submit" size="small" disabled={!renameDraft.trim()}>
-                    Valider
+                    {t("Valider")}
                   </Button>
                   <Button
                     variant="ghost"
                     size="small"
                     onClick={() => setRenamingId(null)}
                   >
-                    Annuler
+                    {t("Annuler")}
                   </Button>
                 </form>
               ) : null}
@@ -210,22 +221,22 @@ export function BranchList({
                   }}
                 >
                   <label>
-                    <span>Libellé de la branche</span>
+                    <span>{t("Libellé de la branche")}</span>
                     <input
                       value={duplicateDraft}
                       onChange={(event) => setDuplicateDraft(event.target.value)}
-                      aria-label={`Libellé de la branche issue de ${displayName(branch)}`}
+                      aria-label={t("Libellé de la branche issue de {branch}", { branch: displayName(branch) })}
                     />
                   </label>
                   <Button type="submit" size="small" disabled={!duplicateDraft.trim()}>
-                    Créer la branche
+                    {t("Créer la branche")}
                   </Button>
                   <Button
                     variant="ghost"
                     size="small"
                     onClick={() => setDuplicatingId(null)}
                   >
-                    Annuler
+                    {t("Annuler")}
                   </Button>
                 </form>
               ) : null}

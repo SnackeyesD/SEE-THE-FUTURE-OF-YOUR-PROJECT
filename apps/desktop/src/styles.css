@@ -67,6 +67,12 @@ textarea {
   font-size: var(--fs-14);
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: auto;
+}
+
 textarea {
   resize: vertical;
   min-height: 90px;
@@ -1042,6 +1048,7 @@ textarea:focus {
 
 .cockpit-hypotheses__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-2);
@@ -1116,6 +1123,7 @@ textarea:focus {
 
 .tri-slider__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-2);
@@ -2502,5 +2510,165 @@ textarea:focus {
 .guided-tour__actions {
   display: flex;
   justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.approval-center {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: var(--z-toast);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  width: min(440px, calc(100vw - var(--sp-4) * 2));
+  max-height: calc(100vh - var(--sp-4) * 2);
+  overflow: auto;
+}
+
+.approval-center__error {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+  color: var(--danger);
+  box-shadow: var(--shadow-3);
+}
+
+.approval-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--accent-a35);
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-3);
+}
+
+.approval-card h3 {
+  margin: 0;
+}
+
+.approval-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.model-list {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.model-option strong {
+  margin-right: var(--sp-2);
+}
+
+.model-option {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.approval-brief {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.approval-brief dt {
+  font-weight: 600;
+}
+
+.approval-brief dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Accepter et Refuser restent visibles même quand le détail est long. */
+.approval-card__footer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--sp-2);
+  padding-block: var(--sp-2);
+  border-top: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+
+.approval-card .branch-diff,
+.approval-card .branch-diff section {
+  min-width: 0;
+}
+
+.approval-card .branch-diff__path,
+.approval-card .branch-diff th:nth-child(4),
+.approval-card .branch-diff td:nth-child(4) {
+  display: none;
+}
+
+.approval-card__remember {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.journey-banner {
+  position: sticky;
+  top: var(--sp-2);
+  z-index: 20;
+  display: grid;
+  gap: var(--sp-2);
+  margin-block: var(--sp-3);
+}
+
+.journey-banner__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+}
+
+.journey-banner__item p {
+  margin: 0;
+}
+
+.external-agents__rules {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.external-agents__rules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.external-agents__section {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.external-agents__section h3 {
+  margin: 0;
+}
+
+.external-agents__filter {
+  display: flex;
+  align-items: center;
   gap: var(--sp-2);
 }

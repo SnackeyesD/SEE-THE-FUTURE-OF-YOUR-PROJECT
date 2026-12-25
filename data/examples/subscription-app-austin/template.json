@@ -1,0 +1,191 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "subscription-app-austin",
+  "name": "Logiciel de réservation — Austin",
+  "description": "Projet pédagogique : logiciel en ligne vendu par abonnement mensuel à de petits studios de sport. Toutes les valeurs sont des estimations de cadrage, sans source, à remplacer par vos données.",
+  "currency": "USD",
+  "sector": "software",
+  "seed": 42,
+  "initialVersionLabel": "Scénario de départ",
+  "sources": [],
+  "brief": {
+    "problem": "Les petits studios de sport gèrent leurs réservations par messages et perdent des places.",
+    "customer": "Studios indépendants de yoga, de danse et de musculation.",
+    "valueProposition": "Réservation et paiement en ligne, prêts en une journée.",
+    "revenueModel": "Abonnement mensuel, sans engagement.",
+    "costStructure": "Hébergement et support par client, publicité, salaires et développement de départ.",
+    "geography": "Austin, États-Unis",
+    "competitors": "Logiciels généralistes de réservation et agendas gratuits.",
+    "constraints": "Petite équipe ; les studios peuvent partir à tout moment.",
+    "keyAssumptions": [
+      "24 nouveaux studios par mois une fois lancé",
+      "4 % des studios partent chaque mois",
+      "180 USD pour convaincre un studio"
+    ],
+    "currency": "USD",
+    "horizonMonths": 36,
+    "notes": "Cadrage pédagogique : remplacez chaque valeur par un relevé ou un essai."
+  },
+  "scenario": {
+    "schemaVersion": "1.0.0",
+    "name": "Logiciel de réservation — Austin",
+    "model": "subscription",
+    "currency": "USD",
+    "horizonMonths": 36,
+    "notes": "Scénario d'exemple. Toutes les valeurs sont des estimations.",
+    "assumptions": {
+      "initial_cash": {
+        "value": 180000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Apport avant le développement."
+      },
+      "unit_price": {
+        "value": 79,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Prix mensuel d'un studio.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 69,
+          "mode": 79,
+          "high": 89
+        }
+      },
+      "unit_cost": {
+        "value": 9,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Hébergement, support et frais de paiement.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 7,
+          "mode": 9,
+          "high": 13
+        }
+      },
+      "acquisition_cost": {
+        "value": 180,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Publicité et démonstrations par studio gagné.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 120,
+          "mode": 180,
+          "high": 300
+        }
+      },
+      "fixed_costs_monthly": {
+        "value": 10000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Salaires, bureau et outils.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 9000,
+          "mode": 10000,
+          "high": 12000
+        }
+      },
+      "demand_mean_monthly": {
+        "value": 24,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Studios gagnés par mois une fois le produit connu.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 14,
+          "mode": 24,
+          "high": 36
+        }
+      },
+      "churn_rate_monthly": {
+        "value": 0.04,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Studios perdus chaque mois.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.02,
+          "mode": 0.04,
+          "high": 0.07
+        }
+      },
+      "initial_clients": {
+        "value": 30,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Studios de la phase d'essai."
+      },
+      "demand_cv": {
+        "value": 0.3,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Variabilité d'un mois à l'autre."
+      },
+      "tax_rate": {
+        "value": 0.21,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Taux illustratif, à confirmer avec un comptable."
+      },
+      "investment": {
+        "value": 40000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Développement de la première version.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 35000,
+          "mode": 40000,
+          "high": 55000
+        }
+      },
+      "investment_life_months": {
+        "value": 36,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Trois ans."
+      },
+      "ramp_start_share": {
+        "value": 0.4,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Part des nouveaux clients atteinte le premier mois.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.25,
+          "mode": 0.4,
+          "high": 0.6
+        }
+      },
+      "ramp_months": {
+        "value": 8,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Mois où l'arrivée de clients atteint son niveau normal."
+      }
+    }
+  },
+  "branches": [
+    {
+      "label": "Moins de départs",
+      "notes": "Un meilleur accueil réduit les départs : compare l'effet sur les clients et la trésorerie.",
+      "overrides": {
+        "churn_rate_monthly": {
+          "value": 0.025,
+          "source": "Estimation de cadrage See The Future",
+          "confidence": 0.3,
+          "description": "Départs réduits par un meilleur accueil.",
+          "distribution": {
+            "kind": "triangular",
+            "low": 0.015,
+            "mode": 0.025,
+            "high": 0.04
+          }
+        }
+      }
+    }
+  ]
+}

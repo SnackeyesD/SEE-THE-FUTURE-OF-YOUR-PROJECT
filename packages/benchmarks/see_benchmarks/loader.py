@@ -86,7 +86,7 @@ class BenchmarkCatalog:
                     version="0.0",
                     published_at=date.today(),
                     country="GLOBAL",
-                    currency="XAF",
+                    currency="XXX",
                     sector="retail",
                     value_count=0,
                     checksum="",

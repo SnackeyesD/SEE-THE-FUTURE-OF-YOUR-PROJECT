@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -130,7 +131,7 @@ export default function Scene3D({
       frameloop="demand"
       camera={{ position: [2.4, 2.2, 2.8], fov: 42, near: 0.01, far: 50 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      aria-label="Vue 3D de la surface"
+      aria-label={t("Vue 3D de la surface")}
     >
       <SceneBridge onContextLost={onContextLost} onFrameRate={onFrameRate} />
       <ambientLight intensity={0.9} />

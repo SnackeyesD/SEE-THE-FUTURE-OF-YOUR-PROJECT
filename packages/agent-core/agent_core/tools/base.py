@@ -48,6 +48,8 @@ class ToolSpec:
     output_model: type[BaseModel] | None = None
     default_permission: PermissionMode = "ask"
     always_ask: bool = False
+    review: Callable[[Any, ToolContext], str | None] | None = None
+    """Motif d'un accord exigé pour cet appel précis, même si l'outil est autorisé."""
 
 
 @dataclass(slots=True)
@@ -91,6 +93,17 @@ class ToolRegistry:
 
     def default_permission(self, name: str) -> PermissionMode:
         return self.get(name).default_permission
+
+    def review(self, name: str, arguments: dict[str, Any], context: ToolContext) -> str | None:
+        """Motif d'accord d'un appel ; des arguments invalides sont traités par ``execute``."""
+
+        tool = self._tools.get(name)
+        if tool is None or tool.review is None:
+            return None
+        try:
+            return tool.review(tool.input_model.model_validate(arguments), context)
+        except ValidationError:
+            return None
 
     def execute(
         self,

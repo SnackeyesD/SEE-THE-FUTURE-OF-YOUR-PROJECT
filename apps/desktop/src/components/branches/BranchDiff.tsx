@@ -1,15 +1,16 @@
+import { t } from "@see/i18n";
 import { Badge } from "@see/ui";
 
 import { formatNumber } from "../../lib/format";
 import type { DiffEntry, DiffEntryKind } from "../../lib/scenarioDiff";
 
 const KIND_LABELS: Record<DiffEntryKind, string> = {
-  added: "ajouté",
-  removed: "supprimé",
-  changed: "modifié",
-  "event-added": "événement ajouté",
-  "event-removed": "événement supprimé",
-  "event-changed": "événement modifié",
+  get added() { return t("ajouté"); },
+  get removed() { return t("supprimé"); },
+  get changed() { return t("modifié"); },
+  get "event-added"() { return t("événement ajouté"); },
+  get "event-removed"() { return t("événement supprimé"); },
+  get "event-changed"() { return t("événement modifié"); },
 };
 
 const KIND_TONES: Record<DiffEntryKind, "neutral" | "ok" | "warn" | "danger"> = {
@@ -26,7 +27,7 @@ function formatValue(value: unknown): string {
   if (typeof value === "number") {
     return Number.isInteger(value) ? formatNumber(value) : formatNumber(value, 2);
   }
-  if (typeof value === "boolean") return value ? "actif" : "inactif";
+  if (typeof value === "boolean") return value ? t("actif") : t("inactif");
   if (typeof value === "string") return value;
   if (Array.isArray(value)) {
     return value.every((item) => typeof item === "number")
@@ -46,9 +47,9 @@ function groupOf(entry: DiffEntry): "headers" | "assumptions" | "events" {
 }
 
 const GROUPS: Array<{ id: "headers" | "assumptions" | "events"; title: string }> = [
-  { id: "headers", title: "En-tête du scénario" },
-  { id: "assumptions", title: "Hypothèses" },
-  { id: "events", title: "Événements" },
+  { id: "headers", get title() { return t("En-tête du scénario"); } },
+  { id: "assumptions", get title() { return t("Hypothèses"); } },
+  { id: "events", get title() { return t("Événements"); } },
 ];
 
 /**
@@ -57,8 +58,8 @@ const GROUPS: Array<{ id: "headers" | "assumptions" | "events"; title: string }>
  */
 export function BranchDiff({
   entries,
-  leftLabel = "Branche A",
-  rightLabel = "Branche B",
+  leftLabel = t("Branche A"),
+  rightLabel = t("Branche B"),
 }: {
   entries: readonly DiffEntry[];
   leftLabel?: string;
@@ -67,7 +68,7 @@ export function BranchDiff({
   if (entries.length === 0) {
     return (
       <p className="ui-muted" role="status">
-        Aucune différence entre les deux branches.
+        {t("Aucune différence entre les deux branches.")}
       </p>
     );
   }
@@ -83,14 +84,14 @@ export function BranchDiff({
             <div className="branch-diff__table">
               <table>
                 <caption className="ui-visually-hidden">
-                  {group.title} — différences entre {leftLabel} et {rightLabel}
+                  {t("{title} — différences entre {leftLabel} et {rightLabel}", { title: group.title, leftLabel, rightLabel })}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Élément</th>
+                    <th scope="col">{t("Élément")}</th>
                     <th scope="col">{leftLabel}</th>
                     <th scope="col">{rightLabel}</th>
-                    <th scope="col">Changement</th>
+                    <th scope="col">{t("Changement")}</th>
                   </tr>
                 </thead>
                 <tbody>

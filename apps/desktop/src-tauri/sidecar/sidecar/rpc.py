@@ -15,6 +15,8 @@ from functools import wraps
 from typing import Any
 
 from agent_core import AgentError, scrub_secrets
+from engine.i18n import LANGUAGES
+from engine.models import MODELS
 from providers import BudgetExceeded, ProviderError
 from pydantic import ValidationError
 from see_benchmarks.errors import BenchmarkError
@@ -27,6 +29,9 @@ from . import (
     analysis_service,
     benchmark_service,
     explain_service,
+    gateway_service,
+    language,
+    model_choice_service,
     project_service,
     provenance_service,
     provider_service,
@@ -46,7 +51,8 @@ MAX_MESSAGE_BYTES = 1024 * 1024
 # Méthodes dont la durée dépend d'un fournisseur IA : exécutées hors de la
 # boucle RPC pour que les autres requêtes restent servies pendant l'attente.
 BACKGROUND_METHODS = frozenset(
-    {"agent.turn", "provider.chat", "provider.test", "provider.models"}
+    {"agent.turn", "provider.chat", "provider.test", "provider.models", "gateway.message",
+     "model.propose"}
 )
 BACKGROUND_WORKERS = 4
 
@@ -504,7 +510,7 @@ def project_create(params: dict[str, Any], _context: RequestContext) -> dict[str
     project = get_store().create_project(
         _require_text(params, "name"),
         description=_optional_text(params, "description") or "",
-        currency=_optional_text(params, "currency") or "XOF",
+        currency=_require_text(params, "currency"),
         sector=_optional_text(params, "sector"),
     )
     return _project_result(project)
@@ -807,6 +813,143 @@ def agent_turn(params: dict[str, Any], context: RequestContext) -> dict[str, Any
     return agent_service.turn(get_store(), params, context.notify)
 
 
+@_storage_handler
+def model_propose(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return model_choice_service.propose(get_store(), params)
+
+
+def gateway_message(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
+    connection_id = params.get("connectionId")
+    message = params.get("message")
+    client = params.get("client", "")
+    if not isinstance(connection_id, str) or not connection_id:
+        raise RpcError(INVALID_PARAMS, "connectionId requis")
+    if not isinstance(message, dict):
+        raise RpcError(INVALID_PARAMS, "message MCP requis")
+    if not isinstance(client, str):
+        raise RpcError(INVALID_PARAMS, "client doit être une chaîne")
+
+    def outbound(mcp_message: dict[str, Any]) -> None:
+        context.notify("gateway.event", {"connectionId": connection_id, "message": mcp_message})
+
+    return gateway_service.relay(connection_id, client, message, outbound, context.notify)
+
+
+def gateway_disconnect(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
+    connection_id = params.get("connectionId")
+    if not isinstance(connection_id, str) or not connection_id:
+        raise RpcError(INVALID_PARAMS, "connectionId requis")
+    return gateway_service.disconnect(connection_id, context.notify)
+
+
+def gateway_approval_respond(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    approval_id = params.get("approvalId")
+    decision = params.get("decision")
+    remember = params.get("remember", False)
+    if not isinstance(approval_id, str) or not approval_id:
+        raise RpcError(INVALID_PARAMS, "approvalId requis")
+    if decision not in ("accept", "refuse", "failed"):
+        raise RpcError(INVALID_PARAMS, "decision doit valoir accept, refuse ou failed")
+    if not isinstance(remember, bool):
+        raise RpcError(INVALID_PARAMS, "remember doit être un booléen")
+    journey = params.get("journey", False)
+    if not isinstance(journey, bool):
+        raise RpcError(INVALID_PARAMS, "journey doit être un booléen")
+    model = params.get("model")
+    if model is not None and (not isinstance(model, str) or model not in MODELS
+                              or decision != "refuse"):
+        raise RpcError(INVALID_PARAMS, "model exige refuse et un modèle connu")
+    return gateway_service.approval_respond(approval_id, decision, remember, journey, model)
+
+
+def gateway_journey_list(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.journey_list()
+
+
+def app_set_language(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    requested = params.get("language")
+    if not isinstance(requested, str) or requested not in LANGUAGES:
+        raise RpcError(INVALID_PARAMS, "langue inconnue")
+    return {"language": language.set_language(requested)}
+
+
+def gateway_journey_stop(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
+    journey_id = params.get("journeyId")
+    if journey_id is not None and (not isinstance(journey_id, str) or not journey_id):
+        raise RpcError(INVALID_PARAMS, "journeyId invalide")
+    result = gateway_service.journey_stop(journey_id)
+    context.notify("gateway.journey.changed", gateway_service.journey_list())
+    return result
+
+
+def gateway_approval_pending(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.approval_pending()
+
+
+@_storage_handler
+def gateway_permission_list(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.permission_list()
+
+
+@_storage_handler
+def gateway_permission_revoke(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.permission_revoke(
+        _require_text(params, "client"), _require_text(params, "tool")
+    )
+
+
+@_storage_handler
+def gateway_permission_set(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    try:
+        return gateway_service.permission_set(
+            _require_text(params, "client"), _require_text(params, "tool"),
+            _require_text(params, "decision"),
+        )
+    except gateway_service.GatewayRuleError as error:
+        raise RpcError(INVALID_PARAMS, str(error)) from error
+
+
+@_storage_handler
+def gateway_permission_reset(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.permission_reset()
+
+
+@_storage_handler
+def gateway_tools(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.tools()
+
+
+@_storage_handler
+def gateway_journal_list(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    limit = params.get("limit", 100)
+    client = params.get("client")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+        raise RpcError(INVALID_PARAMS, "limit doit être un entier entre 1 et 1000")
+    if client is not None and (not isinstance(client, str) or not client):
+        raise RpcError(INVALID_PARAMS, "client doit être une chaîne non vide")
+    return gateway_service.journal_list(limit, client)
+
+
+@_storage_handler
+def gateway_journal_clear(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.journal_clear()
+
+
+def gateway_status(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.status()
+
+
+def gateway_settings_get(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return gateway_service.read_settings()
+
+
+def gateway_settings_set(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    enabled = params.get("enabled")
+    if not isinstance(enabled, bool):
+        raise RpcError(INVALID_PARAMS, "enabled doit être un booléen")
+    return gateway_service.write_settings(enabled)
+
+
 @_agent_handler
 def agent_cancel(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
     return agent_service.cancel(params)
@@ -882,6 +1025,7 @@ def benchmark_pack_import(params: dict[str, Any], _context: RequestContext) -> d
 def default_handlers() -> dict[str, Handler]:
     return {
         "ping": ping,
+        "app.setLanguage": app_set_language,
         "health": health,
         "log": log,
         "simulate": simulate,
@@ -926,6 +1070,7 @@ def default_handlers() -> dict[str, Handler]:
         "simulation.run_params": simulation_run_params,
         "simulation.provenance": simulation_provenance,
         "simulation.explain": simulation_explain,
+        "model.propose": model_propose,
         "integrity.check": integrity_check,
         "storage.backup": storage_backup,
         "provider.catalog": provider_catalog,
@@ -954,6 +1099,22 @@ def default_handlers() -> dict[str, Handler]:
         "agent.trace": agent_trace,
         "agent.trace.export": agent_trace_export,
         "agent.tools": agent_tools,
+        "gateway.message": gateway_message,
+        "gateway.status": gateway_status,
+        "gateway.settings.get": gateway_settings_get,
+        "gateway.settings.set": gateway_settings_set,
+        "gateway.disconnect": gateway_disconnect,
+        "gateway.approval.respond": gateway_approval_respond,
+        "gateway.approval.pending": gateway_approval_pending,
+        "gateway.journey.list": gateway_journey_list,
+        "gateway.journey.stop": gateway_journey_stop,
+        "gateway.permission.list": gateway_permission_list,
+        "gateway.permission.revoke": gateway_permission_revoke,
+        "gateway.permission.set": gateway_permission_set,
+        "gateway.permission.reset": gateway_permission_reset,
+        "gateway.tools": gateway_tools,
+        "gateway.journal.list": gateway_journal_list,
+        "gateway.journal.clear": gateway_journal_clear,
         "sandbox.analyze": sandbox_analyze,
         "sandbox.audit.record": sandbox_audit_record,
         "sandbox.audit.list": sandbox_audit_list,
@@ -1143,7 +1304,11 @@ class RpcServer:
         )
 
         params = request.params or {}
-        if request.method in BACKGROUND_METHODS and not is_notification:
+        if (
+            request.method in BACKGROUND_METHODS
+            and not is_notification
+            and not _quick_gateway_message(request.method, params)
+        ):
             self._submit_background(request.id, request.method, handler, params, context)
             return
 
@@ -1245,6 +1410,15 @@ class RpcServer:
             method in simulation_service.DROP_NOTIFICATIONS
         )
         self._writer.send(payload, droppable=droppable)
+
+
+def _quick_gateway_message(method: str, params: dict[str, Any]) -> bool:
+    """Une notification MCP (annulation…) est traitée tout de suite, sans file."""
+
+    if method != "gateway.message":
+        return False
+    message = params.get("message")
+    return isinstance(message, dict) and "id" not in message
 
 
 class ScrubbingFormatter(logging.Formatter):

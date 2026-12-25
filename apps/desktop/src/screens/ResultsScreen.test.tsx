@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { runRecord } from "../test/fixtures";
+import { runRecord, simulationResult } from "../test/fixtures";
 import { ResultsScreen } from "./ResultsScreen";
 
 function renderScreen(overrides: Partial<Parameters<typeof ResultsScreen>[0]> = {}) {
@@ -33,6 +33,19 @@ describe("ResultsScreen", () => {
     expect(screen.getByText("Probabilité de perte")).toBeInTheDocument();
     expect(screen.getByText("Seuil de rentabilité")).toBeInTheDocument();
     expect(screen.getByText("Contribution des hypothèses")).toBeInTheDocument();
+  });
+
+  it("affiche la contribution d'une hypothèse en pourcentage", () => {
+    renderScreen({
+      run: {
+        ...runRecord,
+        result: {
+          ...simulationResult,
+          sensitivity: [{ hypothesis: "unit_price", correlation: 0.7, contribution: 0.525 }],
+        },
+      },
+    });
+    expect(screen.getByRole("cell", { name: /^52,5\s%$/ })).toBeInTheDocument();
   });
 
   it("valide une narration cohérente avec le résultat", () => {
@@ -77,5 +90,63 @@ describe("ResultsScreen", () => {
     renderScreen({ run: null });
 
     expect(screen.getByText("Aucun résultat à afficher")).toBeInTheDocument();
+  });
+
+  it("affiche la capacité d'un modèle service, jamais un zéro inventé", () => {
+    const { result } = runRecord;
+    if (!result) throw new Error("résultat attendu");
+    const metrics = { ...result.metrics, meanOccupancy: 0.61, meanCapacityMonthly: 40 };
+    renderScreen({ run: { ...runRecord, result: { ...result, model: "service", metrics } } });
+
+    expect(screen.getByText("50 prestations/mois")).toBeInTheDocument();
+    expect(screen.getByText("Au-dessus de la capacité (40)")).toBeInTheDocument();
+    expect(screen.getByText("Taux d'occupation moyen")).toBeInTheDocument();
+    expect(screen.getByText("Non disponible")).toBeInTheDocument();
+  });
+
+  it("affiche les abonnés, et « non disponible » pour une durée sans départ", () => {
+    const { result } = runRecord;
+    if (!result) throw new Error("résultat attendu");
+    const values = result.monthly.values.map((entry) => ({
+      ...entry, clientsP10: 80, clientsP50: 100, clientsP90: 130,
+    }));
+    renderScreen({
+      run: {
+        ...runRecord,
+        result: {
+          ...result,
+          model: "subscription",
+          monthly: { ...result.monthly, values },
+          breakEven: { ...result.breakEven, clientLifetimeMonths: null, acquisitionPaybackMonths: 2 },
+        },
+      },
+    });
+
+    expect(screen.getByText("50 clients actifs")).toBeInTheDocument();
+    expect(screen.getByText("P10–P90 : 80 – 130")).toBeInTheDocument();
+    expect(screen.getByText("Aucun départ dans ce scénario")).toBeInTheDocument();
+    expect(screen.getByText("2 mois")).toBeInTheDocument();
+    expect(screen.getByText("Clients actifs par mois")).toBeInTheDocument();
+    expect(screen.queryByText("Taux d'occupation moyen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nouveaux clients refusés")).not.toBeInTheDocument();
+  });
+
+  it("signale un projet rentable mais à court d'argent, avec ses dettes", () => {
+    const { result } = runRecord;
+    if (!result) throw new Error("résultat attendu");
+    const metrics = {
+      ...result.metrics, p50: 5_000, cashNegativeProbability: 0.42,
+      meanUnitsLost: 120, meanLoanBalanceEnd: 0, meanReceivablesEnd: null,
+    };
+    renderScreen({ run: { ...runRecord, result: { ...result, model: "production", metrics } } });
+    expect(screen.getByText("Rentable, mais à court d'argent")).toBeInTheDocument();
+    expect(screen.getByText("Unités perdues ou invendues")).toBeInTheDocument();
+    expect(screen.getByText("Emprunt restant dû")).toBeInTheDocument();
+    expect(screen.queryByText("Ventes pas encore encaissées")).not.toBeInTheDocument();
+  });
+
+  it("n'affiche pas de capacité pour un dépôt", () => {
+    renderScreen();
+    expect(screen.queryByText("Taux d'occupation moyen")).not.toBeInTheDocument();
   });
 });

@@ -2,7 +2,7 @@
 
 > **Statut : provisoire.** Ce texte décrit le comportement réel de la version
 > `3.0.0` du logiciel et doit être validé par un conseil juridique avant
-> diffusion commerciale. Dernière mise à jour : 2026-12-12.
+> diffusion commerciale. Dernière mise à jour : 2026-12-18.
 
 ## 1. Données traitées localement
 
@@ -13,6 +13,9 @@ restent sur votre machine, dans le répertoire de données de l'application :
 - runs de simulation persistés, versions nommées et branches ;
 - préférences d'affichage, de langue et de journal d'erreurs ;
 - journal technique de fonctionnement (voir section 3) ;
+- journal des appels des agents externes que vous avez connectés (heure, agent,
+  outil, décision, durée), sans arguments ni résultats, limité aux 1 000
+  derniers appels, et règles « Toujours autoriser » que vous avez accordées ;
 - exports `.simproj`, dossiers Markdown et PDF que vous créez.
 
 Aucun compte, aucune synchronisation et aucun serveur See The Future ne sont
@@ -25,7 +28,7 @@ alors déterministe et produite hors ligne.
 
 Si vous configurez un fournisseur (par exemple un serveur Ollama local ou une
 API distante), les données suivantes peuvent lui être envoyées pour produire
-une explication :
+une explication ou proposer un modèle de calcul :
 
 - le brief du projet et les hypothèses nécessaires ;
 - le payload de provenance minimal (chiffres, unités, graine, version moteur) ;
@@ -41,6 +44,36 @@ vous avez choisi, depuis le composant `packages/providers`.
 
 Le fournisseur choisi applique sa propre politique de confidentialité. Vérifiez
 la destination des données avant d'activer une API distante.
+
+## 2 bis. Agents IA externes (facultatif)
+
+La fonction **Agents externes** (Réglages → Agents externes) est désactivée par
+défaut. Si vous l'activez, un agent IA que vous utilisez déjà (Claude Code,
+Codex, Claude Desktop…) peut se connecter à l'application ouverte sur votre
+machine, par une connexion locale réservée à votre compte : aucun port réseau
+n'est ouvert et rien ne transite par un serveur See The Future.
+
+Un agent connecté peut **lire** : la liste et le contenu de vos projets (brief,
+hypothèses, événements, branches), les résultats des runs finaux, la
+provenance des chiffres, les référentiels et les modèles. Selon les
+permissions que vous réglez, il peut lancer des simulations et **proposer**
+des modifications ; aucune modification n'a lieu sans votre accord dans
+l'application. Vous pouvez donner cet accord pour chaque proposition, pour tous
+les appels d'un outil, ou pour un **parcours** : un seul projet, une heure et vingt
+propositions au plus, avec arrêt à tout moment. L'accord de parcours reste en
+mémoire et disparaît à la déconnexion de l'agent ou à la fermeture de
+l'application. Il ne reçoit jamais vos clés d'API, vos chemins locaux, la base
+de données ni un projet entier en un seul envoi.
+
+**Ce que l'agent lit, il l'envoie ensuite à son propre fournisseur d'IA**
+(Anthropic, OpenAI, Google…), selon la politique de confidentialité de ce
+fournisseur, hors du contrôle de See The Future. N'activez la fonction qu'avec
+un agent auquel vous confiez ces données.
+
+Vous pouvez à tout moment refuser un outil, **révoquer l'accès** (le jeton est
+renouvelé et les agents connectés sont coupés) ou désactiver la fonction. Le
+paquet d'installation pour Claude Desktop (`.mcpb`) est créé sur votre machine
+et ne contient aucun secret.
 
 ## 3. Télémétrie et rapports de crash
 

@@ -11,8 +11,11 @@ from .schema import BenchmarkProvenance as BenchmarkProvenance
 from .schema import CamelModel, FiniteFloat, Hypothesis, to_camel
 from .schema import DistributionSpec as DistributionSpec
 
-ModelName = Literal["retail_depot"]
+ModelName = Literal["retail_depot", "service", "subscription", "production"]
 Quality = Literal["draft", "final"]
+
+LEGACY_CURRENCY = "XOF"
+"""Devise des scénarios enregistrés avant qu'elle soit écrite dans le fichier."""
 
 _KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -21,7 +24,7 @@ class Scenario(CamelModel):
     schema_version: Literal["1.0.0", "1.1.0"] = "1.0.0"
     name: str = Field(min_length=1, max_length=200)
     model: ModelName = "retail_depot"
-    currency: str = Field(default="XOF", min_length=1, max_length=8)
+    currency: str = Field(default=LEGACY_CURRENCY, min_length=1, max_length=8)
     horizon_months: int = Field(default=12, ge=1, le=120)
     assumptions: dict[str, Hypothesis] = Field(default_factory=dict)
     events: list[ScenarioEvent] = Field(default_factory=list)
@@ -104,10 +107,10 @@ class Metrics(CamelModel):
     mean_tax: float
     mean_cash_end: float
     mean_units_sold: float
-    mean_units_lost: float
-    mean_stockout_months: float
-    mean_end_stock: float
-    mean_inventory_value: float
+    mean_units_lost: float | None
+    mean_stockout_months: float | None
+    mean_end_stock: float | None
+    mean_inventory_value: float | None
     mean_profit_margin: float
     cash_negative_probability: float | None = None
     mean_min_cash: float | None = None
@@ -119,6 +122,13 @@ class Metrics(CamelModel):
     break_even_probability: float | None = None
     median_break_even_month: int | None = None
     min_cash_cdf: list[CashCdfPoint] | None = None
+    mean_unmet_demand: float | None = None
+    mean_occupancy: float | None = None
+    mean_capacity_monthly: float | None = None
+    mean_acquisition_costs: float | None = None
+    mean_loan_balance_end: float | None = None
+    mean_receivables_end: float | None = None
+    mean_payables_end: float | None = None
 
 
 class HistogramBin(CamelModel):
@@ -139,8 +149,8 @@ class MonthlyAverage(CamelModel):
     mean_profit: float
     mean_demand: float
     mean_units_sold: float
-    mean_stock_end: float
-    stockout_probability: float
+    mean_stock_end: float | None
+    stockout_probability: float | None
     profit_p10: float | None = None
     profit_p50: float | None = None
     profit_p90: float | None = None
@@ -150,6 +160,12 @@ class MonthlyAverage(CamelModel):
     break_even_probability: float | None = None
     profit_histogram: list[HistogramBin] | None = None
     cash_histogram: list[HistogramBin] | None = None
+    clients_p10: float | None = None
+    clients_p50: float | None = None
+    clients_p90: float | None = None
+    recurring_revenue_p10: float | None = None
+    recurring_revenue_p50: float | None = None
+    recurring_revenue_p90: float | None = None
 
 
 class MonthlyAverages(CamelModel):
@@ -189,6 +205,8 @@ class BreakEven(CamelModel):
     unit_margin: float
     break_even_units_monthly: float | None
     break_even_revenue_monthly: float | None
+    client_lifetime_months: float | None = None
+    acquisition_payback_months: float | None = None
 
 
 class SimulationResult(CamelModel):

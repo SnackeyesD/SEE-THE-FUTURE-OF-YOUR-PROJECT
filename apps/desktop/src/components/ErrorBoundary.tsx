@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { Button, InlineAlert } from "@see/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
@@ -45,22 +46,21 @@ export class ErrorBoundary extends Component<Props, State> {
     const { scope, onLeave, leaveLabel } = this.props;
     return (
       <div className="screen" role="alert">
-        <InlineAlert tone="danger" title="Cet écran a rencontré une erreur inattendue">
+        <InlineAlert tone="danger" title={t("Cet écran a rencontré une erreur inattendue")}>
           <p>
-            Vos données enregistrées ne sont pas affectées. L'incident ({scope}) est consigné dans
-            le journal local, joint à l'export de diagnostic.
+            {t("Vos données enregistrées ne sont pas affectées. L'incident ({scope}) est consigné dans le journal local, joint à l'export de diagnostic.", { scope })}
           </p>
           <div className="ui-actions">
             <Button size="small" onClick={this.retry}>
-              Réafficher l'écran
+              {t("Réafficher l'écran")}
             </Button>
             {onLeave ? (
               <Button size="small" variant="secondary" onClick={onLeave}>
-                {leaveLabel ?? "Revenir"}
+                {leaveLabel ?? t("Revenir")}
               </Button>
             ) : null}
             <Button size="small" variant="ghost" onClick={() => window.location.reload()}>
-              Recharger l'application
+              {t("Recharger l'application")}
             </Button>
           </div>
         </InlineAlert>

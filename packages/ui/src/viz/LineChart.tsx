@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import { useMemo, useState } from "react";
 import { Legend, type LegendItem } from "./Legend";
 import { domainWithZero, leftPadFor, niceTicks, scale, serieStyle } from "./scale";
@@ -112,7 +113,7 @@ export function LineChart({
       </figcaption>
       {legend && series.length > 1 ? <Legend items={legendItems} hidden={hidden} onToggle={toggle} /> : null}
       {visible.length === 0 ? (
-        <p className="viz__empty">Aucune série sélectionnée — cliquez sur la légende pour afficher.</p>
+        <p className="viz__empty">{t("Aucune série sélectionnée — cliquez sur la légende pour afficher.")}</p>
       ) : (
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel ?? title}>
           {/* grille horizontale (hairline) + ticks y */}

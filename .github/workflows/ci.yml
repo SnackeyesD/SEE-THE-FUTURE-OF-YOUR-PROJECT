@@ -23,7 +23,11 @@ jobs:
       - run: npm run secrets:check
       - run: npm run typecheck
       - run: npm run ui:check
+      - run: npm run i18n:check
+      - run: npm run mcp-app:check
       - run: npm test
+      - run: npm run layout:check
+        if: runner.os == 'Linux'
       - run: npm run build:web
 
   python:

@@ -1,9 +1,9 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 // Source: packages/protocol/schema/messages.schema.json
-// Protocol version: 1.17.0
+// Protocol version: 1.31.0
 // Regenerate with: npm run protocol:generate
 
-export const PROTOCOL_VERSION = "1.17.0";
+export const PROTOCOL_VERSION = "1.31.0";
 
 export type RequestId = number | string;
 
@@ -27,9 +27,9 @@ export interface JSONRPCResponse {
   error?: JSONRPCErrorObject;
 }
 
-export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
+export type MethodName = "ping" | "health" | "log" | "shutdown" | "simulate" | "project.list" | "project.create" | "project.createFromTemplate" | "project.open" | "project.rename" | "project.duplicate" | "project.archive" | "project.restore" | "project.trash" | "project.delete" | "project.export" | "project.import" | "project.size" | "project.data" | "project.brief.save" | "project.scenario.save" | "project.scenario.branch" | "project.scenario.list" | "project.scenario.get" | "project.scenario.rename" | "project.scenario.archive" | "project.scenario.unarchive" | "project.run.list" | "project.run.pin" | "project.run.compare" | "project.version.create" | "project.version.list" | "project.version.restore" | "project.version.delete" | "project.simulate" | "template.list" | "report.build" | "report.buildPdf" | "simulation.start" | "simulation.cancel" | "simulation.surface" | "simulation.goalseek" | "simulation.trajectories" | "simulation.run_params" | "simulation.provenance" | "simulation.explain" | "model.propose" | "integrity.check" | "storage.backup" | "provider.catalog" | "provider.profile.list" | "provider.profile.save" | "provider.profile.delete" | "provider.role.list" | "provider.role.set" | "provider.role.delete" | "provider.test" | "provider.models" | "provider.chat" | "provider.usage" | "provider.budget.get" | "provider.budget.set" | "provider.budget.delete" | "agent.prepare" | "agent.state" | "agent.start" | "agent.reset" | "agent.turn" | "agent.cancel" | "agent.permission.list" | "agent.permission.set" | "agent.permission.delete" | "agent.trace" | "agent.trace.export" | "agent.tools" | "app.setLanguage" | "gateway.message" | "gateway.status" | "gateway.settings.get" | "gateway.settings.set" | "gateway.disconnect" | "gateway.approval.respond" | "gateway.approval.pending" | "gateway.journey.list" | "gateway.journey.stop" | "gateway.permission.list" | "gateway.permission.revoke" | "gateway.permission.set" | "gateway.permission.reset" | "gateway.tools" | "gateway.journal.list" | "gateway.journal.clear" | "benchmark.lookup" | "benchmark.pack.list" | "benchmark.pack.import";
 
-export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta";
+export type NotificationName = "simulate.progress" | "simulation.progress" | "simulation.partial" | "simulation.surface.partial" | "simulation.done" | "simulation.cancelled" | "simulation.error" | "agent.delta" | "gateway.event" | "gateway.approval.request" | "gateway.approval.closed" | "gateway.journey.changed" | "gateway.project.changed";
 
 export interface PingParams {
   echo?: string;
@@ -107,7 +107,7 @@ export interface ScenarioEvent {
 export interface Scenario {
   schemaVersion?: "1.0.0" | "1.1.0";
   name: string;
-  model?: "retail_depot";
+  model?: "retail_depot" | "service" | "subscription" | "production";
   currency?: string;
   horizonMonths?: number;
   assumptions?: Record<string, Hypothesis>;
@@ -147,10 +147,10 @@ export interface Metrics {
   meanTax: number;
   meanCashEnd: number;
   meanUnitsSold: number;
-  meanUnitsLost: number;
-  meanStockoutMonths: number;
-  meanEndStock: number;
-  meanInventoryValue: number;
+  meanUnitsLost: number | null;
+  meanStockoutMonths: number | null;
+  meanEndStock: number | null;
+  meanInventoryValue: number | null;
   meanProfitMargin: number;
   cashNegativeProbability?: number;
   meanMinCash?: number;
@@ -162,6 +162,13 @@ export interface Metrics {
   breakEvenProbability?: number;
   medianBreakEvenMonth?: number | null;
   minCashCdf?: CashCdfPoint[] | null;
+  meanUnmetDemand?: number | null;
+  meanOccupancy?: number | null;
+  meanCapacityMonthly?: number | null;
+  meanAcquisitionCosts?: number | null;
+  meanLoanBalanceEnd?: number | null;
+  meanReceivablesEnd?: number | null;
+  meanPayablesEnd?: number | null;
 }
 
 export interface HistogramBin {
@@ -182,14 +189,20 @@ export interface MonthlyAverage {
   meanProfit: number;
   meanDemand: number;
   meanUnitsSold: number;
-  meanStockEnd: number;
-  stockoutProbability: number;
+  meanStockEnd: number | null;
+  stockoutProbability: number | null;
   profitP10?: number | null;
   profitP50?: number | null;
   profitP90?: number | null;
   cashP10?: number | null;
   cashP50?: number | null;
   cashP90?: number | null;
+  clientsP10?: number | null;
+  clientsP50?: number | null;
+  clientsP90?: number | null;
+  recurringRevenueP10?: number | null;
+  recurringRevenueP50?: number | null;
+  recurringRevenueP90?: number | null;
   breakEvenProbability?: number | null;
   profitHistogram?: HistogramBin[] | null;
   cashHistogram?: HistogramBin[] | null;
@@ -217,6 +230,8 @@ export interface BreakEven {
   unitMargin: number;
   breakEvenUnitsMonthly: number | null;
   breakEvenRevenueMonthly: number | null;
+  clientLifetimeMonths?: number | null;
+  acquisitionPaybackMonths?: number | null;
 }
 
 export interface SimulationResult {
@@ -273,7 +288,7 @@ export interface ProjectListParams {
 export interface ProjectCreateParams {
   name: string;
   description?: string;
-  currency?: string;
+  currency: string;
   sector?: string | null;
 }
 
@@ -1110,6 +1125,331 @@ export interface AgentDelta {
   ok?: boolean;
 }
 
+export interface GatewayMessageParams {
+  connectionId: string;
+  client?: string;
+  message: Record<string, unknown>;
+}
+
+export interface GatewayMessageResult {
+  reply: Record<string, unknown> | null;
+}
+
+export interface GatewaySettings {
+  enabled: boolean;
+}
+
+export type GatewaySettingsGetParams = Record<string, unknown>;
+
+export type GatewayStatusParams = Record<string, unknown>;
+
+export interface GatewayStatusResult {
+  enabled: boolean;
+  catalogVersion: string;
+  toolCount: number;
+  mcpVersions: string[];
+}
+
+export interface GatewayDisconnectParams {
+  connectionId: string;
+}
+
+export interface GatewayDisconnectResult {
+  cancelled: number;
+}
+
+export interface GatewayEventParams {
+  connectionId: string;
+  message: Record<string, unknown>;
+}
+
+export interface GatewayToolRunSimulationInput {
+  projectId: string;
+  scenarioId?: string;
+  quality?: "draft" | "final";
+  seed?: number;
+}
+
+export interface GatewayToolCompareRunsInput {
+  projectId: string;
+  runIdA: string;
+  runIdB: string;
+}
+
+export interface GatewayToolGoalSeekInput {
+  projectId: string;
+  scenarioId?: string;
+  metric: "profit_p50" | "profit_p10" | "profit_p90" | "break_even_months_p50" | "financing_need_p90" | "loss_probability";
+  comparator: ">=" | "<=";
+  target: number;
+  lever: { key: string; minimum: number; maximum: number };
+  maxEvaluations?: number;
+}
+
+export interface GatewayToolSensitivityInput {
+  projectId: string;
+  scenarioId?: string;
+  metric: "profit_p50" | "profit_p10" | "profit_p90" | "break_even_months_p50" | "financing_need_p90" | "loss_probability";
+  axisX: { key: string; minimum: number; maximum: number };
+  axisY: { key: string; minimum: number; maximum: number };
+  grid?: number;
+  runs?: number;
+}
+
+export interface GatewayToolProposeHypothesesInput {
+  projectId: string;
+  scenarioId?: string;
+  model?: "retail_depot" | "service" | "subscription" | "production";
+  modelReason?: string;
+  modelAlternative?: "retail_depot" | "service" | "subscription" | "production";
+  changes: Record<string, { value: number; min?: number; max?: number; distribution?: Record<string, unknown>; certain?: boolean; confidence?: number; source?: string; description?: string }>;
+}
+
+export interface GatewayToolProposeEventsInput {
+  projectId: string;
+  scenarioId?: string;
+  add?: { id: string; type: "supplier_price_rise" | "supply_disruption" | "competitor_entry" | "power_outage" | "fx_shock" | "demand_peak" | "key_customer_loss"; startMonth: number; durationMonths: number; target: string; mode?: "multiplicative" | "additive"; magnitude: Record<string, unknown>; probability?: number; enabled?: boolean }[];
+  remove?: string[];
+}
+
+export interface GatewayToolCreateProjectFromTemplateInput {
+  templateId: string;
+  name?: string;
+}
+
+export interface GatewayToolCreateProjectInput {
+  name: string;
+  currency: string;
+  description?: string;
+  sector?: string;
+}
+
+export interface GatewayToolProposeBriefInput {
+  projectId: string;
+  problem?: string;
+  customer?: string;
+  valueProposition?: string;
+  revenueModel?: string;
+  costStructure?: string;
+  geography?: string;
+  competitors?: string;
+  constraints?: string;
+  notes?: string;
+  keyAssumptions?: string[];
+  currency?: string;
+  horizonMonths?: number;
+}
+
+export interface GatewayToolExportReportInput {
+  projectId: string;
+  format?: "markdown" | "pdf";
+  runId?: string;
+}
+
+export interface GatewayApprovalRequestParams {
+  approvalId: string;
+  client: string;
+  tool: string;
+  kind: "scenario" | "project" | "brief" | "export";
+  title: string;
+  expiresInMs: number;
+  journeyAvailable?: boolean;
+  projectId?: string;
+  projectName?: string;
+  modelChoice?: { model: "retail_depot" | "service" | "subscription" | "production"; reason: string; alternative?: "retail_depot" | "service" | "subscription" | "production" };
+  sourceBranch?: string;
+  branchLabel?: string;
+  before?: Scenario;
+  after?: Scenario;
+  briefBefore?: Record<string, unknown>;
+  briefWasValidated?: boolean;
+  briefAfter?: Record<string, unknown>;
+  description?: string;
+  currency?: string;
+  sector?: string;
+  templateId?: string;
+  templateName?: string;
+  format?: "markdown" | "pdf";
+  runId?: string;
+}
+
+export interface GatewayApprovalClosedParams {
+  approvalId: string;
+  reason: "accepted" | "refused" | "timeout" | "cancelled" | "failed";
+}
+
+export interface GatewayProjectChangedParams {
+  projectId: string;
+  change: "run" | "scenario" | "brief" | "project";
+  client: string;
+  scenarioId?: string;
+  runId?: string;
+}
+
+export interface GatewayApprovalRespondParams {
+  approvalId: string;
+  decision: "accept" | "refuse" | "failed";
+  remember?: boolean;
+  journey?: boolean;
+  model?: "retail_depot" | "service" | "subscription" | "production";
+}
+
+export interface GatewayJourney {
+  journeyId: string;
+  client: string;
+  projectId: string;
+  projectName: string;
+  remainingMs: number;
+  writesLeft: number;
+}
+
+export interface GatewayJourneyListResult {
+  journeys: GatewayJourney[];
+}
+
+export interface AppSetLanguageParams {
+  language: AppLanguage;
+}
+
+export interface AppSetLanguageResult {
+  language: AppLanguage;
+}
+
+export type AppLanguage = "en" | "es" | "fr" | "de" | "pt-BR";
+
+export interface GatewayJourneyStopParams {
+  journeyId?: string;
+}
+
+export interface GatewayJourneyStopResult {
+  stopped: number;
+}
+
+export interface GatewayApprovalRespondResult {
+  recorded: boolean;
+}
+
+export interface GatewayApprovalPendingResult {
+  requests: GatewayApprovalRequestParams[];
+}
+
+export interface GatewayPermissionEntry {
+  client: string;
+  tool: string;
+  decision: "allow" | "ask" | "deny";
+  updatedAt: string;
+}
+
+export interface GatewayPermissionListResult {
+  permissions: GatewayPermissionEntry[];
+}
+
+export interface GatewayPermissionRevokeParams {
+  client: string;
+  tool: string;
+}
+
+export interface GatewayPermissionRevokeResult {
+  revoked: boolean;
+}
+
+export interface GatewayPermissionSetParams {
+  client: string;
+  tool: string;
+  decision: "allow" | "ask" | "deny";
+}
+
+export interface GatewayPermissionResetResult {
+  reset: number;
+}
+
+export interface GatewayToolEntry {
+  name: string;
+  title: string;
+  readOnly: boolean;
+  approval: boolean;
+  defaultPermission: "allow" | "ask" | "deny";
+  rule?: "allow" | "ask" | "deny" | null;
+}
+
+export interface GatewayToolsResult {
+  tools: GatewayToolEntry[];
+}
+
+export interface GatewayJournalListParams {
+  limit?: number;
+  client?: string;
+}
+
+export interface GatewayJournalEntry {
+  at: string;
+  client: string;
+  tool: string;
+  decision: string;
+  outcome: string;
+  durationMs: number;
+}
+
+export interface GatewayJournalListResult {
+  entries: GatewayJournalEntry[];
+  clients: string[];
+}
+
+export interface GatewayJournalClearResult {
+  cleared: number;
+}
+
+export interface GatewayToolListProjectsInput {
+  cursor?: string;
+  limit?: number;
+  includeArchived?: boolean;
+}
+
+export interface GatewayToolGetProjectInput {
+  projectId: string;
+}
+
+export interface GatewayToolListScenariosInput {
+  projectId: string;
+  includeArchived?: boolean;
+}
+
+export interface GatewayToolListRunsInput {
+  projectId: string;
+  scenarioId?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface GatewayToolGetResultsInput {
+  projectId: string;
+  runId?: string;
+}
+
+export interface GatewayToolGetProvenanceInput {
+  projectId: string;
+  runId: string;
+  metric: string;
+  month?: number;
+}
+
+export interface GatewayToolLookupBenchmarkInput {
+  indicator: string;
+  country?: string;
+  region?: string;
+  sector?: string;
+  subsector?: string;
+  asOf?: string;
+}
+
+export type GatewayToolListModelsInput = Record<string, unknown>;
+
+export interface GatewayToolGetRoleGuideInput {
+  role: "interviewer" | "modeler" | "narrator";
+}
+
+export type GatewayToolListTemplatesInput = Record<string, unknown>;
+
 export interface AgentCancelParams {
   projectId: string;
   turnId?: string;
@@ -1154,6 +1494,7 @@ export interface AgentPendingPermission {
   callId: string;
   decision: AgentPermissionMode;
   reason: string;
+  once?: boolean;
 }
 
 export interface AgentToolEvent {
@@ -1432,6 +1773,7 @@ export interface BenchmarkLookupParams {
   indicator: string;
   country?: string | null;
   region?: string | null;
+  place?: string | null;
   sector?: string | null;
   subsector?: string | null;
   asOf?: string | null;
@@ -1575,6 +1917,21 @@ export interface Explanation {
   summary: string;
   points: ExplanationPoint[];
   caveats: string[];
+}
+
+export interface ModelProposeParams {
+  projectId: string;
+  profile?: ProviderProfile;
+  apiKey?: string | null;
+  model?: string | null;
+}
+
+export interface ModelProposeResult {
+  status: "proposed" | "none_fits" | "unavailable";
+  model: "retail_depot" | "service" | "subscription" | "production" | null;
+  reason: string | null;
+  alternative: "retail_depot" | "service" | "subscription" | "production" | null;
+  unavailableReason: "no_brief" | "no_provider" | "invalid_output" | "timeout" | "budget_exceeded" | "provider_error" | null;
 }
 
 export interface SimulationExplainParams {

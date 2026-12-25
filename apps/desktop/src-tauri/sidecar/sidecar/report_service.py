@@ -135,8 +135,7 @@ def _scenario_for_run(
         record = store.scenarios.get(scenario_id)
         if record is not None and record.project_id == project_id:
             return record
-    records = store.scenarios.list(project_id, limit=1)
-    return records[0] if records else None
+    return store.scenarios.default(project_id)
 
 
 def _filename(project_name: str, generated_at: str, extension: str) -> str:

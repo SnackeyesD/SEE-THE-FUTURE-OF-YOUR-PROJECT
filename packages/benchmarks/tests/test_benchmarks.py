@@ -14,6 +14,7 @@ from see_benchmarks import (
     freshness_for,
     generate_keypair,
     load_catalog,
+    resolve_place,
     sign_file,
     write_private_key,
     write_public_key_set,
@@ -206,6 +207,40 @@ def test_lookup_exact_and_fallback(signed_root: tuple[Path, Path]) -> None:
     assert fallback.found
     assert fallback.record is not None
     assert fallback.record.fallback == "country"
+
+
+def test_without_a_country_no_local_value_is_borrowed(
+    signed_root: tuple[Path, Path],
+) -> None:
+    root, keys = signed_root
+    result = load_catalog([PackRoot(root)], key_set_path=keys).lookup(
+        BenchmarkQuery(indicator="unit_price")
+    )
+    assert result.found is False
+    assert "pays" in (result.reason or "")
+
+
+@pytest.mark.parametrize(
+    ("place", "expected"),
+    [
+        ("Brazzaville, Congo", ("CG", "Brazzaville")),
+        ("Pointe-Noire", ("CG", None)),
+        ("République du Congo", ("CG", None)),
+        ("Bangui, Centrafrique", ("CF", "Bangui")),
+        ("RCA", ("CF", None)),
+        ("Congo", None),
+        ("Kinshasa, Congo", None),
+        ("République démocratique du Congo", None),
+        ("Democratic Republic of the Congo", None),
+        ("Brazzaville et Bangui", None),
+        ("Mercado central, Madrid", None),
+        ("Lyon", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_resolve_place(place: str | None, expected: tuple[str, str | None] | None) -> None:
+    assert resolve_place(place) == expected
 
 
 def test_lookup_prefers_recent_pack(signed_root: tuple[Path, Path]) -> None:

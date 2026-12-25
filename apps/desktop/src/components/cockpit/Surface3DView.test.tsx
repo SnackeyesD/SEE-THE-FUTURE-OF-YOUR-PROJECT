@@ -122,7 +122,7 @@ describe("Surface3DView", () => {
     await waitFor(() =>
       expect(ipc.getTrajectories).toHaveBeenCalledWith({ runId: "run-1", count: 200 }),
     );
-    expect(await screen.findByText(/2 trajectoire\(s\)/)).toBeTruthy();
+    expect(await screen.findByText(/Trajectoires affichées : 2 sur/)).toBeTruthy();
     expect(screen.getByText(/Échantillon borné à 2 trajectoires/)).toBeTruthy();
   });
 

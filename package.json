@@ -5,6 +5,7 @@
   "description": "Application desktop local-first « bring your own AI » pour simuler son idée de business.",
   "workspaces": [
     "apps/desktop",
+    "packages/i18n",
     "packages/protocol",
     "packages/sandbox",
     "packages/ui"
@@ -20,6 +21,8 @@
     "test": "npm run test --workspaces --if-present",
     "protocol:generate": "npm run generate -w @see/protocol",
     "protocol:check": "npm run check -w @see/protocol",
+    "i18n:check": "npm run check -w @see/i18n",
+    "layout:check": "node apps/desktop/scripts/layout-check.mjs",
     "secrets:check": "node scripts/check-secrets.mjs",
     "catalog:generate": "uv run --project packages/engine python packages/engine/scripts/export_events.py --write",
     "catalog:check": "uv run --project packages/engine python packages/engine/scripts/export_events.py --check",
@@ -53,7 +56,9 @@
     "bench:sidecar": "uv run --project apps/desktop/src-tauri/sidecar python scripts/perf/bench_sidecar.py --json-out docs/perf/sidecar.json",
     "bench:ipc": "uv run --project apps/desktop/src-tauri/sidecar python scripts/perf/bench_ipc.py --json-out docs/perf/ipc.json",
     "bench:ui": "node scripts/perf/bench_ui.mjs --json-out docs/perf/ui.json",
-    "icons": "powershell -ExecutionPolicy Bypass -File infra/scripts/generate-icons.ps1"
+    "icons": "powershell -ExecutionPolicy Bypass -File infra/scripts/generate-icons.ps1",
+    "mcp-app:build": "npm run mcp-app:build -w @see/desktop",
+    "mcp-app:check": "npm run mcp-app:check -w @see/desktop"
   },
   "engines": {
     "node": ">=20"

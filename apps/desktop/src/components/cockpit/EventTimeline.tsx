@@ -1,5 +1,7 @@
+import { t } from "@see/i18n";
+import { formatPercent } from "../../lib/format";
 import type { ScenarioEvent } from "@see/protocol";
-import { EVENT_CATALOG_BY_TYPE } from "@see/protocol";
+import { EVENT_CATALOG_BY_TYPE } from "../../lib/models";
 import { Badge, Button } from "@see/ui";
 import {
   useMemo,
@@ -40,10 +42,10 @@ function catalogLabel(event: ScenarioEvent): string {
 }
 
 function describe(event: ScenarioEvent, window: EventWindow): string {
-  const enabled = event.enabled === false ? "désactivé" : "actif";
+  const enabled = event.enabled === false ? t("désactivé") : t("actif");
   const probability =
-    event.probability === undefined ? "100 %" : `${Math.round(event.probability * 100)} %`;
-  return `${catalogLabel(event)} — mois ${window.startMonth} à ${lastMonth(window)}, ${window.durationMonths} mois, probabilité ${probability}, ${enabled}`;
+    formatPercent(event.probability ?? 1, 0);
+  return t("{event} — mois {startMonth} à {window}, {durationMonths} mois, probabilité {probability}, {enabled}", { event: catalogLabel(event), startMonth: window.startMonth, window: lastMonth(window), durationMonths: window.durationMonths, probability, enabled });
 }
 
 /**
@@ -214,18 +216,18 @@ export function EventTimeline({
   };
 
   return (
-    <section className="cockpit-timeline" aria-label="Frise d'événements">
+    <section className="cockpit-timeline" aria-label={t("Frise d'événements")}>
       <div className="cockpit-timeline__head">
         <div>
-          <strong>Événements</strong>
+          <strong>{t("Événements")}</strong>
           <span className="ui-muted">
             {events.length === 0
-              ? " · aucun imprévu daté"
-              : ` · ${events.length} sur ${horizon} mois`}
+              ? t(" · aucun imprévu daté")
+              : t(" · {count} sur {horizon} mois", { count: events.length, horizon })}
           </span>
         </div>
         <Button variant="secondary" size="small" onClick={onOpenCatalog} disabled={disabled}>
-          Ajouter un événement
+          {t("Ajouter un événement")}
         </Button>
       </div>
 
@@ -234,14 +236,13 @@ export function EventTimeline({
         className="cockpit-timeline__track"
         style={{ height }}
         role="group"
-        aria-label="Chronologie des événements"
+        aria-label={t("Chronologie des événements")}
         data-hotkeys-timeline="true"
         onPointerDown={trackClick}
       >
         {events.length === 0 ? (
           <p className="cockpit-timeline__empty ui-muted">
-            Aucun événement : ajoutez un imprévu depuis le catalogue, il sera placé au mois
-            sélectionné.
+            {t("Aucun événement : ajoutez un imprévu depuis le catalogue, il sera placé au mois sélectionné.")}
           </p>
         ) : null}
 
@@ -294,7 +295,7 @@ export function EventTimeline({
               >
                 <span className="cockpit-event__label">{catalogLabel(event)}</span>
                 <span className="cockpit-event__meta">
-                  {window.startMonth}–{lastMonth(window)} · {window.durationMonths} mois
+                  {t("{startMonth}–{window} · {durationMonths} mois", { startMonth: window.startMonth, window: lastMonth(window), durationMonths: window.durationMonths })}
                 </span>
               </button>
 
@@ -317,7 +318,7 @@ export function EventTimeline({
               <button
                 type="button"
                 className="cockpit-event__menu-button"
-                aria-label={`Actions pour ${catalogLabel(event)}`}
+                aria-label={t("Actions pour {event}", { event: catalogLabel(event) })}
                 aria-expanded={menuId === event.id}
                 onClick={() => {
                   onSelect(event.id);
@@ -329,7 +330,7 @@ export function EventTimeline({
               </button>
 
               {menuId === event.id ? (
-                <div className="cockpit-event__menu" role="menu" aria-label="Actions de l'événement">
+                <div className="cockpit-event__menu" role="menu" aria-label={t("Actions de l'événement")}>
                   <button
                     type="button"
                     role="menuitem"
@@ -338,7 +339,7 @@ export function EventTimeline({
                       setMenuId(null);
                     }}
                   >
-                    {disabledEvent ? "Activer" : "Désactiver"}
+                    {disabledEvent ? t("Activer") : t("Désactiver")}
                   </button>
                   <button
                     type="button"
@@ -348,7 +349,7 @@ export function EventTimeline({
                       setMenuId(null);
                     }}
                   >
-                    Dupliquer
+                    {t("Dupliquer")}
                   </button>
                   <button
                     type="button"
@@ -358,7 +359,7 @@ export function EventTimeline({
                       setMenuId(null);
                     }}
                   >
-                    Éditer
+                    {t("Éditer")}
                   </button>
                   <button
                     type="button"
@@ -369,7 +370,7 @@ export function EventTimeline({
                       setMenuId(null);
                     }}
                   >
-                    Supprimer
+                    {t("Supprimer")}
                   </button>
                 </div>
               ) : null}
@@ -386,8 +387,7 @@ export function EventTimeline({
 
       {events.length > 0 ? (
         <p className="ui-muted cockpit-timeline__hint">
-          Glissez un bloc pour le déplacer, ses bords pour la durée. Au clavier : ←/→ déplacer,
-          Shift+←/→ durée, Alt+←/→ début, Entrée éditer, Suppr supprimer, Espace activer.
+          {t("Glissez un bloc pour le déplacer, ses bords pour la durée. Au clavier : ←/→ déplacer, Shift+←/→ durée, Alt+←/→ début, Entrée éditer, Suppr supprimer, Espace activer.")}
         </p>
       ) : null}
 
@@ -395,8 +395,8 @@ export function EventTimeline({
         <div className="cockpit-timeline__selection" aria-live="polite">
           <Badge tone="neutral">
             {events.find((event) => event.id === selectedId)?.enabled === false
-              ? "Événement désactivé"
-              : "Événement sélectionné"}
+              ? t("Événement désactivé")
+              : t("Événement sélectionné")}
           </Badge>
         </div>
       ) : null}

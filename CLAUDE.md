@@ -24,11 +24,23 @@
 - **3D** : Three.js + `@react-three/fiber`, chargement paresseux, détection WebGL, repli heatmap 2D obligatoire. Aucune information exclusive à la 3D (ADR 0013).
 - **État UI** : Zustand + commandes inversibles pour les entrées. Les **résultats ne sont pas annulables** : undo restaure les entrées et invalide le run courant (ADR 0014).
 - **Pas de nouvelle dépendance de calcul dans le moteur** : numpy et pydantic uniquement. Les lois sont inversées explicitement, sans scipy.
-- **Protocole** : `1.8.0` (métriques), `1.9.0` (événements), `1.10.0` (IPC de flux), `1.11.0` (surface/goal seek), `1.12.0` (provenance), `1.15.0` (exemple/dossier), `1.16.0` (export PDF), `1.17.0` (flux et annulation d'agent, ADR 0020). Un seul propriétaire du schéma à la fois ; `protocol:generate` puis `protocol:check` obligatoires. `MethodName` ne contient que les méthodes requêtables ; les notifications serveur (ex. `simulate.progress`) vivent dans `NotificationName`.
-- **Persistance** : migration `0006` pour branches/versions/qualité ; toute migration destructive exige un test sur base réelle et une sauvegarde.
+- **Protocole** : `1.8.0` (métriques), `1.9.0` (événements), `1.10.0` (IPC de flux), `1.11.0` (surface/goal seek), `1.12.0` (provenance), `1.15.0` (exemple/dossier), `1.16.0` (export PDF), `1.17.0` (flux et annulation d'agent, ADR 0020), `1.18.0` (passerelle agents externes, ADR 0022), `1.19.0` (propositions validées dans l'app, ADR 0023), `1.20.0` (rafraîchissement après l'écriture d'un agent), `1.21.0` (création de projet et brief par un agent), `1.22.0` (modèles de calcul et premières hypothèses par un agent), `1.23.0` (consignes de rôle pour un agent externe), `1.24.0` (accord de parcours, ADR 0024), `1.25.0` (métriques de stock facultatives, devise obligatoire à la création, ADR 0026), `1.26.0` (modèle `service`, métriques de capacité, ADR 0026), `1.27.0` (choix du modèle, ADR 0027), `1.28.0` (modèle `subscription`, clients actifs et revenu récurrent, ADR 0026), `1.29.0` (langue des rapports, explications et réponses de l'IA, ADR 0028), `1.30.0` (modèle `production`, emprunt et délais de paiement, ADR 0026), `1.31.0` (lieu d'un référentiel). Un seul propriétaire du schéma à la fois ; `protocol:generate` puis `protocol:check` obligatoires. `MethodName` ne contient que les méthodes requêtables ; les notifications serveur (ex. `simulate.progress`) vivent dans `NotificationName`.
+- **Modèles de calcul** : un modèle déclare ses hypothèses, groupes, cibles d'événements et métriques dans `engine.models` ; l'UI (`MODEL_CATALOG`, généré par `npm run catalog:generate`), le rapport, la provenance et la passerelle lisent cette déclaration, jamais une copie. Une métrique absente vaut `null` (« non disponible »). Les unités monétaires sont neutres (`currency`, `currency/unit`, `currency/month`) ; aucune devise n'est supposée (ADR 0026). Une option commune (`COMMON_OPTIONS`) non saisie laisse tout résultat identique au bit près et n'apparaît pas dans la sensibilité ; un investissement est payé en trésorerie et amorti dans le profit, jamais compté deux fois. L'emprunt et les délais de paiement passent par `engine.models.financing` : seuls les intérêts et les impayés touchent le profit.
+- **Choix du modèle** : l'IA propose un modèle avec sa raison, l'utilisateur décide ; un premier modèle ou un changement demandé par un agent est toujours validé, et changer crée une branche. Seules les hypothèses de même clé, libellé et unité sont reprises, les autres restent à compléter (ADR 0027).
+- **Persistance** : migration `0006` pour branches/versions/qualité ; `0008` pour le journal et les règles des agents externes ; une branche `agent/…` n'est jamais la branche par défaut ; toute migration destructive exige un test sur base réelle et une sauvegarde.
 - **Explication LLM** : payload de provenance minimal, validateur numérique côté sidecar, réparation limitée, repli déterministe hors ligne. Aucune clé, aucun chemin, aucun projet entier dans le payload, les logs ou le cache (ADR 0016).
+- **Langues** (ADR 0028) : tout texte visible passe par `t`, `plural` ou `msg` (`@see/i18n` en TypeScript, `engine.i18n` en Python) ; le français est la clé, traduit dans `packages/i18n/locales`, et `i18n:check` bloque une traduction absente. La langue change la phrase et l'écriture d'un nombre, jamais sa valeur ; aucune traduction en ligne.
 - **Performance** : toute régression > 20 % sur un budget de `docs/perf/baseline.md` bloque le merge. Mesurer sur la machine de référence modeste, pas sur un poste de développement rapide.
 - **Hors ligne** : l'application reste utilisable sans fournisseur IA ; l'explication est alors déterministe.
+
+## Règles V4 — agents externes
+
+- **Passerelle désactivée par défaut**, aucun port TCP : socket locale `0600` (Unix) ou named pipe réservé à l'utilisateur (Windows), jeton de 256 bits dans le trousseau, comparé en temps constant, jamais journalisé (ADR 0022, 0023).
+- **Un agent externe n'écrit que dans une branche `agent/…`**, après validation dans l'app, donnée pour une proposition ou pour un parcours borné (une connexion, un projet, 1 h, 20 écritures, en mémoire ; ADR 0024) ; création de projet, export et brief déjà validé se valident toujours un par un ; un refus ou un délai n'écrit rien ; aucun outil de suppression.
+- **Catalogue unique** : tout outil externe est déclaré dans le catalogue de la passerelle (`gateway_service.catalog`), avec un schéma d'entrée issu de `packages/protocol` ; la CLI `see` et le serveur MCP exposent le même catalogue.
+- **Réponses d'outils** : aucune clé, aucun chemin, aucun projet entier ; textes saisis par l'utilisateur uniquement sous `userText` ; descriptions d'outils figées dans le code.
+- **Chiffres** : les outils et la vue MCP Apps ne renvoient que des chiffres du moteur, avec graine et version ; « non disponible » plutôt que 0.
+- **Tests de sécurité** (`tests/test_gateway_security.py`, tests Rust de `gateway.rs`) obligatoires pour toute modification de la passerelle.
 
 ## Commandes
 
@@ -40,6 +52,10 @@ npm run dev
 npm run dev:web
 npm run typecheck
 npm run protocol:check
+npm run i18n:check
+npm run layout:check
+npm run mcp-app:build
+npm run mcp-app:check
 npm run secrets:check
 npm test
 npm run test -w @see/desktop
@@ -77,6 +93,7 @@ npm run bench:ui
 - `apps/desktop/src-tauri` : shell Rust, supervision du sidecar.
 - `apps/desktop/src-tauri/sidecar` : sidecar Python.
 - `packages/protocol` : schéma unique et génération TS/Python.
+- `packages/i18n` : langues, catalogues de traduction et leur contrôle.
 - `packages/engine` : moteur de simulation (aucune dépendance UI/réseau).
 - `packages/storage` : persistance SQLite, repositories et archives `.simproj`.
 - `packages/agent-core` : orchestration LLM, outils validés, permissions et traces (aucun accès réseau direct).
@@ -90,6 +107,7 @@ npm run bench:ui
 - `docs/release` : checklist de publication et procédure de rollback.
 - `scripts/perf` : bancs moteur/sidecar/UI et orchestrateur.
 - `docs/V2` : plan d'implémentation V3 et une phase par dossier.
+- `docs/V3` : plan d'implémentation V4 (agents externes, MCP et CLI) et une phase par dossier.
 
 ## Conventions
 
@@ -97,5 +115,6 @@ npm run bench:ui
 - Ne pas ajouter de commentaires évidents. Documenter les décisions en ADR.
 - Toute nouvelle commande IPC commence par son schéma dans `packages/protocol`.
 - **Fichiers générés** : tout changement de `packages/protocol/schema/messages.schema.json` exige `npm run protocol:generate`, puis le commit des fichiers générés (`packages/protocol/src/generated.ts` et `apps/desktop/src-tauri/sidecar/sidecar/protocol_models.py`). Ne jamais les éditer à la main. La CI exécute `npm run protocol:check` dans les jobs web et Python : un schéma modifié sans régénération bloque le merge.
+- **Vue MCP Apps** : `apps/desktop/src-tauri/sidecar/sidecar/ui/run-results.html` est générée depuis `apps/desktop/src/mcp-app` par `npm run mcp-app:build` ; ne pas l'éditer à la main. La CI exécute `npm run mcp-app:check` (à jour, aucune URL externe, ≤ 150 kB gzip).
 - **Tests UI** : les parcours critiques (simulation, résultats, ouverture de projet) sont couverts par Vitest + Testing Library + jsdom dans `apps/desktop/src/**/*.test.tsx`. `npm test` exécute ces tests avec les tests du protocole.
 - Ne pas committer de secrets, de bases locales, de `.simproj` ni de builds.

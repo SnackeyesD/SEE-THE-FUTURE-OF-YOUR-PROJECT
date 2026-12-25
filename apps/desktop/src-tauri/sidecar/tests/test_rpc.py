@@ -139,7 +139,7 @@ def test_health_exposes_versions(sidecar: SidecarProcess) -> None:
     response = sidecar.call("health")
     result = response["result"]
     assert result["status"] == "ok"
-    assert result["protocolVersion"] == "1.17.0"
+    assert result["protocolVersion"] == "1.31.0"
     assert isinstance(result["pid"], int)
     assert result["sidecarVersion"]
 
@@ -271,7 +271,9 @@ def test_simulate_emits_progress_notifications(sidecar: SidecarProcess) -> None:
 
 
 def test_project_workflow_persists_brief_scenario_and_run(sidecar: SidecarProcess) -> None:
-    created = sidecar.call("project.create", {"name": "Parcours MVP"}, request_id=30)
+    created = sidecar.call(
+        "project.create", {"name": "Parcours MVP", "currency": "XOF"}, request_id=30
+    )
     project_id = created["result"]["project"]["id"]
 
     brief = sidecar.call(
@@ -331,7 +333,9 @@ def test_project_workflow_persists_brief_scenario_and_run(sidecar: SidecarProces
 
 
 def test_project_workflow_rejects_incomplete_brief(sidecar: SidecarProcess) -> None:
-    created = sidecar.call("project.create", {"name": "Brief incomplet"}, request_id=40)
+    created = sidecar.call(
+        "project.create", {"name": "Brief incomplet", "currency": "XOF"}, request_id=40
+    )
     project_id = created["result"]["project"]["id"]
     response = sidecar.call(
         "project.brief.save",
@@ -347,7 +351,9 @@ def test_project_workflow_rejects_incomplete_brief(sidecar: SidecarProcess) -> N
 
 
 def test_project_lifecycle(sidecar: SidecarProcess) -> None:
-    created = sidecar.call("project.create", {"name": "Projet sidecar"}, request_id=20)
+    created = sidecar.call(
+        "project.create", {"name": "Projet sidecar", "currency": "XOF"}, request_id=20
+    )
     project = created["result"]["project"]
     project_id = project["id"]
     assert project["status"] == "active"
@@ -387,12 +393,16 @@ def test_project_lifecycle(sidecar: SidecarProcess) -> None:
 def test_project_create_rejects_invalid_params(sidecar: SidecarProcess) -> None:
     response = sidecar.call("project.create", {"description": "sans nom"}, request_id=33)
     assert response["error"]["code"] == -32602
+    response = sidecar.call("project.create", {"name": "Sans devise"}, request_id=34)
+    assert response["error"]["code"] == -32602
 
 
 def test_project_export_import_and_integrity(
     sidecar: SidecarProcess, tmp_path: Path
 ) -> None:
-    project = sidecar.call("project.create", {"name": "Exportable"}, request_id=40)["result"][
+    project = sidecar.call(
+        "project.create", {"name": "Exportable", "currency": "XOF"}, request_id=40
+    )["result"][
         "project"
     ]
     archive = tmp_path / "exportable.simproj"
@@ -432,7 +442,9 @@ def test_provider_profiles_roles_and_budget(sidecar: SidecarProcess) -> None:
     assert catalog["capabilitiesVersion"]
     assert any(item["id"] == "openai" for item in catalog["providers"])
 
-    project = sidecar.call("project.create", {"name": "Fournisseurs"}, request_id=51)["result"][
+    project = sidecar.call(
+        "project.create", {"name": "Fournisseurs", "currency": "XOF"}, request_id=51
+    )["result"][
         "project"
     ]
     profile = sidecar.call(
@@ -516,7 +528,9 @@ def test_provider_chat_streams_and_budget_blocks(sidecar: SidecarProcess) -> Non
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        project = sidecar.call("project.create", {"name": "Chat local"}, request_id=70)["result"][
+        project = sidecar.call(
+            "project.create", {"name": "Chat local", "currency": "XOF"}, request_id=70
+        )["result"][
             "project"
         ]
         profile = sidecar.call(
@@ -563,7 +577,9 @@ def test_provider_chat_streams_and_budget_blocks(sidecar: SidecarProcess) -> Non
         server.server_close()
 
 def test_agent_state_permissions_tools_and_prepare(sidecar: SidecarProcess) -> None:
-    project = sidecar.call("project.create", {"name": "Agent"}, request_id=80)["result"][
+    project = sidecar.call(
+        "project.create", {"name": "Agent", "currency": "XOF"}, request_id=80
+    )["result"][
         "project"
     ]
     state = sidecar.call("agent.state", {"projectId": project["id"]}, request_id=81)["result"]
@@ -663,7 +679,9 @@ def test_agent_turn_streams_text_and_records_trace(sidecar: SidecarProcess) -> N
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        project = sidecar.call("project.create", {"name": "Agent chat"}, request_id=100)[
+        project = sidecar.call(
+            "project.create", {"name": "Agent chat", "currency": "XOF"}, request_id=100
+        )[
             "result"
         ]["project"]
         profile = sidecar.call(
@@ -742,7 +760,9 @@ def _slow_agent_setup(
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    project = sidecar.call("project.create", {"name": "Agent lent"}, request_id=900)[
+    project = sidecar.call(
+        "project.create", {"name": "Agent lent", "currency": "XOF"}, request_id=900
+    )[
         "result"
     ]["project"]
     profile = sidecar.call(
@@ -903,7 +923,9 @@ def test_agent_cancel_stops_a_running_turn(sidecar: SidecarProcess) -> None:
 
 
 def test_agent_cancel_without_running_turn(sidecar: SidecarProcess) -> None:
-    project = sidecar.call("project.create", {"name": "Rien"}, request_id=950)["result"][
+    project = sidecar.call(
+        "project.create", {"name": "Rien", "currency": "XOF"}, request_id=950
+    )["result"][
         "project"
     ]
     result = sidecar.call("agent.cancel", {"projectId": project["id"]}, request_id=951)
@@ -941,7 +963,7 @@ def test_agent_benchmark_query_uses_brief_and_recovers_from_free_text(
                                     "valueProposition": "Livraison rapide",
                                     "revenueModel": "Marge sur les repas",
                                     "costStructure": "Achats et loyer",
-                                    "geography": "Congo",
+                                    "geography": "Brazzaville, Congo",
                                 }
                             ),
                         },
@@ -998,7 +1020,9 @@ def test_agent_benchmark_query_uses_brief_and_recovers_from_free_text(
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        project = sidecar.call("project.create", {"name": "Agent benchmark"}, request_id=110)[
+        project = sidecar.call(
+            "project.create", {"name": "Agent benchmark", "currency": "XOF"}, request_id=110
+        )[
             "result"
         ]["project"]
         profile = sidecar.call(
@@ -1060,7 +1084,9 @@ def test_agent_benchmark_query_uses_brief_and_recovers_from_free_text(
 
 
 def test_sandbox_analysis_audit_and_export(sidecar: SidecarProcess, tmp_path: Path) -> None:
-    project = sidecar.call("project.create", {"name": "Sandbox"}, request_id=120)["result"][
+    project = sidecar.call(
+        "project.create", {"name": "Sandbox", "currency": "XOF"}, request_id=120
+    )["result"][
         "project"
     ]
     code = "def main(data):\n    return {'metrics': [{'label': 'x', 'value': 1}]}\n"
@@ -1127,7 +1153,7 @@ def _create_project(sidecar: SidecarProcess, name: str = "Phase 06") -> str:
     # ``collect`` tolère le démarrage à froid du sidecar (imports numpy/engine)
     # qui peut dépasser le délai par défaut de 5 s sur une machine chargée.
     _, created = sidecar.collect(
-        "project.create", {"name": name}, request_id=900, timeout=30.0
+        "project.create", {"name": name, "currency": "XOF"}, request_id=900, timeout=30.0
     )
     return created["result"]["project"]["id"]
 
@@ -1880,7 +1906,9 @@ def test_provenance_trajectories_and_explain_flow(sidecar: SidecarProcess) -> No
 
 
 def test_branch_versions_and_comparison_workflow(sidecar: SidecarProcess) -> None:
-    created = sidecar.call("project.create", {"name": "Branches RPC"}, request_id=1000)
+    created = sidecar.call(
+        "project.create", {"name": "Branches RPC", "currency": "XOF"}, request_id=1000
+    )
     project_id = created["result"]["project"]["id"]
     saved = sidecar.call(
         "project.scenario.save",

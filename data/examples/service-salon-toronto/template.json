@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "service-salon-toronto",
+  "name": "Salon de coiffure — Toronto",
+  "description": "Projet pédagogique : salon de trois postes, avec travaux de départ et clientèle qui se construit. Toutes les valeurs sont des estimations de cadrage, sans source, à remplacer par vos données.",
+  "currency": "CAD",
+  "sector": "services",
+  "seed": 42,
+  "initialVersionLabel": "Scénario de départ",
+  "sources": [],
+  "brief": {
+    "problem": "Les habitants du quartier attendent souvent plus d'une semaine pour un rendez-vous.",
+    "customer": "Habitants et employés du quartier, avec une clientèle régulière.",
+    "valueProposition": "Un salon de trois postes, ouvert le soir, avec réservation en ligne.",
+    "revenueModel": "Paiement à la prestation, au comptant.",
+    "costStructure": "Salaires, loyer, produits de coiffure, réservation en ligne et travaux de départ.",
+    "geography": "Toronto, Canada",
+    "competitors": "Salons indépendants et chaînes.",
+    "constraints": "Trois postes au départ, clientèle à construire pendant les premiers mois.",
+    "keyAssumptions": [
+      "400 prestations demandées par mois une fois lancé",
+      "75 % du planning réellement vendable",
+      "Demande pleine au bout de neuf mois"
+    ],
+    "currency": "CAD",
+    "horizonMonths": 36,
+    "notes": "Cadrage pédagogique : remplacez chaque valeur par un devis, un relevé ou un essai."
+  },
+  "scenario": {
+    "schemaVersion": "1.0.0",
+    "name": "Salon de coiffure — Toronto",
+    "model": "service",
+    "currency": "CAD",
+    "horizonMonths": 36,
+    "notes": "Scénario d'exemple. Toutes les valeurs sont des estimations.",
+    "assumptions": {
+      "initial_cash": {
+        "value": 110000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Apport avant les travaux."
+      },
+      "unit_price": {
+        "value": 68,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Prix moyen d'une prestation.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 60,
+          "mode": 68,
+          "high": 76
+        }
+      },
+      "unit_cost": {
+        "value": 8,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Produits et frais de paiement par prestation.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 6,
+          "mode": 8,
+          "high": 11
+        }
+      },
+      "wage_per_post_monthly": {
+        "value": 4300,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Salaire chargé d'un poste à temps plein.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 4000,
+          "mode": 4300,
+          "high": 4800
+        }
+      },
+      "fixed_costs_monthly": {
+        "value": 7200,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Loyer, énergie, assurance et logiciels.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 6500,
+          "mode": 7200,
+          "high": 8200
+        }
+      },
+      "demand_mean_monthly": {
+        "value": 400,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Demande une fois la clientèle installée.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 300,
+          "mode": 400,
+          "high": 480
+        }
+      },
+      "demand_cv": {
+        "value": 0.15,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Variabilité d'un mois à l'autre."
+      },
+      "staff_count": {
+        "value": 3,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Trois fauteuils occupés par trois personnes."
+      },
+      "services_per_day": {
+        "value": 8,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Prestations possibles par poste et par jour."
+      },
+      "working_days_monthly": {
+        "value": 24,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Six jours par semaine environ."
+      },
+      "max_occupancy": {
+        "value": 0.75,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Part du planning réellement vendable : absences, creux, retards.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.65,
+          "mode": 0.75,
+          "high": 0.85
+        }
+      },
+      "tax_rate": {
+        "value": 0.12,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Taux illustratif, à confirmer avec un comptable."
+      },
+      "investment": {
+        "value": 60000,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Travaux, mobilier et matériel.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 50000,
+          "mode": 60000,
+          "high": 80000
+        }
+      },
+      "investment_life_months": {
+        "value": 84,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Sept ans."
+      },
+      "ramp_start_share": {
+        "value": 0.35,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Part de la demande atteinte le premier mois.",
+        "distribution": {
+          "kind": "triangular",
+          "low": 0.2,
+          "mode": 0.35,
+          "high": 0.5
+        }
+      },
+      "ramp_months": {
+        "value": 9,
+        "source": "Estimation de cadrage See The Future",
+        "confidence": 0.3,
+        "description": "Mois où la demande atteint son niveau normal."
+      }
+    }
+  },
+  "branches": [
+    {
+      "label": "Quatrième poste",
+      "notes": "Un poste de plus : vérifie si la capacité limite vraiment les ventes.",
+      "overrides": {
+        "staff_count": {
+          "value": 4,
+          "source": "Estimation de cadrage See The Future",
+          "confidence": 0.3,
+          "description": "Un poste de plus."
+        }
+      }
+    }
+  ]
+}

@@ -1,9 +1,11 @@
+import { t } from "@see/i18n";
 import type { DistributionSpec, ScenarioEvent } from "@see/protocol";
-import { EVENT_CATALOG_BY_TYPE } from "@see/protocol";
+import { EVENT_CATALOG_BY_TYPE } from "../../lib/models";
 import { Button, Field, InlineAlert, SelectField } from "@see/ui";
 import { useMemo, useRef, useState } from "react";
 
 import { useDialogFocus } from "../../hooks/useDialogFocus";
+import { modelEvents } from "../../lib/models";
 
 type Draft = {
   start: string;
@@ -16,6 +18,7 @@ type Draft = {
 };
 
 function numeric(value: string): number {
+  // Champs `type="number"` : le navigateur rend toujours un point décimal.
   return Number(value.replace(",", "."));
 }
 
@@ -27,54 +30,65 @@ function parseMagnitude(
     value !== undefined && Number.isFinite(value);
   if (kind === "triangular") {
     if (!positive(magnitude.low) || !positive(magnitude.mode) || !positive(magnitude.high)) {
-      return "Renseignez minimum, mode et maximum.";
+      return t("Renseignez minimum, mode et maximum.");
     }
     if (!(magnitude.low! <= magnitude.mode! && magnitude.mode! <= magnitude.high!)) {
-      return "La triangulaire exige minimum ≤ mode ≤ maximum.";
+      return t("La triangulaire exige minimum ≤ mode ≤ maximum.");
     }
     if (magnitude.low === magnitude.high) {
-      return "Minimum et maximum doivent différer.";
+      return t("Minimum et maximum doivent différer.");
     }
     return null;
   }
   if (kind === "uniform") {
     if (!positive(magnitude.low) || !positive(magnitude.high)) {
-      return "Renseignez minimum et maximum.";
+      return t("Renseignez minimum et maximum.");
     }
     if (magnitude.low! >= magnitude.high!) {
-      return "Le minimum doit être strictement inférieur au maximum.";
+      return t("Le minimum doit être strictement inférieur au maximum.");
     }
     return null;
   }
   if (kind === "normal") {
     if (!positive(magnitude.mean) || !positive(magnitude.std)) {
-      return "Renseignez moyenne et écart-type.";
+      return t("Renseignez moyenne et écart-type.");
     }
-    if (magnitude.std! <= 0) return "L'écart-type doit être strictement positif.";
+    if (magnitude.std! <= 0) return t("L'écart-type doit être strictement positif.");
     return null;
   }
   if (kind === "lognormal") {
     if (!positive(magnitude.mean) || !positive(magnitude.sigma)) {
-      return "Renseignez moyenne et sigma.";
+      return t("Renseignez une valeur médiane positive et sigma.");
     }
-    if (magnitude.sigma! <= 0) return "Sigma doit être strictement positif.";
+    if (magnitude.sigma! <= 0) return t("Sigma doit être strictement positif.");
     return null;
   }
   if (kind === "poisson") {
-    if (!positive(magnitude.mean)) return "Renseignez la moyenne.";
-    if (magnitude.mean! <= 0) return "La moyenne doit être strictement positive.";
+    if (!positive(magnitude.mean)) return t("Renseignez la moyenne.");
+    if (magnitude.mean! <= 0) return t("La moyenne doit être strictement positive.");
     return null;
   }
   if (kind === "empirical") {
     if (!magnitude.values || magnitude.values.length === 0) {
-      return "Saisissez au moins une valeur (séparées par des virgules).";
+      return t("Saisissez au moins une valeur (séparées par des virgules).");
     }
     if (magnitude.weights && magnitude.weights.some((weight) => weight < 0)) {
-      return "Les poids doivent être positifs.";
+      return t("Les poids doivent être positifs.");
     }
     return null;
   }
   return null;
+}
+
+/** Le moteur attend le logarithme de la médiane ; l'écran affiche la médiane. */
+function medianText(mean: number | undefined): string {
+  if (mean === undefined || !Number.isFinite(mean)) return "";
+  return String(Number(Math.exp(mean).toPrecision(10)));
+}
+
+function logMean(raw: string): number | undefined {
+  const value = Number(raw);
+  return raw.trim() !== "" && value > 0 ? Math.log(value) : undefined;
 }
 
 /** Une magnitude multiplicative doit rester strictement positive (règle moteur). */
@@ -83,14 +97,14 @@ function multiplicativeIssue(magnitude: DistributionSpec): string | null {
   if (magnitude.kind === "uniform" || magnitude.kind === "triangular") {
     return magnitude.low !== undefined && magnitude.low > 0
       ? null
-      : "Une intensité multiplicative doit avoir une borne basse strictement positive.";
+      : t("Une intensité multiplicative doit avoir une borne basse strictement positive.");
   }
   if (magnitude.kind === "empirical") {
     return magnitude.values && magnitude.values.length > 0 && Math.min(...magnitude.values) > 0
       ? null
-      : "Une intensité multiplicative doit rester strictement positive.";
+      : t("Une intensité multiplicative doit rester strictement positive.");
   }
-  return "Une loi normale ou de Poisson peut devenir négative : choisissez une triangulaire, une uniforme ou une lognormale.";
+  return t("Une loi normale ou de Poisson peut devenir négative : choisissez une triangulaire, une uniforme ou une lognormale.");
 }
 
 /**
@@ -101,12 +115,15 @@ function multiplicativeIssue(magnitude: DistributionSpec): string | null {
  */
 export function EventEditor({
   event,
+  model,
   horizon,
   error,
   onApply,
   onClose,
 }: {
   event: ScenarioEvent;
+  /** Modèle de calcul, qui borne les cibles proposées. */
+  model?: string;
   horizon: number;
   error?: string;
   onApply: (patch: Partial<ScenarioEvent>) => Promise<boolean> | void;
@@ -115,6 +132,8 @@ export function EventEditor({
   const ref = useRef<HTMLDivElement | null>(null);
   useDialogFocus(ref, onClose);
   const entry = EVENT_CATALOG_BY_TYPE[event.type];
+  const targets =
+    modelEvents(model).find((item) => item.type === event.type)?.allowedTargets ?? [];
   const [draft, setDraft] = useState<Draft>({
     start: String(event.startMonth),
     duration: String(event.durationMonths),
@@ -145,21 +164,21 @@ export function EventEditor({
     const duration = numeric(draft.duration);
     const probability = numeric(draft.probability);
     if (!Number.isInteger(start) || start < 1 || start > horizon) {
-      setLocalError(`Le début doit être un mois entier entre 1 et ${horizon}.`);
+      setLocalError(t("Le début doit être un mois entier entre 1 et {horizon}.", { horizon }));
       return;
     }
     if (!Number.isInteger(duration) || duration < 1) {
-      setLocalError("La durée doit être un nombre entier de mois, au minimum 1.");
+      setLocalError(t("La durée doit être un nombre entier de mois, au minimum 1."));
       return;
     }
     if (start + duration - 1 > horizon) {
       setLocalError(
-        `La fenêtre se termine au mois ${start + duration - 1}, au-delà de l'horizon (${horizon}).`,
+        t("La fenêtre se termine au mois {start}, au-delà de l'horizon ({horizon}).", { start: start + duration - 1, horizon }),
       );
       return;
     }
     if (!Number.isFinite(probability) || probability < 0 || probability > 100) {
-      setLocalError("La probabilité doit être comprise entre 0 et 100 %.");
+      setLocalError(t("La probabilité doit être comprise entre 0 et 100 %."));
       return;
     }
     const magnitudeError = parseMagnitude(kind, draft.magnitude);
@@ -206,38 +225,37 @@ export function EventEditor({
           <div>
             <h2 id="event-editor-title">{entry.label}</h2>
             <p className="ui-muted">
-              {entry.description} Cible : {entry.allowedTargets.find((item) => item.id === draft.target)?.label ?? draft.target} ·{" "}
-              {draft.mode === "multiplicative" ? "multiplicatif" : "additif"}
+              {t("{description} Cible : {label} · {value}", { description: entry.description, label: targets.find((item) => item.id === draft.target)?.label ?? draft.target, value: draft.mode === "multiplicative" ? t("multiplicatif") : t("additif") })}
             </p>
           </div>
           <Button variant="ghost" size="small" onClick={onClose}>
-            Fermer
+            {t("Fermer")}
           </Button>
         </div>
 
         {localError ? (
-          <InlineAlert tone="danger" title="Événement invalide">
+          <InlineAlert tone="danger" title={t("Événement invalide")}>
             {localError}
           </InlineAlert>
         ) : null}
         {error ? (
-          <InlineAlert tone="danger" title="Refusé par le moteur">
+          <InlineAlert tone="danger" title={t("Refusé par le moteur")}>
             {error}
           </InlineAlert>
         ) : null}
 
         <div className="ui-field-grid">
           <Field
-            label="Mois de début"
+            label={t("Mois de début")}
             type="number"
             min={1}
             max={horizon}
             value={draft.start}
             onChange={(change) => setDraft((current) => ({ ...current, start: change.target.value }))}
-            hint={`1 à ${horizon}`}
+            hint={t("1 à {horizon}", { horizon })}
           />
           <Field
-            label="Durée (mois)"
+            label={t("Durée (mois)")}
             type="number"
             min={1}
             max={horizon}
@@ -247,12 +265,12 @@ export function EventEditor({
             }
             hint={
               windowPreview
-                ? `Couvre les mois ${windowPreview.start} à ${windowPreview.end}`
+                ? t("Couvre les mois {start} à {end}", { start: windowPreview.start, end: windowPreview.end })
                 : undefined
             }
           />
           <Field
-            label="Probabilité d'occurrence (%)"
+            label={t("Probabilité d'occurrence (%)")}
             type="number"
             min={0}
             max={100}
@@ -261,23 +279,23 @@ export function EventEditor({
             onChange={(change) =>
               setDraft((current) => ({ ...current, probability: change.target.value }))
             }
-            hint="100 % = événement certain, tirage une fois par run"
+            hint={t("100 % = événement certain, tirage une fois par run")}
           />
           <SelectField
-            label="Cible"
+            label={t("Cible")}
             value={draft.target}
             onChange={(change) =>
               setDraft((current) => ({ ...current, target: change.target.value }))
             }
           >
-            {entry.allowedTargets.map((target) => (
+            {targets.map((target) => (
               <option key={target.id} value={target.id}>
                 {target.label}
               </option>
             ))}
           </SelectField>
           <SelectField
-            label="Mode"
+            label={t("Mode")}
             value={draft.mode}
             onChange={(change) =>
               setDraft((current) => ({
@@ -287,15 +305,15 @@ export function EventEditor({
             }
             hint={
               draft.mode === "multiplicative"
-                ? "Multiplie la cible (ex. coût × 1,15)"
-                : "Ajoute à la cible (ex. délai + 2 mois)"
+                ? t("Multiplie la cible (ex. coût × 1,15)")
+                : t("Ajoute à la cible (ex. délai + 2 mois)")
             }
           >
-            <option value="multiplicative">Multiplicatif</option>
-            <option value="additive">Additif</option>
+            <option value="multiplicative">{t("Multiplicatif")}</option>
+            <option value="additive">{t("Additif")}</option>
           </SelectField>
           <label className="ui-field ui-field--checkbox">
-            <span>Activé</span>
+            <span>{t("Activé")}</span>
             <input
               type="checkbox"
               checked={draft.enabled}
@@ -304,31 +322,31 @@ export function EventEditor({
               }
             />
             <span className="ui-field__hint">
-              Un événement désactivé reste visible sur la frise et n'est pas tiré.
+              {t("Un événement désactivé reste visible sur la frise et n'est pas tiré.")}
             </span>
           </label>
         </div>
 
         <fieldset className="cockpit-editor__magnitude">
-          <legend>Intensité — loi {kind}</legend>
+          <legend>{t("Intensité — loi {kind}", { kind })}</legend>
           {kind === "triangular" ? (
             <div className="ui-field-grid">
               <Field
-                label="Minimum"
+                label={t("Minimum")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.low ?? "")}
                 onChange={(change) => patchMagnitude({ low: numeric(change.target.value) })}
               />
               <Field
-                label="Mode"
+                label={t("Mode")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.mode ?? "")}
                 onChange={(change) => patchMagnitude({ mode: numeric(change.target.value) })}
               />
               <Field
-                label="Maximum"
+                label={t("Maximum")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.high ?? "")}
@@ -338,14 +356,14 @@ export function EventEditor({
           ) : kind === "uniform" ? (
             <div className="ui-field-grid">
               <Field
-                label="Minimum"
+                label={t("Minimum")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.low ?? "")}
                 onChange={(change) => patchMagnitude({ low: numeric(change.target.value) })}
               />
               <Field
-                label="Maximum"
+                label={t("Maximum")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.high ?? "")}
@@ -355,14 +373,14 @@ export function EventEditor({
           ) : kind === "normal" ? (
             <div className="ui-field-grid">
               <Field
-                label="Moyenne"
+                label={t("Moyenne")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.mean ?? "")}
                 onChange={(change) => patchMagnitude({ mean: numeric(change.target.value) })}
               />
               <Field
-                label="Écart-type"
+                label={t("Écart-type")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.std ?? "")}
@@ -372,14 +390,14 @@ export function EventEditor({
           ) : kind === "lognormal" ? (
             <div className="ui-field-grid">
               <Field
-                label="Moyenne"
+                label={t("Valeur médiane")}
                 type="number"
                 step="any"
-                value={String(draft.magnitude.mean ?? "")}
-                onChange={(change) => patchMagnitude({ mean: numeric(change.target.value) })}
+                value={medianText(draft.magnitude.mean)}
+                onChange={(change) => patchMagnitude({ mean: logMean(change.target.value) })}
               />
               <Field
-                label="Sigma"
+                label={t("Sigma (0,1 ≈ 10 %)")}
                 type="number"
                 step="any"
                 value={String(draft.magnitude.sigma ?? "")}
@@ -388,7 +406,7 @@ export function EventEditor({
             </div>
           ) : kind === "poisson" ? (
             <Field
-              label="Moyenne"
+              label={t("Moyenne")}
               type="number"
               step="any"
               value={String(draft.magnitude.mean ?? "")}
@@ -396,7 +414,7 @@ export function EventEditor({
             />
           ) : (
             <Field
-              label="Valeurs (séparées par des virgules)"
+              label={t("Valeurs (séparées par des virgules)")}
               value={(draft.magnitude.values ?? []).join(", ")}
               onChange={(change) =>
                 patchMagnitude({
@@ -409,18 +427,16 @@ export function EventEditor({
             />
           )}
           <p className="ui-muted">
-            Aperçu de la fenêtre : mois {windowPreview?.start ?? "—"} à{" "}
-            {windowPreview?.end ?? "—"} (durée inclusive). L'intensité est un paramètre, pas un
-            résultat de simulation.
+            {t("Aperçu de la fenêtre : mois {start} à {end} (durée inclusive). L'intensité est un paramètre, pas un résultat de simulation.", { start: windowPreview?.start ?? "—", end: windowPreview?.end ?? "—" })}
           </p>
         </fieldset>
 
         <div className="cockpit-dialog__actions">
           <Button variant="ghost" onClick={onClose}>
-            Annuler
+            {t("Annuler")}
           </Button>
           <Button onClick={() => void apply()} disabled={submitting}>
-            {submitting ? "Calcul en cours…" : "Appliquer et relancer"}
+            {submitting ? t("Calcul en cours…") : t("Appliquer et relancer")}
           </Button>
         </div>
       </div>

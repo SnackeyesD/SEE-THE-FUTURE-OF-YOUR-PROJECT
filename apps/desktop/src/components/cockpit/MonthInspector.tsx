@@ -1,3 +1,4 @@
+import { plural, t } from "@see/i18n";
 import type { MonthlyAverage, SimulationQuality } from "@see/protocol";
 import { Badge, Histogram, Tabs, type VizBin } from "@see/ui";
 import { useState } from "react";
@@ -7,8 +8,8 @@ import { formatCurrency, formatDateTime, formatNumber, formatProbability } from 
 type Measure = "profit" | "cash";
 
 const MEASURES = [
-  { id: "profit", label: "Profit" },
-  { id: "cash", label: "Trésorerie" },
+  { id: "profit", get label() { return t("Profit"); } },
+  { id: "cash", get label() { return t("Trésorerie"); } },
 ];
 
 function toBins(
@@ -73,20 +74,20 @@ export function MonthInspector({
     : [];
 
   return (
-    <section className="cockpit-inspector" aria-label="Distribution du mois sélectionné">
+    <section className="cockpit-inspector" aria-label={t("Distribution du mois sélectionné")}>
       <div className="cockpit-inspector__head">
         <div>
-          <strong>Mois {month ?? "—"}</strong>
+          <strong>{t("Mois {month}", { month: month ?? "—" })}</strong>
           <span className="ui-muted">
             {quality ? (quality === "draft" ? " · brouillon" : " · final") : ""}
-            {seed !== null ? ` · graine ${seed}` : ""}
-            {runs ? ` · ${formatNumber(runs)} runs` : ""}
+            {seed !== null ? ` · ${t("graine {seed}", { seed: seed })}` : ""}
+            {runs ? ` · ${plural(runs, "{count} run", "{count} runs")}` : ""}
           </span>
         </div>
         <div className="ui-actions">
-          {stale ? <Badge tone="warn">Périmé</Badge> : null}
+          {stale ? <Badge tone="warn">{t("Périmé")}</Badge> : null}
           <span className="ui-muted" title={computedAt ?? undefined}>
-            {computedAt ? formatDateTime(computedAt) : "non horodaté"}
+            {computedAt ? formatDateTime(computedAt) : t("non horodaté")}
           </span>
         </div>
       </div>
@@ -95,45 +96,41 @@ export function MonthInspector({
         items={MEASURES}
         value={measure}
         onChange={(id) => setMeasure(id === "cash" ? "cash" : "profit")}
-        ariaLabel="Mesure inspectée au mois sélectionné"
+        ariaLabel={t("Mesure inspectée au mois sélectionné")}
       />
 
       {!entry ? (
-        <p className="ui-muted">Aucun résultat : lancez un calcul pour inspecter un mois.</p>
+        <p className="ui-muted">{t("Aucun résultat : lancez un calcul pour inspecter un mois.")}</p>
       ) : bins.length === 0 ? (
         <div className="cockpit-inspector__empty">
           <p className="ui-muted">
-            Distribution non disponible pour le mois {month}.{" "}
-            {quality === "draft"
-              ? "Un brouillon ne transporte que les bandes P10–P90."
-              : "Ce calcul ne contient pas les histogrammes mensuels."}
+            {t("Distribution non disponible pour le mois {month}. {value}", { month, value: quality === "draft"
+              ? t("Un brouillon ne transporte que les bandes P10–P90.")
+              : t("Ce calcul ne contient pas les histogrammes mensuels.") })}
           </p>
           {onRelaunch ? (
             <button type="button" className="ui-link-like" onClick={onRelaunch}>
-              Relancer un calcul final pour ce mois
+              {t("Relancer un calcul final pour ce mois")}
             </button>
           ) : null}
         </div>
       ) : (
         <Histogram
-          title={measure === "profit" ? "Profit du mois" : "Trésorerie du mois"}
-          description={`Distribution sur ${formatNumber(runs ?? 0)} runs · point mort cumulé ${formatProbability(
+          title={measure === "profit" ? t("Profit du mois") : t("Trésorerie du mois")}
+          description={t("Distribution sur {runs} runs · point mort cumulé {breakEvenProbability}", { runs: formatNumber(runs ?? 0), breakEvenProbability: formatProbability(
             entry.breakEvenProbability,
-          )}`}
+          ) })}
           bins={bins}
           percentiles={percentiles}
           formatX={(value) => formatCurrency(value, currency, { compact: true })}
           formatTooltip={(bin) =>
-            `${formatCurrency(bin.lower, currency, { compact: true })} → ${formatCurrency(
-              bin.upper,
-              currency,
-              { compact: true },
-            )} : ${formatNumber(bin.count)} runs`
+            t("{label} : {value}", {
+              label: `${formatCurrency(bin.lower, currency, { compact: true })} → ${formatCurrency(bin.upper, currency, { compact: true })}`,
+              value: plural(bin.count, "{count} run", "{count} runs"),
+            })
           }
           height={200}
-          ariaLabel={`Histogramme de ${
-            measure === "profit" ? "profit" : "trésorerie"
-          } du mois ${month}`}
+          ariaLabel={t("Histogramme de {value} du mois {month}", { value: measure === "profit" ? t("profit") : t("trésorerie"), month })}
         />
       )}
     </section>

@@ -1,3 +1,4 @@
+import { getLocale, t } from "@see/i18n";
 import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
 
 import { leftPadFor, niceTicks, scale, serieStyle } from "./scale";
@@ -40,7 +41,7 @@ export type FanChartProps = {
 
 const MAX_GHOSTS = 3;
 
-const PROBABILITY_FORMAT = new Intl.NumberFormat("fr-FR", {
+const probabilityFormat = () => new Intl.NumberFormat(getLocale(), {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
@@ -66,8 +67,8 @@ export function FanChart({
   onSelectMonth,
   formatValue = (value) => String(value),
   formatMonth = (month) => `M${month}`,
-  formatProbability = (probability) => `${PROBABILITY_FORMAT.format(probability * 100)} %`,
-  title = "Éventail des résultats",
+  formatProbability = (probability) => `${probabilityFormat().format(probability * 100)} %`,
+  title = t("Éventail des résultats"),
   description,
   width = 640,
   height = 300,
@@ -222,7 +223,7 @@ export function FanChart({
           <strong>{title}</strong>
           {description ? <span className="viz__desc">{description}</span> : null}
         </figcaption>
-        <p className="viz__empty">Aucune bande P10–P90 disponible pour ce calcul.</p>
+        <p className="viz__empty">{t("Aucune bande P10–P90 disponible pour ce calcul.")}</p>
       </figure>
     );
   }
@@ -243,7 +244,7 @@ export function FanChart({
                 style={serieStyle(index + 1)}
                 aria-hidden="true"
               />
-              {`${ghost.label} · graine ${ghost.seed}`}
+              {`${ghost.label} · ${t("graine {seed}", { seed: ghost.seed })}`}
             </li>
           ))}
         </ul>
@@ -253,7 +254,7 @@ export function FanChart({
         className="viz__fan-nav"
         role="group"
         tabIndex={0}
-        aria-label={`${ariaLabel ?? title} — navigation clavier par mois`}
+        aria-label={t("{ariaLabel} — navigation clavier par mois", { ariaLabel: ariaLabel ?? title })}
         onKeyDown={handleGraphKey}
       >
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel ?? title} ref={svgRef}>
@@ -318,7 +319,7 @@ export function FanChart({
               style={serieStyle(index + 1)}
               d={fanLinePath(ghost.points, "p50", project)}
             >
-              <title>{`${ghost.label} — graine ${ghost.seed}`}</title>
+              <title>{`${ghost.label} — ${t("graine {seed}", { seed: ghost.seed })}`}</title>
             </path>
           ))}
 
@@ -366,7 +367,7 @@ export function FanChart({
                 aria-valuenow={threshold.value}
                 aria-valuetext={`${formatValue(threshold.value)}${
                   thresholdProbability === null
-                    ? " — probabilité non disponible"
+                    ? t(" — probabilité non disponible")
                     : ` — ${formatProbability(thresholdProbability)}`
                 }`}
                 onPointerDown={beginThresholdDrag}
@@ -384,7 +385,7 @@ export function FanChart({
               >
                 {`${threshold.label} · ${formatValue(threshold.value)}${
                   thresholdProbability === null
-                    ? " · non disponible"
+                    ? t(" · non disponible")
                     : ` · ${formatProbability(thresholdProbability)}`
                 }`}
               </text>
@@ -434,18 +435,18 @@ export function FanChart({
 
       {thresholdProbability !== null && threshold ? (
         <p className="viz__fan-readout">
-          {`P(trésorerie minimale < ${formatValue(threshold.value)}) = ${formatProbability(
+          {t("P(trésorerie minimale < {value}) = {thresholdProbability}", { value: formatValue(threshold.value), thresholdProbability: formatProbability(
             thresholdProbability,
-          )}`}
+          ) })}
         </p>
       ) : null}
 
       <details className="viz__table">
-        <summary>Données du graphique</summary>
+        <summary>{t("Données du graphique")}</summary>
         <table>
           <thead>
             <tr>
-              <th scope="col">Mois</th>
+              <th scope="col">{t("Mois")}</th>
               <th scope="col">P10</th>
               <th scope="col">P50</th>
               <th scope="col">P90</th>

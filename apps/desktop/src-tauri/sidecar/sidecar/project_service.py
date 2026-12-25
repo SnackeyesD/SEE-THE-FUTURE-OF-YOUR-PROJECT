@@ -104,16 +104,20 @@ def _advance(store: ProjectStore, project_id: str, target: str) -> None:
     )
 
 
+def mark_hypotheses_set(store: ProjectStore, project_id: str) -> None:
+    _advance(store, project_id, "hypotheses_set")
+
+
 def data(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
     project_id = _required_text(params, "projectId")
     store.projects.require(project_id)
-    scenarios = store.scenarios.list(project_id, limit=1)
-    runs = store.runs.list(project_id, limit=1)
+    scenario = store.scenarios.default(project_id)
+    run = store.runs.latest(project_id, scenario.id if scenario is not None else None)
     return {
         "projectId": project_id,
         "brief": _brief_payload(store.briefs.latest(project_id)),
-        "scenario": _scenario_payload(scenarios[0] if scenarios else None),
-        "run": _run_payload(store, runs[0] if runs else None),
+        "scenario": _scenario_payload(scenario),
+        "run": _run_payload(store, run),
     }
 
 
@@ -199,7 +203,8 @@ def save_scenario(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]
     return {"scenario": _scenario_payload(record)}
 
 
-def branch_scenario(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
+def branch_scenario(store: ProjectStore, params: dict[str, Any], *,
+                    created_at: str | None = None) -> dict[str, Any]:
     """Crée une branche depuis un scénario existant.
 
     Le parent reste intact : la branche porte ses propres hypothèses, son
@@ -257,6 +262,7 @@ def branch_scenario(store: ProjectStore, params: dict[str, Any]) -> dict[str, An
         payload,
         parent_id=parent.id,
         branch_label=label,
+        created_at=created_at,
     )
     _advance(store, project_id, "hypotheses_set")
     return {"scenario": _scenario_payload(record)}
@@ -468,7 +474,8 @@ def create_version(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any
             raise StorageValidationError("scenarioId doit être une chaîne non vide")
         record = _require_scenario(store, project_id, scenario_id.strip())
     else:
-        records = store.scenarios.list(project_id, limit=1)
+        default = store.scenarios.default(project_id)
+        records = [default] if default is not None else []
         if not records:
             raise StorageValidationError(
                 "aucun scénario enregistré: impossible de créer une version"
@@ -544,7 +551,8 @@ def simulate(
         if scenario_id is not None:
             scenario_payload = _require_scenario(store, project_id, scenario_id).scenario
         else:
-            existing = store.scenarios.list(project_id, limit=1)
+            default = store.scenarios.default(project_id)
+            existing = [default] if default is not None else []
             if not existing:
                 raise StorageValidationError(
                     "aucun scénario enregistré: définissez les hypothèses avant de simuler"
@@ -636,8 +644,7 @@ def _persist_result(
                 scenario=scenario_payload,
             )
     else:
-        scenarios = store.scenarios.list(project_id, limit=1)
-        record = scenarios[0] if scenarios else None
+        record = store.scenarios.default(project_id)
         if (
             record is None
             or create_scenario is True

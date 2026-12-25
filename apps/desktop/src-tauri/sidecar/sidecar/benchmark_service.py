@@ -22,6 +22,7 @@ from see_benchmarks import (
     checksum_bytes,
     load_public_key_set,
     load_signature,
+    resolve_place,
     verify_bytes,
 )
 from see_benchmarks.errors import BenchmarkError
@@ -85,6 +86,12 @@ class BenchmarkService:
         )
 
     def lookup(self, params: dict[str, Any]) -> dict[str, Any]:
+        params = dict(params)
+        place = params.pop("place", None)
+        if place and not params.get("country"):
+            resolved = resolve_place(str(place))
+            if resolved is not None:
+                params["country"], params["region"] = resolved
         try:
             query = BenchmarkQuery.model_validate(params)
         except ValidationError as error:
@@ -115,7 +122,7 @@ class BenchmarkService:
                     else date.today(),
                     country=record.country or "GLOBAL",
                     region=record.region,
-                    currency="XAF",
+                    currency="XXX",
                     sector=record.sector or "retail",
                     subsector=record.subsector,
                     value_count=record.value_count,

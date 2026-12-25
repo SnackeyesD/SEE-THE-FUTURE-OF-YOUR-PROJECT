@@ -4,7 +4,7 @@ Le moteur est le seul producteur de chiffres de simulation.
 Il ne dépend ni de l'UI, ni du réseau, ni d'un fournisseur IA.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.7.0"
 
 from .draws import DrawBank, DrawSlot
 from .errors import EngineError, SimulationCancelled, UnknownModelError
@@ -29,7 +29,7 @@ from .goal_seek import (
     Objective,
     goal_seek,
 )
-from .models import get_model
+from .models import get_model, unit_label
 from .progressive import (
     QUALITY_PROFILES,
     CancelToken,
@@ -132,5 +132,6 @@ __all__ = [
     "simulate",
     "surface",
     "to_camel",
+    "unit_label",
     "validate_explanation",
 ]

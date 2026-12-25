@@ -1,3 +1,4 @@
+import { t } from "@see/i18n";
 import type { Scenario, SimulationConfig } from "@see/protocol";
 import {
   createContext,
@@ -97,7 +98,7 @@ export function CockpitProvider({
       const before = store.getState().layout;
       if (sameLayout(before, next)) return;
       layout.dispatch({
-        label: "Disposition",
+        label: t("Disposition"),
         coalesceKey: "layout",
         undo: () => store.getState().setLayout(before),
         redo: () => store.getState().setLayout(next),

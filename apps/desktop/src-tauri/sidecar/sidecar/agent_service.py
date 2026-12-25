@@ -28,6 +28,7 @@ from agent_core import (
     validate_state,
 )
 from agent_core.tools.base import ToolRegistry
+from engine.models import MODELS, SimulationModel
 from providers import (
     ChatMessage,
     ChatRequest,
@@ -36,6 +37,7 @@ from providers import (
     estimate_tokens,
     estimate_usage,
 )
+from see_benchmarks import resolve_place
 from see_storage import AgentSession, ProjectStore, StorageValidationError
 
 from . import benchmark_service, provider_service
@@ -354,10 +356,10 @@ def _is_retry_of_last_message(thread: list[dict[str, Any]], message: str) -> boo
 def _latest_result(
     store: ProjectStore, project_id: str
 ) -> tuple[dict[str, Any] | None, str | None]:
-    runs = store.runs.list(project_id, limit=1)
-    if not runs:
+    scenario = store.scenarios.default(project_id)
+    run = store.runs.latest(project_id, scenario.id if scenario is not None else None)
+    if run is None:
         return None, None
-    run = runs[0]
     payload = run.result
     if payload is None and run.result_path is not None:
         try:
@@ -367,27 +369,23 @@ def _latest_result(
     return payload, run.id
 
 
-def _benchmark_hint(brief: dict[str, Any] | None, sector: str | None) -> dict[str, Any]:
-    geography = str((brief or {}).get("geography") or "").lower()
-    country = None
-    region = None
-    if "brazzaville" in geography:
-        country, region = "CG", "Brazzaville"
-    elif "bangui" in geography:
-        country, region = "CF", "Bangui"
-    elif "centrafrique" in geography or "rca" in geography:
-        country = "CF"
-    elif "congo" in geography:
-        country = "CG"
-    hint: dict[str, Any] = {
-        "sector": sector if sector in {"retail"} else "retail",
-        "subsector": "alimentation_generale",
-        "allowFallback": True,
-    }
-    if country is not None:
-        hint["country"] = country
-    if region is not None:
-        hint["region"] = region
+def _scenario_model(scenario: dict[str, Any] | None) -> SimulationModel | None:
+    name = (scenario or {}).get("model")
+    return MODELS.get(name) if isinstance(name, str) else None
+
+
+def _benchmark_hint(
+    brief: dict[str, Any] | None, scenario: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Pays du brief et secteur du modèle de calcul : ils priment sur le LLM."""
+    hint: dict[str, Any] = {"allowFallback": True}
+    place = resolve_place(str((brief or {}).get("geography") or ""))
+    if place is not None:
+        hint["country"], hint["region"] = place
+    model = _scenario_model(scenario)
+    if model is not None and model.benchmark_sector is not None:
+        hint["sector"] = model.benchmark_sector
+        hint["subsector"] = model.benchmark_subsector
     return hint
 
 
@@ -411,13 +409,13 @@ def _benchmark_query(
     payload: dict[str, Any],
     *,
     brief: dict[str, Any] | None,
-    sector: str | None,
+    scenario: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     query = dict(payload)
     indicator = query.get("indicator")
     if isinstance(indicator, str):
         query["indicator"] = _normalize_benchmark_indicator(indicator)
-    return {**query, **_benchmark_hint(brief, sector)}
+    return {**query, **_benchmark_hint(brief, scenario)}
 
 
 def _benchmark_unavailable(
@@ -601,8 +599,7 @@ async def _run_turn(
 
     brief_record = store.briefs.latest(project_id)
     brief = brief_record.content if brief_record is not None else None
-    scenarios = store.scenarios.list(project_id, limit=1)
-    scenario_record = scenarios[0] if scenarios else None
+    scenario_record = store.scenarios.default(project_id)
     scenario = scenario_record.scenario if scenario_record is not None else None
     latest_result, _ = _latest_result(store, project_id)
 
@@ -621,7 +618,10 @@ async def _run_turn(
 
     def save_scenario(content: dict[str, Any]) -> None:
         record = store.scenarios.add(
-            project_id, str(content.get("name", "Scénario")), "retail_depot", content
+            project_id,
+            str(content.get("name", "Scénario")),
+            str(content.get("model") or "retail_depot"),
+            content,
         )
         context.scenario = content
         context.scenario_id = record.id
@@ -643,10 +643,17 @@ async def _run_turn(
     benchmark_indicators = _benchmark_indicator_names()
 
     def query_benchmark(payload: dict[str, Any]) -> dict[str, Any]:
+        model = _scenario_model(context.scenario)
+        if model is not None and model.benchmark_sector is None:
+            return _benchmark_unavailable(
+                "aucun référentiel ne couvre ce modèle de calcul : estime la valeur "
+                "avec l'utilisateur et dis que c'est une estimation",
+                [],
+            )
         query = _benchmark_query(
             payload,
             brief=context.brief,
-            sector=project.sector,
+            scenario=context.scenario,
         )
         try:
             result = benchmark_service.get_service().lookup(query)
@@ -835,6 +842,13 @@ def turn(
         loop.close()
 
 
+def turn_running(project_id: str) -> bool:
+    """Vrai si l'agent interne travaille sur ce projet (ADR 0020)."""
+
+    with _running_lock:
+        return project_id in _running
+
+
 def cancel(params: dict[str, Any]) -> dict[str, Any]:
     """Annule le tour en cours d'un projet ; appelé depuis la boucle RPC."""
 
@@ -856,6 +870,7 @@ def cancel(params: dict[str, Any]) -> dict[str, Any]:
 __all__ = [
     "AgentError",
     "cancel",
+    "turn_running",
     "delete_permission",
     "export_trace",
     "list_permissions",
