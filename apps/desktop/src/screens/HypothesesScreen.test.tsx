@@ -1,7 +1,16 @@
 import type { Hypothesis, ScenarioRecord } from "@see/protocol";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const ipc = vi.hoisted(() => ({
+  ipcAvailable: true,
+  benchmarkLookup: vi.fn(),
+  listProfiles: vi.fn(),
+  listRoles: vi.fn(),
+  proposeModel: vi.fn(),
+}));
+vi.mock("../lib/ipc", () => ipc);
 
 import { modelInputs } from "../lib/models";
 import { project } from "../test/fixtures";
@@ -49,6 +58,16 @@ function view(scenario: ScenarioRecord | null, onSave = vi.fn().mockResolvedValu
   );
 }
 
+const choose = (title: string) =>
+  userEvent.click(screen.getByRole("button", { name: `Choisir ${title}` }));
+
+beforeEach(() => {
+  ipc.benchmarkLookup.mockReset().mockResolvedValue({ found: false, record: null });
+  ipc.listProfiles.mockReset().mockResolvedValue({ profiles: [] });
+  ipc.listRoles.mockReset().mockResolvedValue({ assignments: [] });
+  ipc.proposeModel.mockReset();
+});
+
 const price = () => screen.getAllByLabelText("Valeur")[1];
 const save = () => screen.getByRole("button", { name: "Enregistrer le scénario" });
 
@@ -88,6 +107,7 @@ describe("HypothesesScreen", () => {
 
   it("ne remplace pas la saisie en cours par le scénario d'un agent", async () => {
     const { rerender } = render(view(null));
+    await choose("Dépôt de revente");
     await userEvent.clear(price());
     await userEvent.type(price(), "800");
     rerender(view(record("b", ESTIMATE)));
@@ -106,6 +126,7 @@ describe("HypothesesScreen", () => {
   it("n'invente aucun montant : une hypothèse requise vide bloque l'enregistrement", async () => {
     const onSave = vi.fn().mockResolvedValue(true);
     render(view(null, onSave));
+    await choose("Dépôt de revente");
     expect(price()).toHaveValue("");
     await userEvent.click(save());
     expect(onSave).not.toHaveBeenCalled();
@@ -146,5 +167,98 @@ describe("HypothesesScreen", () => {
     render(view(service));
     expect(screen.getByText("Taux d'occupation maximal réaliste")).toBeTruthy();
     expect(screen.queryByText("Stock initial")).toBeNull();
+  });
+
+  it("montre les modèles et leur limite avant toute saisie d'un premier scénario", async () => {
+    render(view(null));
+    expect(screen.queryByRole("button", { name: "Enregistrer le scénario" })).toBeNull();
+    expect(screen.getAllByText(/^Limite :/)).toHaveLength(2);
+    await choose("Service");
+    expect(screen.getByText("Taux d'occupation maximal réaliste")).toBeTruthy();
+  });
+
+  it("choisit sans IA avec trois questions, et sait dire qu'aucun modèle ne convient", async () => {
+    render(view(null));
+    expect(screen.queryByRole("button", { name: "Demander à l'IA" })).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Que vendez-vous ?"), "service");
+    await userEvent.selectOptions(screen.getByLabelText(/limite vos ventes/), "capacity");
+    expect(screen.queryByText("Proposé")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText(/clients paient/), "purchase");
+    expect(screen.getAllByText("Proposé")).toHaveLength(1);
+    await userEvent.selectOptions(screen.getByLabelText(/clients paient/), "subscription");
+    expect(screen.queryByText("Proposé")).toBeNull();
+    expect(screen.getByText("Aucun modèle ne correspond à vos réponses")).toBeTruthy();
+  });
+
+  it("montre la proposition de l'IA sans rien choisir à la place de l'utilisateur", async () => {
+    const profile = { id: "x", projectId: project.id, provider: "ollama" };
+    ipc.listProfiles.mockResolvedValue({ profiles: [profile] });
+    ipc.listRoles.mockResolvedValue({
+      assignments: [{ role: "modeler", providerProfileId: "x", model: "m" }],
+    });
+    ipc.proposeModel.mockResolvedValueOnce({
+      status: "proposed", model: "service", reason: "Vous vendez des coupes.",
+      alternative: "retail_depot", unavailableReason: null,
+    });
+    render(view(null));
+    await userEvent.click(await screen.findByRole("button", { name: "Demander à l'IA" }));
+    expect(await screen.findByText("Vous vendez des coupes.")).toBeTruthy();
+    expect(screen.getByText("Autre choix possible : Dépôt de revente.")).toBeTruthy();
+    expect(screen.getAllByText("Proposé")).toHaveLength(1);
+    expect(ipc.proposeModel).toHaveBeenCalledWith({ projectId: project.id, profile, model: "m" });
+
+    ipc.proposeModel.mockResolvedValueOnce({
+      status: "unavailable", model: null, reason: null, alternative: null,
+      unavailableReason: "invalid_output",
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Demander à l'IA" }));
+    expect(await screen.findByText(/trois questions pour choisir/)).toBeTruthy();
+    expect(screen.queryByText("Proposé")).toBeNull();
+  });
+
+  it("change de modèle dans une branche, sans rien inventer", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    const source = record("a", ESTIMATE);
+    source.scenario.assumptions!.initial_cash = { value: 10_000, source: "banque", confidence: 0.9 };
+    source.scenario.events = [
+      { id: "stock", target: "loss_rate" },
+      { id: "cost", target: "unit_cost" },
+    ] as never;
+    const original = structuredClone(source);
+    render(view(source, onSave));
+    await userEvent.click(screen.getByRole("button", { name: "Changer de modèle" }));
+    expect(screen.getByRole("button", { name: "Choisir Dépôt de revente" })).toBeDisabled();
+    await choose("Service");
+
+    expect(screen.getByText(/Hypothèses reprises : Trésorerie initiale\./)).toBeTruthy();
+    expect(screen.getByText(/non repris : 1/)).toBeTruthy();
+    const keys = modelInputs("service").filter((input) => input.required).map((input) => input.key);
+    const fields = screen.getAllByLabelText("Valeur");
+    expect(fields[keys.indexOf("initial_cash")]).toHaveValue("10000");
+    for (const [index, key] of keys.entries()) {
+      if (key === "initial_cash") continue;
+      expect(fields[index]).toHaveValue("");
+    }
+    await userEvent.click(save());
+    expect(onSave).not.toHaveBeenCalled();
+    for (const [index, key] of keys.entries()) {
+      if (key !== "initial_cash") await userEvent.type(fields[index], key === "max_occupancy" ? "0.8" : "20");
+    }
+    await userEvent.click(save());
+    const [, content, branchFrom] = onSave.mock.calls[0];
+    expect(branchFrom).toBe("a");
+    expect(content.model).toBe("service");
+    expect(content.assumptions.initial_cash).toEqual({ value: 10_000, source: "banque", confidence: 0.9 });
+    expect(content.events).toEqual([{ id: "cost", target: "unit_cost" }]);
+    expect(source).toEqual(original);
+  });
+
+  it("revient au modèle enregistré si l'utilisateur renonce", async () => {
+    render(view(record("a", ESTIMATE)));
+    await userEvent.click(screen.getByRole("button", { name: "Changer de modèle" }));
+    await choose("Service");
+    await userEvent.click(screen.getByRole("button", { name: "Garder le modèle actuel" }));
+    expect(screen.queryByText("Taux d'occupation maximal réaliste")).toBeNull();
+    expect(price()).toHaveValue("600");
   });
 });

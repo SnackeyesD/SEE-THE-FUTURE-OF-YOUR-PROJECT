@@ -81,10 +81,10 @@ def server() -> McpServer:
 
 
 def approval_respond(approval_id: str, decision: str, remember: bool,
-                     journey: bool = False) -> dict[str, Any]:
+                     journey: bool = False, model: str | None = None) -> dict[str, Any]:
     from .gateway_proposals import broker
 
-    return {"recorded": broker.respond(approval_id, decision, remember, journey)}
+    return {"recorded": broker.respond(approval_id, decision, remember, journey, model)}
 
 
 def journey_list() -> dict[str, Any]:

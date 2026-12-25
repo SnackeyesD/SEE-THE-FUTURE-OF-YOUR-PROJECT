@@ -52,8 +52,14 @@ Deux options existent pour les deux modèles (**Afficher les options**) :
 - **Démarrage progressif** : part de la demande atteinte le premier mois, et mois où
   elle atteint 100 %.
 
-Pour l'instant, un projet « Service » se crée avec l'exemple **Salon de coiffure —
-Toronto** ou avec un agent IA.
+**Choisir un modèle** : dans **Hypothèses**, répondez à trois questions, ou cliquez sur
+**Demander à l'IA** si une IA est configurée pour le rôle modélisateur. Chaque modèle
+affiche sa limite, et l'app peut répondre qu'aucun ne convient. Vous décidez toujours.
+
+**Changer de modèle** crée une nouvelle branche : votre scénario actuel et ses résultats
+ne changent pas. Les hypothèses qui ont le même sens sont reprises, les autres sont à
+remplir. Quand un agent IA propose un modèle, vous pouvez en choisir un autre dans la
+fenêtre de validation : rien n'est écrit et l'agent refait sa proposition.
 
 ## 4. Explorer sans casser la référence
 

@@ -1,6 +1,6 @@
 # AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 # Source: packages/protocol/schema/messages.schema.json
-# Protocol version: 1.26.0
+# Protocol version: 1.27.0
 # Regenerate with: npm run protocol:generate
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-PROTOCOL_VERSION = "1.26.0"
+PROTOCOL_VERSION = "1.27.0"
 
 RequestId = int | str
 
@@ -88,6 +88,7 @@ MethodName = Literal[
     "simulation.run_params",
     "simulation.provenance",
     "simulation.explain",
+    "model.propose",
     "integrity.check",
     "storage.backup",
     "provider.catalog",
@@ -1724,6 +1725,8 @@ class GatewayToolProposeHypothesesInput(BaseModel):
     projectId: str
     scenarioId: str | None = None
     model: Literal["retail_depot", "service"] | None = None
+    modelReason: str | None = None
+    modelAlternative: Literal["retail_depot", "service"] | None = None
     changes: dict[str, dict[str, Any]]
 
 
@@ -1790,6 +1793,7 @@ class GatewayApprovalRequestParams(BaseModel):
     journeyAvailable: bool | None = None
     projectId: str | None = None
     projectName: str | None = None
+    modelChoice: dict[str, Any] | None = None
     sourceBranch: str | None = None
     branchLabel: str | None = None
     before: Scenario | None = None
@@ -1830,6 +1834,7 @@ class GatewayApprovalRespondParams(BaseModel):
     decision: Literal["accept", "refuse", "failed"]
     remember: bool | None = None
     journey: bool | None = None
+    model: Literal["retail_depot", "service"] | None = None
 
 
 class GatewayJourney(BaseModel):
@@ -2092,6 +2097,7 @@ class AgentPendingPermission(BaseModel):
     callId: str
     decision: AgentPermissionMode
     reason: str
+    once: bool | None = None
 
 
 class AgentToolEvent(BaseModel):
@@ -2642,6 +2648,32 @@ class Explanation(BaseModel):
     caveats: list[str]
 
 
+class ModelProposeParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projectId: str
+    profile: ProviderProfile | None = None
+    apiKey: str | None = None
+    model: str | None = None
+
+
+class ModelProposeResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["proposed", "none_fits", "unavailable"]
+    model: Literal["retail_depot", "service"] | None
+    reason: str | None
+    alternative: Literal["retail_depot", "service"] | None
+    unavailableReason: Literal[
+        "no_brief",
+        "no_provider",
+        "invalid_output",
+        "timeout",
+        "budget_exceeded",
+        "provider_error",
+    ] | None
+
+
 class SimulationExplainParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2916,7 +2948,20 @@ GATEWAY_TOOL_SCHEMAS: dict[str, Any] = json.loads(r"""{
           "retail_depot",
           "service"
         ],
-        "description": "Modèle de calcul (list_models), requis pour un projet sans scénario."
+        "description": "Modèle (list_models), requis sans scénario ; en changer crée une branche."
+      },
+      "modelReason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Pourquoi ce modèle ; requis s'il est nouveau."
+      },
+      "modelAlternative": {
+        "enum": [
+          "retail_depot",
+          "service"
+        ],
+        "description": "Autre modèle possible, s'il y en a un."
       },
       "changes": {
         "type": "object",

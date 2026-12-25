@@ -420,7 +420,8 @@ def _first(project_id: str, **changes: Any) -> dict[str, Any]:
                                 "distribution": {"kind": "uniform", "low": 1500, "high": 2500}},
     }
     merged = {key: value for key, value in {**base, **changes}.items() if value is not None}
-    return {"projectId": project_id, "model": "retail_depot", "changes": merged}
+    return {"projectId": project_id, "model": "retail_depot",
+            "modelReason": "Le projet achète puis revend", "changes": merged}
 
 
 def _empty_project(store: ProjectStore) -> str:
@@ -519,3 +520,84 @@ def test_later_proposals_keep_the_first_branch_and_the_estimate_label(
     costs = store.scenarios.get(second).scenario["assumptions"]["fixed_costs_monthly"]
     assert (costs["source"], costs["confidence"]) == (gateway_proposals.AGENT_ESTIMATE, 0.3)
     assert store.scenarios.default(project_id).id == first
+
+
+SERVICE = {
+    "unit_price": {"value": 1500, "certain": True}, "unit_cost": {"value": 250, "certain": True},
+    "wage_per_post_monthly": {"value": 90_000, "certain": True},
+    "fixed_costs_monthly": {"value": 180_000, "certain": True},
+    "demand_mean_monthly": {"value": 900, "certain": True},
+    "staff_count": {"value": 2, "certain": True},
+    "services_per_day": {"value": 20, "certain": True},
+    "working_days_monthly": {"value": 26, "certain": True},
+    "max_occupancy": {"value": 0.8, "certain": True},
+}
+
+
+class Chooser(App):
+    """Garde le projet mais choisit un autre modèle dans la fenêtre."""
+
+    def __init__(self, model: str) -> None:
+        super().__init__(None)
+        self.model = model
+
+    def __call__(self, method: str, params: dict[str, Any]) -> None:
+        super().__call__(method, params)
+        if method == "gateway.approval.request":
+            assert gateway_proposals.broker.respond(params["approvalId"], "refuse",
+                                                    model=self.model)
+
+
+def test_model_and_reason_are_shown_before_the_first_scenario(store: ProjectStore) -> None:
+    project_id = _empty_project(store)
+    before = _rows(store)
+    silent = App("accept")
+    arguments = _first(project_id)
+    del arguments["modelReason"]
+    refused = _call(_server(), "propose_hypotheses", arguments, silent)
+    assert "modelReason" in refused["content"][0]["text"] and silent.requests() == []
+
+    app = App("refuse")
+    _call(_server(), "propose_hypotheses",
+          {**_first(project_id), "modelAlternative": "service"}, app)
+    assert app.requests()[0]["modelChoice"] == {
+        "model": "retail_depot", "reason": "Le projet achète puis revend",
+        "alternative": "service"}
+    assert _rows(store) == before
+
+
+def test_choosing_another_model_writes_nothing_and_tells_the_agent(store: ProjectStore) -> None:
+    project_id = _empty_project(store)
+    before = _rows(store)
+    result = _call(_server(), "propose_hypotheses", _first(project_id), Chooser("service"))
+    data = result["structuredContent"]
+    assert result["isError"] is False
+    assert (data["status"], data["model"]) == ("autre modèle choisi", "service")
+    assert "staff_count" in {item["key"] for item in data["requiredInputs"]}
+    assert _rows(store) == before
+    assert store.gateway_journal.list()[0]["outcome"] == "autre modèle choisi"
+
+
+def test_changing_model_creates_a_branch_to_complete(store: ProjectStore) -> None:
+    project_id = _empty_project(store)
+    source = _call(_server(), "propose_hypotheses", _first(project_id),
+                   App("accept"))["structuredContent"]["branch"]["id"]
+    original = store.scenarios.get(source).scenario
+    change = {"projectId": project_id, "model": "service",
+              "modelReason": "Le projet vend des prestations"}
+    partial = {key: item for key, item in SERVICE.items() if key != "staff_count"}
+    missing = _call(_server(), "propose_hypotheses", {**change, "changes": partial}, App("accept"))
+    assert "staff_count" in missing["content"][0]["text"]
+
+    app = App("accept")
+    result = _call(_server(), "propose_hypotheses", {**change, "changes": SERVICE}, app)
+    assert result["isError"] is False, result
+    request = app.requests()[0]
+    assert request["modelChoice"]["model"] == "service"
+    assert request["before"]["model"] == "retail_depot"
+    created = store.scenarios.get(result["structuredContent"]["branch"]["id"])
+    assert (created.model, created.scenario["model"]) == ("service", "service")
+    assert (created.scenario["assumptions"]["initial_cash"]
+            == original["assumptions"]["initial_cash"])
+    assert store.scenarios.get(source).scenario == original
+    assert store.scenarios.default(project_id).id == source

@@ -51,7 +51,7 @@ import { useViewHotkeys } from "./hooks/useViewHotkeys";
 import { installCrashLogger, installTechnicalLogger } from "./lib/crashlog";
 import { toIpcError, type ErrorAction } from "./lib/errors";
 import { downloadBase64, downloadText } from "./lib/download";
-import { DEFAULT_MODEL } from "./lib/models";
+import { DEFAULT_MODEL, modelOf } from "./lib/models";
 import { BriefScreen } from "./screens/BriefScreen";
 import { BranchesScreen } from "./screens/BranchesScreen";
 import { TokenBoard } from "./components/TokenBoard";
@@ -66,6 +66,7 @@ import { SimulationScreen } from "./screens/SimulationScreen";
 import {
   agentState,
   agentTurn,
+  branchProjectScenario,
   buildReport,
   buildReportPdf,
   cancelAgentTurn,
@@ -764,11 +765,24 @@ export function App() {
   );
 
   const handleSaveScenario = useCallback(
-    async (name: string, scenario: Scenario) => {
+    async (name: string, scenario: Scenario, branchFrom?: string) => {
       if (!activeProject) return false;
       setBusy(true);
       setError("");
       try {
+        if (branchFrom) {
+          await branchProjectScenario({
+            projectId: activeProject.id,
+            scenarioId: branchFrom,
+            label: `Modèle ${modelOf(scenario.model)?.title ?? scenario.model}`,
+            name,
+            scenario,
+          });
+          setOpenedScenario(null);
+          await refreshWorkspace(activeProject.id);
+          pushLog("success", `Branche créée avec un autre modèle : « ${name} ».`);
+          return true;
+        }
         const saved = await saveProjectScenario({
           projectId: activeProject.id,
           name,

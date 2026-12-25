@@ -472,6 +472,7 @@ def list_models(arguments: dict[str, Any], _context: OptionalContext = None) -> 
                 "name": model.name,
                 "title": model.title,
                 "summary": model.summary,
+                "limitation": model.limitation,
                 "eventTargets": list(model.event_targets),
                 "inputs": [
                     {

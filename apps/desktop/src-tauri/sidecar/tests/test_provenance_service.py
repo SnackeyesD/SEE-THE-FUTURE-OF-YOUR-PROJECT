@@ -15,6 +15,7 @@ from engine import (
 )
 from see_storage import ProjectStore
 
+from sidecar import explain_service
 from sidecar.explain_service import ExplainService
 from sidecar.provenance_service import ProvenanceServiceError, build
 from sidecar.simulation_service import (
@@ -282,7 +283,7 @@ def test_explain_caches_successful_answers_per_project(service, store) -> None:
     assert len(explain._cache[project_id]) == 1
 
 
-def test_explain_repairs_invented_numbers(service, store) -> None:
+def test_explain_repairs_invented_numbers(service, store, monkeypatch) -> None:
     instance, job = service
     project_id = _attach_project(store, job)
     explain = ExplainService()
@@ -291,10 +292,10 @@ def test_explain_repairs_invented_numbers(service, store) -> None:
         '{"summary": "Ce chiffre provient du calcul.", "points": [], "caveats": []}',
     ]
 
-    async def fake_chat(*_args: Any):
+    async def fake_chat(*_args: Any, **_kwargs: Any):
         return answers.pop(0)
 
-    explain._chat = fake_chat  # type: ignore[method-assign]
+    monkeypatch.setattr(explain_service, "provider_text", fake_chat)
     profile = {
         "id": "profile-1",
         "projectId": project_id,
@@ -318,17 +319,17 @@ def test_explain_repairs_invented_numbers(service, store) -> None:
     assert validate_explanation(result["explanation"], result["provenance"]) == []
 
 
-def test_explain_falls_back_after_two_repairs(service, store) -> None:
+def test_explain_falls_back_after_two_repairs(service, store, monkeypatch) -> None:
     instance, job = service
     project_id = _attach_project(store, job)
     explain = ExplainService()
     calls: list[int] = []
 
-    async def fake_chat(*_args: Any):
+    async def fake_chat(*_args: Any, **_kwargs: Any):
         calls.append(1)
         return '{"summary": "Un chiffre inventé: 777 777.", "points": [], "caveats": []}'
 
-    explain._chat = fake_chat  # type: ignore[method-assign]
+    monkeypatch.setattr(explain_service, "provider_text", fake_chat)
     profile = {
         "id": "profile-1",
         "projectId": project_id,

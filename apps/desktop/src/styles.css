@@ -2555,6 +2555,23 @@ textarea:focus {
   gap: var(--sp-2);
 }
 
+.model-list {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.model-option strong {
+  margin-right: var(--sp-2);
+}
+
+.model-option {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
 .approval-brief {
   display: grid;
   gap: var(--sp-2);

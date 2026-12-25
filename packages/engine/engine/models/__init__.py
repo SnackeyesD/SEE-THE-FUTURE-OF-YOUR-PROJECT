@@ -10,6 +10,7 @@ from .base import (
     is_money,
     unit_label,
 )
+from .choice import FIT_QUESTIONS, CarriedScenario, carry_over
 from .retail_depot import RetailDepotModel
 from .service import ServiceModel
 
@@ -27,14 +28,17 @@ def get_model(name: str) -> SimulationModel:
 
 
 __all__ = [
+    "FIT_QUESTIONS",
     "INPUT_GROUPS",
     "MODELS",
     "BatchResult",
+    "CarriedScenario",
     "DeclaredModel",
     "InputSpec",
     "RetailDepotModel",
     "ServiceModel",
     "SimulationModel",
+    "carry_over",
     "get_model",
     "is_money",
     "unit_label",

@@ -15,6 +15,7 @@ from functools import wraps
 from typing import Any
 
 from agent_core import AgentError, scrub_secrets
+from engine.models import MODELS
 from providers import BudgetExceeded, ProviderError
 from pydantic import ValidationError
 from see_benchmarks.errors import BenchmarkError
@@ -28,6 +29,7 @@ from . import (
     benchmark_service,
     explain_service,
     gateway_service,
+    model_choice_service,
     project_service,
     provenance_service,
     provider_service,
@@ -47,7 +49,8 @@ MAX_MESSAGE_BYTES = 1024 * 1024
 # Méthodes dont la durée dépend d'un fournisseur IA : exécutées hors de la
 # boucle RPC pour que les autres requêtes restent servies pendant l'attente.
 BACKGROUND_METHODS = frozenset(
-    {"agent.turn", "provider.chat", "provider.test", "provider.models", "gateway.message"}
+    {"agent.turn", "provider.chat", "provider.test", "provider.models", "gateway.message",
+     "model.propose"}
 )
 BACKGROUND_WORKERS = 4
 
@@ -808,6 +811,11 @@ def agent_turn(params: dict[str, Any], context: RequestContext) -> dict[str, Any
     return agent_service.turn(get_store(), params, context.notify)
 
 
+@_storage_handler
+def model_propose(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return model_choice_service.propose(get_store(), params)
+
+
 def gateway_message(params: dict[str, Any], context: RequestContext) -> dict[str, Any]:
     connection_id = params.get("connectionId")
     message = params.get("message")
@@ -845,7 +853,11 @@ def gateway_approval_respond(params: dict[str, Any], _context: RequestContext) -
     journey = params.get("journey", False)
     if not isinstance(journey, bool):
         raise RpcError(INVALID_PARAMS, "journey doit être un booléen")
-    return gateway_service.approval_respond(approval_id, decision, remember, journey)
+    model = params.get("model")
+    if model is not None and (not isinstance(model, str) or model not in MODELS
+                              or decision != "refuse"):
+        raise RpcError(INVALID_PARAMS, "model exige refuse et un modèle connu")
+    return gateway_service.approval_respond(approval_id, decision, remember, journey, model)
 
 
 def gateway_journey_list(_params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
@@ -1048,6 +1060,7 @@ def default_handlers() -> dict[str, Handler]:
         "simulation.run_params": simulation_run_params,
         "simulation.provenance": simulation_provenance,
         "simulation.explain": simulation_explain,
+        "model.propose": model_propose,
         "integrity.check": integrity_check,
         "storage.backup": storage_backup,
         "provider.catalog": provider_catalog,

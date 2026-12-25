@@ -155,15 +155,9 @@ class AgentLoop:
                         tool_events=tool_events,
                         usage=usage,
                     )
-                if decision == "ask" and not _approved(call, approvals):
-                    pending_permissions = [
-                        PendingPermission(
-                            tool=call.name,
-                            call_id=call.id,
-                            decision="ask",
-                            reason="cet outil demande une autorisation explicite",
-                        )
-                    ]
+                required = self._permission(call, decision, context, approvals)
+                if required is not None:
+                    pending_permissions = [required]
                     self.trace.record(
                         "permission", {"tool": call.name, "decision": "ask"}, role=role
                     )
@@ -221,6 +215,35 @@ class AgentLoop:
             usage=usage,
         )
 
+    def _permission(
+        self,
+        call: ToolCall,
+        decision: PermissionMode,
+        context: ToolContext,
+        approvals: set[str],
+    ) -> PendingPermission | None:
+        """Accord à demander avant d'exécuter un appel, ou ``None``.
+
+        Le motif propre à un appel ne se contourne ni par une règle « toujours
+        autoriser », ni par l'accord donné à un autre appel du même outil.
+        """
+
+        reason = self.registry.review(call.name, call.arguments, context)
+        if reason is not None:
+            if call.id in approvals:
+                return None
+            return PendingPermission(
+                tool=call.name, call_id=call.id, decision="ask", reason=reason, once=True
+            )
+        if decision == "ask" and not _approved(call, approvals):
+            return PendingPermission(
+                tool=call.name,
+                call_id=call.id,
+                decision="ask",
+                reason="cet outil demande une autorisation explicite",
+            )
+        return None
+
     def _resolve_pending(
         self,
         conversation: list[ChatMessage],
@@ -254,20 +277,9 @@ class AgentLoop:
                     )
                 )
                 return "permission_denied", state_name, [], None
-            if decision == "ask" and not _approved(call, approvals):
-                return (
-                    "permission_required",
-                    state_name,
-                    [
-                        PendingPermission(
-                            tool=call.name,
-                            call_id=call.id,
-                            decision="ask",
-                            reason="cet outil demande une autorisation explicite",
-                        )
-                    ],
-                    last_event,
-                )
+            required = self._permission(call, decision, context, approvals)
+            if required is not None:
+                return "permission_required", state_name, [required], last_event
             outcome = self.registry.execute(
                 call.name,
                 call.arguments,

@@ -1,6 +1,6 @@
 import { EVENT_CATALOG_BY_TYPE, type Metrics, type Scenario, type ScenarioEvent } from "@see/protocol";
 
-import { inputLabel } from "./models";
+import { inputLabel, modelOf } from "./models";
 
 /**
  * Aplatissement et comparaison **purs** de scénarios (phase 13).
@@ -149,7 +149,8 @@ export function flattenScenario(scenario: Scenario): ScenarioLeaf[] {
     ["horizonMonths", "Horizon (mois)"],
     ["notes", "Notes"],
   ] as const) {
-    const value = (scenario as unknown as Record<string, unknown>)[field];
+    const raw = (scenario as unknown as Record<string, unknown>)[field];
+    const value = field === "model" && raw ? (modelOf(scenario.model)?.title ?? raw) : raw;
     if (value !== undefined) {
       leaves.push({ path: field, label, value });
     }

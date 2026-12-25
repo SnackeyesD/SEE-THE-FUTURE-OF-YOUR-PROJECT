@@ -214,6 +214,8 @@ class SimulationModel(Protocol):
     event_targets: tuple[str, ...]
     metrics: tuple[str, ...]
     sold_label: str
+    limitation: str
+    fits: Mapping[str, tuple[str, ...]]
     benchmark_sector: str | None
     benchmark_subsector: str | None
 
@@ -245,6 +247,10 @@ class DeclaredModel:
     metrics: tuple[str, ...] = ()
     sold_label: str = "unités"
     """Nom de ce qui est vendu, au pluriel."""
+    limitation: str = ""
+    """Limite principale, en une phrase, montrée avant de choisir le modèle."""
+    fits: Mapping[str, tuple[str, ...]] = {}
+    """Réponses du questionnaire (`FIT_QUESTIONS`) auxquelles le modèle convient."""
     benchmark_sector: str | None = None
     benchmark_subsector: str | None = None
 

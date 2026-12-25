@@ -46,8 +46,18 @@ export type ModelDeclaration = {
   metrics: string[];
   /** Nom de ce qui est vendu, au pluriel. */
   soldLabel: string;
+  /** Limite principale, à montrer avant de choisir le modèle. */
+  limitation: string;
+  /** Réponses du questionnaire auxquelles le modèle convient. */
+  fits: Record<string, string[]>;
   benchmarkSector: string | null;
   benchmarkSubsector: string | null;
+};
+
+export type FitQuestion = {
+  id: string;
+  label: string;
+  options: Array<{ id: string; label: string }>;
 };
 
 export const EVENT_CATALOG: EventCatalogEntry[] = [
@@ -243,6 +253,64 @@ export const INPUT_GROUPS: Array<{ id: string; label: string }> = [
   {
     "id": "finance",
     "label": "Finance"
+  }
+];
+
+/** Questionnaire pour choisir un modèle sans IA. */
+export const FIT_QUESTIONS: FitQuestion[] = [
+  {
+    "id": "sells",
+    "label": "Que vendez-vous ?",
+    "options": [
+      {
+        "id": "goods",
+        "label": "Des produits achetés puis revendus"
+      },
+      {
+        "id": "service",
+        "label": "Du temps, un savoir-faire ou des prestations"
+      },
+      {
+        "id": "made",
+        "label": "Des produits que je fabrique ou cuisine"
+      },
+      {
+        "id": "other",
+        "label": "Autre chose"
+      }
+    ]
+  },
+  {
+    "id": "limit",
+    "label": "Qu'est-ce qui limite vos ventes ?",
+    "options": [
+      {
+        "id": "stock",
+        "label": "Le stock disponible"
+      },
+      {
+        "id": "capacity",
+        "label": "Les personnes, les machines ou les horaires"
+      },
+      {
+        "id": "demand",
+        "label": "Seulement le nombre de clients"
+      }
+    ]
+  },
+  {
+    "id": "billing",
+    "label": "Comment vos clients paient-ils ?",
+    "options": [
+      {
+        "id": "purchase",
+        "label": "À chaque achat ou prestation"
+      },
+      {
+        "id": "subscription",
+        "label": "Par abonnement"
+      }
+    ]
   }
 ];
 
@@ -444,6 +512,19 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       "inventory_value"
     ],
     "soldLabel": "unités",
+    "limitation": "Un seul produit moyen ; ne compte ni la fabrication, ni la capacité de travail, ni les abonnements.",
+    "fits": {
+      "sells": [
+        "goods"
+      ],
+      "limit": [
+        "stock",
+        "demand"
+      ],
+      "billing": [
+        "purchase"
+      ]
+    },
     "benchmarkSector": "retail",
     "benchmarkSubsector": "alimentation_generale"
   },
@@ -640,6 +721,19 @@ export const MODEL_CATALOG: ModelDeclaration[] = [
       "capacity"
     ],
     "soldLabel": "prestations",
+    "limitation": "Une seule prestation moyenne ; ne compte ni le stock, ni les abonnements, et la demande refusée est perdue.",
+    "fits": {
+      "sells": [
+        "service"
+      ],
+      "limit": [
+        "capacity",
+        "demand"
+      ],
+      "billing": [
+        "purchase"
+      ]
+    },
     "benchmarkSector": null,
     "benchmarkSubsector": null
   }

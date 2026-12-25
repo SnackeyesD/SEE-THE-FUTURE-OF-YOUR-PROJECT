@@ -19,8 +19,10 @@ import {
   SelectField,
 } from "@see/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ModelChooser } from "../components/hypotheses/ModelChooser";
 import { formatDateTime } from "../lib/format";
 import { benchmarkLookup, ipcAvailable } from "../lib/ipc";
+import { changeModel } from "../lib/modelChoice";
 import {
   DEFAULT_MODEL,
   inputLabel,
@@ -28,6 +30,7 @@ import {
   modelInputs,
   modelOf,
   unitLabel,
+  type ModelName,
 } from "../lib/models";
 
 interface Props {
@@ -36,7 +39,8 @@ interface Props {
   scenario: ScenarioRecord | null;
   busy: boolean;
   error: string;
-  onSave: (name: string, scenario: Scenario) => Promise<boolean>;
+  /** `branchFrom` : le modèle a changé, le scénario d'origine reste intact. */
+  onSave: (name: string, scenario: Scenario, branchFrom?: string) => Promise<boolean>;
   onNext: () => void;
   onBack: () => void;
 }
@@ -115,8 +119,8 @@ function sameRows(a: Rows, b: Rows): boolean {
   );
 }
 
-function rowsFromScenario(scenario: Scenario | null): Rows {
-  const specs = modelInputs(scenario?.model);
+function rowsFromScenario(scenario: Scenario | null, model?: ModelName): Rows {
+  const specs = modelInputs(scenario?.model ?? model);
   const rows = defaultRows(specs);
   if (!scenario) return rows;
   for (const spec of specs) {
@@ -235,7 +239,20 @@ export function HypothesesScreen({
   onNext,
   onBack,
 }: Props) {
-  const modelName = scenario?.scenario.model ?? DEFAULT_MODEL;
+  /** Modèle choisi mais pas encore enregistré. */
+  const [chosen, setChosen] = useState<ModelName | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const savedModel = scenario?.scenario.model ?? null;
+  const modelName = chosen ?? savedModel ?? DEFAULT_MODEL;
+  const change = useMemo(
+    () =>
+      scenario && chosen && chosen !== scenario.scenario.model
+        ? changeModel(scenario.scenario, chosen)
+        : null,
+    [chosen, scenario],
+  );
+  /** Scénario qui remplit l'écran : l'enregistré, ou ce qu'un autre modèle en reprend. */
+  const base = change?.scenario ?? scenario?.scenario ?? null;
   const model = modelOf(modelName);
   const specs = modelInputs(modelName);
   const [name, setName] = useState(scenario?.name ?? `${project.name} — base`);
@@ -258,6 +275,8 @@ export function HypothesesScreen({
   });
   const typed = useRef({ name, rows });
   typed.current = { name, rows };
+  const pickedModel = useRef(chosen);
+  pickedModel.current = chosen;
   const [incoming, setIncoming] = useState(false);
 
   const load = useCallback(() => {
@@ -273,14 +292,31 @@ export function HypothesesScreen({
     setSavedProvenance(provenance);
     setApplied(new Set(Object.keys(provenance)));
     setIncoming(false);
+    setChosen(null);
+    setChoosing(false);
   }, [scenario, project.id, project.name]);
+
+  const choose = (model: ModelName) => {
+    const next =
+      scenario && model !== savedModel ? changeModel(scenario.scenario, model).scenario : null;
+    const provenance = provenanceFromScenario(next);
+    setChosen(model);
+    setChoosing(false);
+    setLocalError("");
+    setRows(rowsFromScenario(next, model));
+    setSavedProvenance(provenance);
+    setApplied(new Set(Object.keys(provenance)));
+  };
 
   // Une saisie en cours n'est jamais remplacée par le scénario d'un agent.
   useEffect(() => {
     const current = typed.current;
     const untouched =
+      pickedModel.current === null &&
       current.name === loaded.current.name && sameRows(current.rows, loaded.current.rows);
-    const ownSave = sameRows(current.rows, rowsFromScenario(scenario?.scenario ?? null));
+    const sameModel =
+      pickedModel.current === null || pickedModel.current === scenario?.scenario.model;
+    const ownSave = sameModel && sameRows(current.rows, rowsFromScenario(scenario?.scenario ?? null));
     if (loaded.current.projectId !== project.id || untouched || ownSave) load();
     else setIncoming(true);
   }, [load, project.id, scenario]);
@@ -380,7 +416,7 @@ export function HypothesesScreen({
     setApplied(new Set(Object.keys(benchmarks)));
   };
 
-  const savedRows = useMemo(() => rowsFromScenario(scenario?.scenario ?? null), [scenario]);
+  const savedRows = useMemo(() => rowsFromScenario(base, modelName), [base, modelName]);
 
   const assumptions = useMemo(() => {
     const result: Record<string, Hypothesis> = {};
@@ -390,7 +426,7 @@ export function HypothesesScreen({
       if (!row) continue;
       const value = parseNumber(row.value);
       if (!Number.isFinite(value)) continue;
-      const saved = scenario?.scenario.assumptions?.[spec.key];
+      const saved = base?.assumptions?.[spec.key];
       // Une option commune laissée telle quelle n'entre pas dans le scénario.
       if (spec.option && !saved && sameRow(row, untouched[spec.key])) continue;
       const sameReference = applied.has(spec.key) === (saved?.provenance?.kind === "benchmark");
@@ -420,7 +456,7 @@ export function HypothesesScreen({
       };
     }
     return result;
-  }, [applied, benchmarks, incoming, rows, savedProvenance, savedRows, scenario, specs]);
+  }, [applied, base, benchmarks, incoming, rows, savedProvenance, savedRows, specs]);
 
   const validate = (): string => {
     for (const spec of specs) {
@@ -463,7 +499,7 @@ export function HypothesesScreen({
     setLocalError("");
     // Les événements et la saisonnalité sont édités dans le cockpit : un
     // enregistrement depuis les hypothèses ne doit jamais les effacer.
-    const existing = scenario?.scenario ?? null;
+    const existing = base;
     const events = existing?.events ?? [];
     const content: Scenario = {
       schemaVersion: events.length > 0 ? "1.1.0" : (existing?.schemaVersion ?? "1.0.0"),
@@ -476,11 +512,14 @@ export function HypothesesScreen({
       seasonality: existing?.seasonality ?? null,
       notes: existing?.notes ?? "Hypothèses saisies dans l'interface.",
     };
-    return onSave(name.trim(), content);
+    return change && scenario
+      ? onSave(name.trim(), content, scenario.id)
+      : onSave(name.trim(), content);
   };
 
   const visible = showOptional ? specs : specs.filter((spec) => spec.required);
   const message = localError || error;
+  const showChooser = choosing || (!scenario && !chosen);
   const hasBenchmarks = Object.keys(benchmarks).length > 0;
 
   return (
@@ -511,149 +550,190 @@ export function HypothesesScreen({
 
       {message ? <InlineAlert tone="danger" title="Action impossible">{message}</InlineAlert> : null}
 
-      <Card>
-        <CardHeader
-          eyebrow="Scénario"
-          title="Nom et périmètre"
-          description={`${model?.summary ?? ""} Horizon : ${scope.horizonMonths} mois.`}
+      {showChooser ? (
+        <ModelChooser
+          projectId={project.id}
+          current={chosen ?? savedModel}
+          disabled={busy}
+          onChoose={choose}
+          onCancel={choosing ? () => setChoosing(false) : undefined}
         />
-        <div className="ui-field-grid">
-          <Field label="Nom du scénario" value={name} onChange={(event) => setName(event.target.value)} />
-          <Field label="Modèle" value={model?.title ?? modelName} readOnly />
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader
-          eyebrow="Variables"
-          title="Hypothèses du moteur"
-          action={
-            <div className="ui-actions">
-              <Button
-                variant="ghost"
-                size="small"
-                onClick={applyAllBenchmarks}
-                disabled={!hasBenchmarks}
-              >
-                Appliquer les références
+      ) : (
+        <>
+          {change ? (
+            <InlineAlert tone="warn" title={`Nouvelle branche avec le modèle « ${model?.title} »`}>
+              <p>
+                {change.kept.length > 0
+                  ? `Hypothèses reprises : ${change.kept.map((key) => inputLabel(modelName, key)).join(", ")}.`
+                  : "Aucune hypothèse n'a le même sens dans ce modèle."}{" "}
+                Complétez les autres. Votre scénario actuel ne change pas.
+              </p>
+              {change.droppedEvents > 0 ? (
+                <p>
+                  Événements sans équivalent dans ce modèle, non repris : {change.droppedEvents}.
+                </p>
+              ) : null}
+              <Button variant="ghost" size="small" onClick={load} disabled={busy}>
+                Garder le modèle actuel
               </Button>
-              <Button variant="ghost" size="small" onClick={() => setShowOptional((value) => !value)}>
-                {showOptional ? "Masquer les options" : "Afficher les options"}
+            </InlineAlert>
+          ) : null}
+
+          <Card>
+            <CardHeader
+              eyebrow="Scénario"
+              title="Nom et périmètre"
+              description={`${model?.summary ?? ""} Horizon : ${scope.horizonMonths} mois.`}
+              action={
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() => setChoosing(true)}
+                  disabled={busy}
+                >
+                  Changer de modèle
+                </Button>
+              }
+            />
+            <div className="ui-field-grid">
+              <Field label="Nom du scénario" value={name} onChange={(event) => setName(event.target.value)} />
+              <Field label="Modèle" value={model?.title ?? modelName} readOnly />
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader
+              eyebrow="Variables"
+              title="Hypothèses du moteur"
+              action={
+                <div className="ui-actions">
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    onClick={applyAllBenchmarks}
+                    disabled={!hasBenchmarks}
+                  >
+                    Appliquer les références
+                  </Button>
+                  <Button variant="ghost" size="small" onClick={() => setShowOptional((value) => !value)}>
+                    {showOptional ? "Masquer les options" : "Afficher les options"}
+                  </Button>
+                </div>
+              }
+            />
+            <div className="assumption-list">
+              {visible.map((spec) => {
+                const row = rows[spec.key];
+                if (!row) return null;
+                const record = benchmarks[spec.key];
+                const isApplied = applied.has(spec.key);
+                return (
+                  <div className="assumption-row" key={spec.key}>
+                    <div className="assumption-row__label">
+                      <strong>{spec.label}</strong>
+                      <span className="ui-muted">{unitLabel(spec.unit, scope.currency)}{spec.required ? " · requis" : ""}</span>
+                      {record ? (
+                        <div className="ui-actions">
+                          <Badge tone="accent">référence signée</Badge>
+                          <span className="ui-muted">
+                            {record.reliability} · {record.freshness} · {record.sourceDate}
+                          </span>
+                          {record.fallback !== "none" ? (
+                            <Badge tone="warn">fallback {record.fallback}</Badge>
+                          ) : null}
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            onClick={() => applyBenchmark(spec.key)}
+                          >
+                            {isApplied ? "Appliquée" : "Utiliser"}
+                          </Button>
+                        </div>
+                      ) : isApplied && savedProvenance[spec.key] ? (
+                        <Badge tone="accent">référence enregistrée</Badge>
+                      ) : null}
+                    </div>
+                    <Field
+                      label="Valeur"
+                      value={row.value}
+                      inputMode="decimal"
+                      onChange={(event) => update(spec.key, { value: event.target.value })}
+                    />
+                    <SelectField
+                      label="Distribution"
+                      value={row.kind}
+                      onChange={(event) => {
+                        const kind = event.target.value;
+                        const spread =
+                          kind === "lognormal"
+                            ? { spread: "0.1" }
+                            : kind === "normal" && row.kind === "lognormal"
+                              ? { spread: String(Number((parseNumber(row.value) * 0.1).toFixed(4))) }
+                              : {};
+                        const usual = bounds(parseNumber(row.value));
+                        update(spec.key, {
+                          kind,
+                          low: row.low || usual.low,
+                          high: row.high || usual.high,
+                          spread: row.spread || usual.spread,
+                          ...spread,
+                        });
+                      }}
+                    >
+                      {DISTRIBUTIONS.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </SelectField>
+                    {row.kind === "uniform" || row.kind === "triangular" ? (
+                      <>
+                        <Field
+                          label="Borne basse"
+                          value={row.low}
+                          inputMode="decimal"
+                          onChange={(event) => update(spec.key, { low: event.target.value })}
+                        />
+                        <Field
+                          label="Borne haute"
+                          value={row.high}
+                          inputMode="decimal"
+                          onChange={(event) => update(spec.key, { high: event.target.value })}
+                        />
+                      </>
+                    ) : null}
+                    {row.kind === "normal" || row.kind === "lognormal" ? (
+                      <Field
+                        label={row.kind === "normal" ? "Écart-type" : "Sigma (0,1 ≈ 10 %)"}
+                        value={row.spread}
+                        inputMode="decimal"
+                        onChange={(event) => update(spec.key, { spread: event.target.value })}
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          <Card>
+            <div className="ui-actions ui-actions--end">
+              <Button variant="ghost" onClick={onBack} disabled={busy}>
+                Retour au brief
+              </Button>
+              <Button variant="secondary" onClick={() => void save()} disabled={busy}>
+                Enregistrer le scénario
+              </Button>
+              <Button
+                onClick={() => void save().then((saved) => (saved ? onNext() : undefined))}
+                disabled={busy}
+              >
+                Enregistrer et simuler
               </Button>
             </div>
-          }
-        />
-        <div className="assumption-list">
-          {visible.map((spec) => {
-            const row = rows[spec.key];
-            if (!row) return null;
-            const record = benchmarks[spec.key];
-            const isApplied = applied.has(spec.key);
-            return (
-              <div className="assumption-row" key={spec.key}>
-                <div className="assumption-row__label">
-                  <strong>{spec.label}</strong>
-                  <span className="ui-muted">{unitLabel(spec.unit, scope.currency)}{spec.required ? " · requis" : ""}</span>
-                  {record ? (
-                    <div className="ui-actions">
-                      <Badge tone="accent">référence signée</Badge>
-                      <span className="ui-muted">
-                        {record.reliability} · {record.freshness} · {record.sourceDate}
-                      </span>
-                      {record.fallback !== "none" ? (
-                        <Badge tone="warn">fallback {record.fallback}</Badge>
-                      ) : null}
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        onClick={() => applyBenchmark(spec.key)}
-                      >
-                        {isApplied ? "Appliquée" : "Utiliser"}
-                      </Button>
-                    </div>
-                  ) : isApplied && savedProvenance[spec.key] ? (
-                    <Badge tone="accent">référence enregistrée</Badge>
-                  ) : null}
-                </div>
-                <Field
-                  label="Valeur"
-                  value={row.value}
-                  inputMode="decimal"
-                  onChange={(event) => update(spec.key, { value: event.target.value })}
-                />
-                <SelectField
-                  label="Distribution"
-                  value={row.kind}
-                  onChange={(event) => {
-                    const kind = event.target.value;
-                    const spread =
-                      kind === "lognormal"
-                        ? { spread: "0.1" }
-                        : kind === "normal" && row.kind === "lognormal"
-                          ? { spread: String(Number((parseNumber(row.value) * 0.1).toFixed(4))) }
-                          : {};
-                    const usual = bounds(parseNumber(row.value));
-                    update(spec.key, {
-                      kind,
-                      low: row.low || usual.low,
-                      high: row.high || usual.high,
-                      spread: row.spread || usual.spread,
-                      ...spread,
-                    });
-                  }}
-                >
-                  {DISTRIBUTIONS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </SelectField>
-                {row.kind === "uniform" || row.kind === "triangular" ? (
-                  <>
-                    <Field
-                      label="Borne basse"
-                      value={row.low}
-                      inputMode="decimal"
-                      onChange={(event) => update(spec.key, { low: event.target.value })}
-                    />
-                    <Field
-                      label="Borne haute"
-                      value={row.high}
-                      inputMode="decimal"
-                      onChange={(event) => update(spec.key, { high: event.target.value })}
-                    />
-                  </>
-                ) : null}
-                {row.kind === "normal" || row.kind === "lognormal" ? (
-                  <Field
-                    label={row.kind === "normal" ? "Écart-type" : "Sigma (0,1 ≈ 10 %)"}
-                    value={row.spread}
-                    inputMode="decimal"
-                    onChange={(event) => update(spec.key, { spread: event.target.value })}
-                  />
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      <Card>
-        <div className="ui-actions ui-actions--end">
-          <Button variant="ghost" onClick={onBack} disabled={busy}>
-            Retour au brief
-          </Button>
-          <Button variant="secondary" onClick={() => void save()} disabled={busy}>
-            Enregistrer le scénario
-          </Button>
-          <Button
-            onClick={() => void save().then((saved) => (saved ? onNext() : undefined))}
-            disabled={busy}
-          >
-            Enregistrer et simuler
-          </Button>
-        </div>
-      </Card>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

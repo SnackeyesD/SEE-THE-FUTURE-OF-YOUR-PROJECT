@@ -14,7 +14,8 @@ def build_sensitivity(
 
     for key in sorted(samples):
         values = samples[key]
-        if profit_std == 0.0 or float(values.std(ddof=0)) == 0.0:
+        # L'écart-type d'une constante comme 0,8 vaut ~1e-16, pas 0 : comparer les bornes.
+        if profit_std == 0.0 or values.min() == values.max():
             correlation = 0.0
         else:
             correlation = float(np.corrcoef(values, profit)[0, 1])

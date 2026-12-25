@@ -131,6 +131,11 @@ class RetailDepotModel(DeclaredModel):
         "reorder_lead_time_months",
     )
     metrics = STOCK_METRICS
+    limitation = (
+        "Un seul produit moyen ; ne compte ni la fabrication, ni la capacité de travail, "
+        "ni les abonnements."
+    )
+    fits = {"sells": ("goods",), "limit": ("stock", "demand"), "billing": ("purchase",)}
     benchmark_sector = "retail"
     benchmark_subsector = "alimentation_generale"
 

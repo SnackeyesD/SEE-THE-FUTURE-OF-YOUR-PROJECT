@@ -121,6 +121,11 @@ class ServiceModel(DeclaredModel):
     event_targets = ("unit_cost", "fixed_costs_monthly", "demand_mean_monthly")
     metrics = CAPACITY_METRICS
     sold_label = "prestations"
+    limitation = (
+        "Une seule prestation moyenne ; ne compte ni le stock, ni les abonnements, et la "
+        "demande refusée est perdue."
+    )
+    fits = {"sells": ("service",), "limit": ("capacity", "demand"), "billing": ("purchase",)}
 
     def break_even(self, samples: Mapping[str, np.ndarray]) -> BreakEven:
         mean_price = float(samples["unit_price"].mean())

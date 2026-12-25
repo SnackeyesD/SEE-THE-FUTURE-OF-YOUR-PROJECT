@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -93,6 +93,7 @@
         "simulation.run_params",
         "simulation.provenance",
         "simulation.explain",
+        "model.propose",
         "integrity.check",
         "storage.backup",
         "provider.catalog",
@@ -2492,7 +2493,9 @@
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "scenarioId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Branche source ; par défaut la branche active." },
-        "model": { "enum": ["retail_depot", "service"], "description": "Modèle de calcul (list_models), requis pour un projet sans scénario." },
+        "model": { "enum": ["retail_depot", "service"], "description": "Modèle (list_models), requis sans scénario ; en changer crée une branche." },
+        "modelReason": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Pourquoi ce modèle ; requis s'il est nouveau." },
+        "modelAlternative": { "enum": ["retail_depot", "service"], "description": "Autre modèle possible, s'il y en a un." },
         "changes": { "type": "object", "minProperties": 1, "maxProperties": 30, "description": "Hypothèses par clé (get_project, list_models).", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "number" }, "min": { "type": "number" }, "max": { "type": "number" }, "distribution": { "type": "object", "description": "Loi : kind et ses paramètres (list_models)." }, "certain": { "type": "boolean", "description": "true si la valeur est connue avec certitude (sans loi)." }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "source": { "type": "string", "maxLength": 500 }, "description": { "type": "string", "maxLength": 2000 } } } }
       }
     },
@@ -2578,6 +2581,17 @@
         "journeyAvailable": { "type": "boolean", "description": "Un accord de parcours peut être donné (ADR 0024)." },
         "projectId": { "type": "string" },
         "projectName": { "type": "string" },
+        "modelChoice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "reason"],
+          "description": "Modèle proposé et raison donnée par l'agent ; toujours validé (ADR 0027).",
+          "properties": {
+            "model": { "enum": ["retail_depot", "service"] },
+            "reason": { "type": "string" },
+            "alternative": { "enum": ["retail_depot", "service"] }
+          }
+        },
         "sourceBranch": { "type": "string" },
         "branchLabel": { "type": "string" },
         "before": { "$ref": "#/definitions/Scenario" },
@@ -2625,7 +2639,8 @@
         "approvalId": { "type": "string", "minLength": 1 },
         "decision": { "enum": ["accept", "refuse", "failed"], "description": "failed : l'application n'a pas pu exécuter l'action acceptée (export)." },
         "remember": { "type": "boolean", "description": "Toujours autoriser cet outil pour ce client." },
-        "journey": { "type": "boolean", "description": "Accord de parcours sur ce projet : 1 h, 20 écritures (ADR 0024)." }
+        "journey": { "type": "boolean", "description": "Accord de parcours sur ce projet : 1 h, 20 écritures (ADR 0024)." },
+        "model": { "enum": ["retail_depot", "service"], "description": "Avec refuse : modèle choisi par l'utilisateur à la place de celui proposé. Rien n'est écrit." }
       }
     },
     "GatewayJourney": {
@@ -2970,7 +2985,8 @@
         "tool": { "type": "string" },
         "callId": { "type": "string" },
         "decision": { "$ref": "#/$defs/AgentPermissionMode" },
-        "reason": { "type": "string" }
+        "reason": { "type": "string" },
+        "once": { "type": "boolean", "description": "Accord propre à cet appel : ne peut pas être mémorisé." }
       }
     },
     "AgentToolEvent": {
@@ -3801,6 +3817,30 @@
           "items": { "$ref": "#/$defs/ExplanationPoint" }
         },
         "caveats": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ModelProposeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId"],
+      "properties": {
+        "projectId": { "type": "string" },
+        "profile": { "$ref": "#/$defs/ProviderProfile" },
+        "apiKey": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "model": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Modèle du fournisseur IA." }
+      }
+    },
+    "ModelProposeResult": {
+      "description": "Proposition de modèle de calcul (ADR 0027). unavailable : l'application propose le questionnaire.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "model", "reason", "alternative", "unavailableReason"],
+      "properties": {
+        "status": { "enum": ["proposed", "none_fits", "unavailable"] },
+        "model": { "anyOf": [{ "enum": ["retail_depot", "service"] }, { "type": "null" }] },
+        "reason": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "alternative": { "anyOf": [{ "enum": ["retail_depot", "service"] }, { "type": "null" }] },
+        "unavailableReason": { "anyOf": [{ "enum": ["no_brief", "no_provider", "invalid_output", "timeout", "budget_exceeded", "provider_error"] }, { "type": "null" }] }
       }
     },
     "SimulationExplainParams": {

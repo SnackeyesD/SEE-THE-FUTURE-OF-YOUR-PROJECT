@@ -468,6 +468,11 @@ async fn simulation_explain(state: ManagerState<'_>, params: Value) -> Result<Va
 }
 
 #[tauri::command]
+async fn model_propose(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request_with_key(&state, "model.propose", params).await
+}
+
+#[tauri::command]
 async fn provider_call(
     state: ManagerState<'_>,
     method: String,
@@ -995,6 +1000,7 @@ pub fn run() {
             simulation_run_params,
             simulation_provenance,
             simulation_explain,
+            model_propose,
             agent_call,
             agent_turn,
             sandbox_call,

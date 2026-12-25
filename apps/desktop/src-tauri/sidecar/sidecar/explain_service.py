@@ -209,6 +209,66 @@ class _CacheEntry:
     repaired: bool
 
 
+async def provider_text(
+    store: ProjectStore,
+    project_id: str,
+    profile: dict[str, Any],
+    model: str,
+    api_key: str | None,
+    messages: list[ChatMessage],
+    *,
+    kind: str = "explain",
+) -> str:
+    """Réponse texte d'un fournisseur, avec contrôle et suivi du budget."""
+
+    provider = str(profile["provider"])
+    request = ChatRequest(
+        model=model,
+        messages=messages,
+        temperature=0.2,
+        max_tokens=1_200,
+        response_format="text",
+    )
+    provider_service.assert_budget(
+        store, project_id, provider=provider, request=request
+    )
+    adapter = create_adapter(
+        provider,
+        base_url=profile.get("baseUrl"),
+        api_key=api_key,
+    )
+    parts: list[str] = []
+    usage = None
+    try:
+        async for event in adapter.chat(request):
+            if event.type == "text_delta" and event.text:
+                parts.append(event.text)
+            elif event.type == "usage" and event.usage is not None:
+                usage = event.usage
+    finally:
+        await adapter.aclose()
+    text = "".join(parts)
+    if usage is None:
+        capabilities = capabilities_for(provider, model)
+        usage = estimate_usage(
+            capabilities,
+            input_tokens=sum(
+                estimate_tokens(message.content) for message in messages
+            ),
+            output_tokens=estimate_tokens(text),
+        )
+    store.usage.add(
+        project_id,
+        kind,
+        provider_profile_id=profile.get("id"),
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        cost_micros=usage.cost_micros,
+        metadata={"provider": provider, "model": model},
+    )
+    return text
+
+
 class ExplainService:
     """Explications vérifiées, avec cache mémoire et repli déterministe."""
 
@@ -401,7 +461,7 @@ class ExplainService:
             ),
         ]
         for attempt in range(MAX_REPAIRS + 1):
-            text = await self._chat(
+            text = await provider_text(
                 store,
                 project_id,
                 profile,
@@ -434,62 +494,6 @@ class ExplainService:
                 )
             )
         return None
-
-    async def _chat(
-        self,
-        store: ProjectStore,
-        project_id: str,
-        profile: dict[str, Any],
-        model: str,
-        api_key: str | None,
-        messages: list[ChatMessage],
-    ) -> str:
-        provider = str(profile["provider"])
-        request = ChatRequest(
-            model=model,
-            messages=messages,
-            temperature=0.2,
-            max_tokens=1_200,
-            response_format="text",
-        )
-        provider_service.assert_budget(
-            store, project_id, provider=provider, request=request
-        )
-        adapter = create_adapter(
-            provider,
-            base_url=profile.get("baseUrl"),
-            api_key=api_key,
-        )
-        parts: list[str] = []
-        usage = None
-        try:
-            async for event in adapter.chat(request):
-                if event.type == "text_delta" and event.text:
-                    parts.append(event.text)
-                elif event.type == "usage" and event.usage is not None:
-                    usage = event.usage
-        finally:
-            await adapter.aclose()
-        text = "".join(parts)
-        if usage is None:
-            capabilities = capabilities_for(provider, model)
-            usage = estimate_usage(
-                capabilities,
-                input_tokens=sum(
-                    estimate_tokens(message.content) for message in messages
-                ),
-                output_tokens=estimate_tokens(text),
-            )
-        store.usage.add(
-            project_id,
-            "explain",
-            provider_profile_id=profile.get("id"),
-            input_tokens=usage.input_tokens,
-            output_tokens=usage.output_tokens,
-            cost_micros=usage.cost_micros,
-            metadata={"provider": provider, "model": model},
-        )
-        return text
 
     # ------------------------------------------------------------------
     # Cache et repli

@@ -104,6 +104,7 @@ class PendingPermission(AgentModel):
     call_id: str
     decision: PermissionMode
     reason: str
+    once: bool = False
 
 
 class ToolEvent(AgentModel):

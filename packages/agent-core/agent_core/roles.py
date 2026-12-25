@@ -8,7 +8,7 @@ from providers import ChatMessage
 
 from .models import AgentRoleName, JourneyStateName
 
-PROMPT_VERSION = "2026.12.1"
+PROMPT_VERSION = "2026.12.2"
 
 _COMMON = """Tu participes à See The Future, un outil qui aide à évaluer une idée de business.
 Règles absolues :
@@ -32,7 +32,10 @@ confirmés par l'utilisateur. Ne passe pas aux hypothèses avant que le brief so
     "modeler": """Rôle : modélisateur.
 Objectif : transformer un brief validé en hypothèses chiffrées explicites. Chaque hypothèse
 doit avoir une valeur, une source ou une justification, et une distribution quand
-l'incertitude est réelle. Utilise set_hypotheses. Ne lance une simulation qu'avec des
+l'incertitude est réelle. Choisis d'abord le modèle de calcul d'après ce qui est vendu, ce qui
+limite les ventes et la façon dont le client paie, et donne ta raison en une phrase dans
+modelReason. Si aucun modèle ne convient, dis-le et arrête-toi : n'en approche pas un.
+L'utilisateur garde ou change ce choix. Utilise set_hypotheses. Ne lance une simulation qu'avec des
 hypothèses valides. Tous les résultats numériques doivent venir de run_simulation.""",
     "narrator": """Rôle : narrateur.
 Objectif : expliquer les résultats produits par le moteur, sans recalculer ni inventer de
@@ -73,8 +76,10 @@ _EXTERNAL_ROLE_PROMPTS: dict[ExternalRole, str] = {
 4. Quand missingFields est vide, résume, invite l'utilisateur à relire et valider le brief dans
    l'application, puis passe au rôle modeler.""",
     "modeler": """Déroulé :
-1. Lis get_project, puis list_models pour les hypothèses attendues et les lois. Si l'activité ne
-   correspond à aucun modèle, dis-le et arrête-toi.
+1. Lis get_project, puis list_models pour les hypothèses attendues, les lois et la limite de
+   chaque modèle. Donne modelReason, et modelAlternative si un autre modèle est possible. Si
+   l'utilisateur choisit un autre modèle dans l'application, la réponse te le dit : suis ce
+   choix et demande les hypothèses manquantes.
 2. Demande d'abord ses chiffres à l'utilisateur, par petits groupes, avec leur fourchette.
 3. Pour ce qu'il ignore, cherche lookup_benchmark. À défaut, propose une estimation, sans
    source : elle est marquée comme estimation. Ne présente jamais une estimation comme sourcée.

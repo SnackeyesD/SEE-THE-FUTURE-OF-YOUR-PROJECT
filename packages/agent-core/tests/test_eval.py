@@ -24,6 +24,8 @@ def _numeric_values(value: Any) -> set[float]:
 
 SCENARIO = {
     "name": "Évaluation",
+    "model": "retail_depot",
+    "modelReason": "Le projet achète puis revend",
     "currency": "XOF",
     "horizonMonths": 12,
     "assumptions": {
@@ -101,6 +103,7 @@ async def _run_case(case: Any, seed: int) -> Any:
         state="interviewing",
         chat=chat,
         context=context,
+        approvals={"hyp"},
     )
     tools_seen = [event.tool for event in result.tool_events]
     allowed = _numeric_values(final_result)

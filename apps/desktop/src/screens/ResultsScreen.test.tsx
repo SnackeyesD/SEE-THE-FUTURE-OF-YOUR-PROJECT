@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { runRecord } from "../test/fixtures";
+import { runRecord, simulationResult } from "../test/fixtures";
 import { ResultsScreen } from "./ResultsScreen";
 
 function renderScreen(overrides: Partial<Parameters<typeof ResultsScreen>[0]> = {}) {
@@ -33,6 +33,19 @@ describe("ResultsScreen", () => {
     expect(screen.getByText("Probabilité de perte")).toBeInTheDocument();
     expect(screen.getByText("Seuil de rentabilité")).toBeInTheDocument();
     expect(screen.getByText("Contribution des hypothèses")).toBeInTheDocument();
+  });
+
+  it("affiche la contribution d'une hypothèse en pourcentage", () => {
+    renderScreen({
+      run: {
+        ...runRecord,
+        result: {
+          ...simulationResult,
+          sensitivity: [{ hypothesis: "unit_price", correlation: 0.7, contribution: 0.525 }],
+        },
+      },
+    });
+    expect(screen.getByRole("cell", { name: /^52,5\s%$/ })).toBeInTheDocument();
   });
 
   it("valide une narration cohérente avec le résultat", () => {

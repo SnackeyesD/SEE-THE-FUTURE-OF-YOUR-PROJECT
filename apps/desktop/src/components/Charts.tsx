@@ -94,10 +94,7 @@ export function MonthlyProfitChart({
         },
       ]}
       formatY={(value) => formatCurrency(value, currency, { compact: true })}
-      formatX={(index) => {
-        const item = values.find((candidate) => candidate.index === index);
-        return item ? `M${item.month}` : `#${index}`;
-      }}
+      formatX={(index) => `M${index}`}
       ariaLabel="Courbe du profit moyen par mois"
     />
   );

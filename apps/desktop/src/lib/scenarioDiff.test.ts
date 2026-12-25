@@ -211,4 +211,11 @@ describe("compareMetrics", () => {
       deltaPercent: null,
     });
   });
+
+  it("nomme les modèles comme à l'écran", () => {
+    const depot = { name: "x", model: "retail_depot", assumptions: {} } as unknown as Scenario;
+    expect(diffScenarios(depot, { ...depot, model: "service" })).toEqual([
+      expect.objectContaining({ path: "model", before: "Dépôt de revente", after: "Service" }),
+    ]);
+  });
 });

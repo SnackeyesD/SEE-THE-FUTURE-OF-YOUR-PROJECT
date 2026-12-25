@@ -189,4 +189,30 @@ describe("InterviewScreen", () => {
     expect(screen.getByText("Permission requise : Simulation")).toBeInTheDocument();
     expect(screen.queryByText(/call_8f2c91/)).not.toBeInTheDocument();
   });
+
+  it("ne propose pas de mémoriser l'accord sur un modèle", () => {
+    render(
+      <InterviewScreen
+        project={project}
+        session={null}
+        pending={[
+          {
+            tool: "set_hypotheses",
+            callId: "c1",
+            decision: "ask",
+            reason: "Modèle de calcul proposé : Service.",
+            once: true,
+          },
+        ]}
+        roles={["modeler"]}
+        busy={false}
+        error=""
+        onSend={vi.fn()}
+        onResume={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Autoriser" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Toujours autoriser" })).not.toBeInTheDocument();
+  });
 });
