@@ -51,7 +51,7 @@ V4.101 : [ADR 0026](../adr/0026-modeles-de-calcul.md) (modèles de calcul),
 | 14 — Accord de parcours | **terminée** (2026-12-24), parcours réel avec Claude Code ; relecture humaine de la sécurité à faire | [`README.md`](14-accord-de-parcours/README.md) |
 | 15 — Acteurs simulés | codé (V4.2) | [`README.md`](15-acteurs-simules/README.md) |
 | 16 — Export Excel | codé (V4.2) | [`README.md`](16-export-excel/README.md) |
-| 17 — Export PowerPoint | à faire (V4.2) | [`README.md`](17-export-powerpoint/README.md) |
+| 17 — Export PowerPoint | codé (V4.2) | [`README.md`](17-export-powerpoint/README.md) |
 | 18 — Moteur multi-modèles et devise | **terminée** (2026-12-24), protocole `1.25.0` | [`README.md`](18-moteur-multi-modeles/README.md) |
 | 19 — Modèle « service » | **terminée** (2026-12-24), protocole `1.26.0`, moteur `0.5.0` | [`README.md`](19-modele-service/README.md) |
 | 20 — Choix du modèle | **terminée** (2026-12-24), protocole `1.27.0` | [`README.md`](20-choix-du-modele/README.md) |

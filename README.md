@@ -37,7 +37,7 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
 - **« D'où vient ce chiffre ? »** : provenance de chaque métrique et
   explication vérifiée numériquement. Hors ligne, un repli déterministe prend
   le relais.
-- **Dossier de pitch** Markdown, PDF et Excel, généré hors ligne depuis un run final,
+- **Dossier de pitch** Markdown, PDF, Excel et PowerPoint, généré hors ligne depuis un run final,
   sans recalcul.
 - **Agents externes (V4)** : Claude Code, Claude Desktop, Codex CLI, Gemini
   CLI, Cursor ou tout client MCP stdio consultent les projets, lancent des
@@ -177,7 +177,7 @@ UI React ──invoke/events──▶ shell Rust (Tauri 2) ──JSON-RPC 2.0 (N
 ```
 
 - **Protocole** : il est défini une seule fois dans
-  `packages/protocol/schema/messages.schema.json` (version courante `1.33.0`).
+  `packages/protocol/schema/messages.schema.json` (version courante `1.34.0`).
   Les types TypeScript et Python en sont générés.
 - **Moteur** : il est le seul à produire des chiffres. Il dépend uniquement de
   numpy et pydantic, et ses tirages sont reproductibles par préfixe

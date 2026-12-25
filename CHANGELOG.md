@@ -8,6 +8,9 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Export PowerPoint, phase 17** : pitch de dix diapositives au plus depuis l'écran Résultats,
+  `export_report` ou `see export --format pptx`. Graphiques natifs et modifiables, notes de
+  l'orateur, diapositive omise si la donnée manque. Protocole `1.34.0`.
 - **Export Excel, phase 16** : classeur `.xlsx` depuis l'écran Résultats, `export_report` ou
   `see export --format xlsx` : résumé, hypothèses, trésorerie mois par mois, événements et
   provenance. Chiffres du moteur sans arrondi, aucune formule (ADR 0029). Protocole `1.33.0`.
