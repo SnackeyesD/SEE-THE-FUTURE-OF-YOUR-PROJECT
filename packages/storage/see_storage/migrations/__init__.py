@@ -308,6 +308,23 @@ CREATE INDEX IF NOT EXISTS idx_gateway_journal_at
     ON gateway_journal(id DESC);
 """
 
+MIGRATION_0009 = """
+CREATE TABLE IF NOT EXISTS actor_opinions (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    run_id TEXT REFERENCES simulation_runs(id) ON DELETE SET NULL,
+    actor TEXT NOT NULL CHECK (actor IN ('client', 'banker', 'competitor')),
+    author TEXT NOT NULL,
+    content_json TEXT NOT NULL,
+    seed INTEGER,
+    engine_version TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_actor_opinions_project
+    ON actor_opinions(project_id, created_at DESC);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, MIGRATION_0001),
     (2, MIGRATION_0002),
@@ -317,6 +334,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (6, MIGRATION_0006),
     (7, MIGRATION_0007),
     (8, MIGRATION_0008),
+    (9, MIGRATION_0009),
 )
 
 LATEST_SCHEMA_VERSION = max(version for version, _ in MIGRATIONS)

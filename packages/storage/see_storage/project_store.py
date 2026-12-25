@@ -15,6 +15,7 @@ from .locking import InstanceLock
 from .models import Project, SimulationRun
 from .portable import ExportInfo, export_project, import_project
 from .repositories import (
+    ActorOpinionRepository,
     AgentSessionRepository,
     AgentTraceRepository,
     BenchmarkPackEventRepository,
@@ -76,6 +77,7 @@ class ProjectStore:
             self.projects = ProjectRepository(database.conn)
             self.messages = MessageRepository(database.conn)
             self.briefs = BriefRepository(database.conn)
+            self.opinions = ActorOpinionRepository(database.conn)
             self.scenarios = ScenarioRepository(database.conn)
             self.versions = ScenarioVersionRepository(database.conn)
             self.runs = RunRepository(database.conn)
@@ -379,6 +381,11 @@ class ProjectStore:
             (
                 "SELECT COALESCE(SUM(LENGTH(COALESCE(scenario_json, ''))), 0)"
                 " FROM scenarios WHERE project_id = ?",
+                (project_id,),
+            ),
+            (
+                "SELECT COALESCE(SUM(LENGTH(content_json) + LENGTH(author)), 0)"
+                " FROM actor_opinions WHERE project_id = ?",
                 (project_id,),
             ),
             (
