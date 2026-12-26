@@ -57,6 +57,20 @@ const ROLE_LABELS: Record<RoleName, string> = {
   get coder() { return t("Codeur"); },
 };
 
+// Une ligne d'attente par étape : le texte doit dire ce que l'agent fait
+// maintenant, pas la même phrase à chaque tour (#10).
+const THINKING_LABELS: Record<string, string> = {
+  get idea() { return t("L'agent lit votre idée et prépare la première question…"); },
+  get interviewing() { return t("L'intervieweur prépare la question suivante…"); },
+  get brief_draft() { return t("L'agent met à jour le brief avec vos réponses…"); },
+  get brief_validated() { return t("L'agent relit le brief validé avant de continuer…"); },
+  get hypotheses_set() { return t("L'agent prépare les hypothèses de simulation…"); },
+  get simulating() { return t("La simulation tourne, les résultats arrivent…"); },
+  get results_ready() { return t("L'agent prépare la lecture des résultats…"); },
+  get narrating() { return t("L'agent rédige la narration des résultats…"); },
+  get done() { return t("L'agent termine le parcours…"); },
+};
+
 const TOOL_LABELS: Record<string, string> = {
   get update_brief() { return t("Mise à jour du brief"); },
   get set_hypotheses() { return t("Enregistrement des hypothèses"); },
@@ -292,7 +306,7 @@ export function InterviewScreen({
               <span className="chat-message__role">
                 {ROLE_LABELS[session?.role ?? "interviewer"]}
               </span>
-              <p>{stream.text || t("Il réfléchit…")}</p>
+              <p>{stream.text || THINKING_LABELS[session?.state ?? ""] || t("Il réfléchit…")}</p>
               {stream.tool ? (
                 <span className="ui-muted">{toolLabel(stream.tool)}…</span>
               ) : null}
@@ -310,11 +324,14 @@ export function InterviewScreen({
 
         {pending.length > 0 ? (
           <div className="permission-stack">
-            {pending.map((permission) => (
+            {pending.map((permission, index) => (
               <div className="permission-card" key={permission.callId}>
                 <div>
                   <strong>{t("Permission requise : {tool}", { tool: toolLabel(permission.tool) })}</strong>
                   <p>{permission.reason}</p>
+                  <span className="ui-muted">
+                    {t("Demande {index} sur {total}", { index: index + 1, total: pending.length })}
+                  </span>
                 </div>
                 <div className="ui-actions">
                   <Button
