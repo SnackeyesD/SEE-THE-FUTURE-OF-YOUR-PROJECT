@@ -60,15 +60,15 @@ const ROLE_LABELS: Record<RoleName, string> = {
 // Une ligne d'attente par étape : le texte doit dire ce que l'agent fait
 // maintenant, pas la même phrase à chaque tour (#10).
 const THINKING_LABELS: Record<string, string> = {
-  idea: "L'agent lit votre idée et prépare la première question…",
-  interviewing: "L'intervieweur prépare la question suivante…",
-  brief_draft: "L'agent met à jour le brief avec vos réponses…",
-  brief_validated: "L'agent relit le brief validé avant de continuer…",
-  hypotheses_set: "L'agent prépare les hypothèses de simulation…",
-  simulating: "La simulation tourne, les résultats arrivent…",
-  results_ready: "L'agent prépare la lecture des résultats…",
-  narrating: "L'agent rédige la narration des résultats…",
-  done: "L'agent termine le parcours…",
+  get idea() { return t("L'agent lit votre idée et prépare la première question…"); },
+  get interviewing() { return t("L'intervieweur prépare la question suivante…"); },
+  get brief_draft() { return t("L'agent met à jour le brief avec vos réponses…"); },
+  get brief_validated() { return t("L'agent relit le brief validé avant de continuer…"); },
+  get hypotheses_set() { return t("L'agent prépare les hypothèses de simulation…"); },
+  get simulating() { return t("La simulation tourne, les résultats arrivent…"); },
+  get results_ready() { return t("L'agent prépare la lecture des résultats…"); },
+  get narrating() { return t("L'agent rédige la narration des résultats…"); },
+  get done() { return t("L'agent termine le parcours…"); },
 };
 
 const TOOL_LABELS: Record<string, string> = {
@@ -330,7 +330,7 @@ export function InterviewScreen({
                   <strong>{t("Permission requise : {tool}", { tool: toolLabel(permission.tool) })}</strong>
                   <p>{permission.reason}</p>
                   <span className="ui-muted">
-                    Demande {index + 1} sur {pending.length}
+                    {t("Demande {index} sur {total}", { index: index + 1, total: pending.length })}
                   </span>
                 </div>
                 <div className="ui-actions">
