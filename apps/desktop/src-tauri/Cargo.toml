@@ -1,6 +1,6 @@
 [package]
 name = "see-the-future-desktop"
-version = "0.1.0"
+version = "3.0.0-beta.3"
 description = "See The Future — application desktop local-first"
 authors = ["See The Future"]
 edition = "2021"

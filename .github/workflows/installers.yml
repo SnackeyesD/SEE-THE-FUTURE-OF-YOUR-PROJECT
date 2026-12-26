@@ -1,0 +1,95 @@
+name: Installeurs
+
+# Construit, installe, contrôle et désinstalle l'application sur chaque système.
+# Les fichiers restent des artefacts du workflow : rien n'est publié ici.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/installers.yml
+      - infra/scripts/**
+      - apps/desktop/src-tauri/**
+      - apps/desktop/package.json
+      - package.json
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ubuntu 22.04 : la plus ancienne qui fournit WebKitGTK 4.1.
+        os: [ubuntu-22.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dépendances système de Tauri (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev patchelf xvfb dbus-x11
+      - run: npm ci
+      - run: npm run installers
+
+      - name: Installer, contrôler, désinstaller (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./dist/installers/*.deb
+          see-the-future-desktop self-test
+          timeout 25 dbus-run-session -- xvfb-run -a see-the-future-desktop || test $? -eq 124
+          grep -rh "démarrage v" ~/.local/share/com.seethefuture.desktop/logs
+          sudo apt-get remove -y see-the-future
+          test ! -e /usr/bin/see-the-future-desktop
+
+      - name: Installer, contrôler, désinstaller (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/installers/*.dmg -nobrowse -mountpoint /tmp/see
+          cp -R "/tmp/see/See The Future.app" /Applications/
+          hdiutil detach /tmp/see
+          APP="/Applications/See The Future.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          "$APP/Contents/MacOS/see-the-future-desktop" self-test
+          "$APP/Contents/MacOS/see-the-future-desktop" & PID=$!
+          sleep 15; kill -0 $PID; kill $PID
+          grep -rh "démarrage v" ~/Library/Logs/com.seethefuture.desktop
+          rm -rf "$APP"
+
+      - name: Installer, contrôler, désinstaller (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Get-Item dist/installers/*.exe
+          $p = Start-Process $setup.FullName -ArgumentList "/S" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installation : code $($p.ExitCode)" }
+          $dir = Join-Path $env:LOCALAPPDATA "See The Future"
+          $exe = Join-Path $dir "see-the-future-desktop.exe"
+          $p = Start-Process $exe -ArgumentList "self-test" -Wait -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Get-Content out.txt, err.txt
+          if ($p.ExitCode -ne 0) { throw "self-test : code $($p.ExitCode)" }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw "l'application s'est fermée : code $($app.ExitCode)" }
+          Stop-Process $app
+          Get-Process sidecar -ErrorAction SilentlyContinue | Stop-Process
+          Start-Process (Join-Path $dir "uninstall.exe") -ArgumentList "/S" -Wait
+          Start-Sleep 10
+          if (Test-Path $exe) { throw "l'application est encore installée" }
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: installeur-${{ runner.os }}
+          path: dist/installers/*
+          if-no-files-found: error

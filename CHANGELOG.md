@@ -8,6 +8,10 @@ et le versionnage sémantique.
 
 ### Ajouté
 
+- **Installeurs, phase 25** : `.exe` (Windows), `.dmg` (Mac Apple Silicon) et `.deb` (Ubuntu,
+  Debian) avec le moteur embarqué, sans Python à installer. Version bêta non signée, avec
+  empreinte SHA-256 ([aide à l'installation](docs/installation.md), ADR 0030). La commande
+  `self-test` vérifie une application installée.
 - README en anglais par défaut, complété ; la version française est dans `README.fr.md`.
 - **Export PowerPoint, phase 17** : pitch de dix diapositives au plus depuis l'écran Résultats,
   `export_report` ou `see export --format pptx`. Graphiques natifs et modifiables, notes de

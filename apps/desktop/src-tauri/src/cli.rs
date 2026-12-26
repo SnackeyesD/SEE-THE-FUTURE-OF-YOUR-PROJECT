@@ -898,7 +898,7 @@ pub mod install {
 }
 
 #[cfg(windows)]
-fn attach_parent_console() {
+pub fn attach_parent_console() {
     #[link(name = "kernel32")]
     extern "system" {
         fn AttachConsole(process_id: u32) -> i32;

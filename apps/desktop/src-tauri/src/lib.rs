@@ -4,6 +4,7 @@ mod cli;
 mod gateway;
 mod keychain;
 mod mcpb;
+mod selftest;
 mod sidecar;
 
 use std::collections::VecDeque;
@@ -942,6 +943,15 @@ fn restore_gateway(app: tauri::AppHandle) {
     });
 }
 
+fn context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
+/// Vérifie une application installée sans ouvrir de fenêtre.
+pub fn run_self_test() -> i32 {
+    selftest::run(&context())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .manage(Mutex::new(SidecarManager::new()))
@@ -969,18 +979,7 @@ pub fn run() {
                     ),
                 }
                 if let Ok(resource_dir) = app.path().resource_dir() {
-                    let benchmark_dir = resource_dir.join("benchmark-packs");
-                    if benchmark_dir.is_dir() {
-                        manager.set_benchmark_dir(benchmark_dir);
-                    }
-                    let examples_dir = resource_dir.join("examples");
-                    if examples_dir.is_dir() {
-                        manager.set_examples_dir(examples_dir);
-                    }
-                    let locales_dir = resource_dir.join("locales");
-                    if locales_dir.is_dir() {
-                        manager.set_locales_dir(locales_dir);
-                    }
+                    manager.use_resources(&resource_dir);
                 }
                 if let Err(error) = manager.ensure_running() {
                     applog::write("shell", "ERROR", &format!("démarrage impossible: {error}"));
@@ -1055,7 +1054,7 @@ pub fn run() {
             gateway_journal_list,
             gateway_journal_clear
         ])
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("erreur au démarrage de l'application Tauri")
         .run(|app_handle, event| {
             if matches!(

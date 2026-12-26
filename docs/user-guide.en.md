@@ -6,7 +6,7 @@
 
 ## 1. Install and start
 
-1. Run the Windows installer (or the Linux AppImage) of version `3.0.0`.
+1. Install the app: see [Install See The Future](installation.en.md).
 2. Open See The Future. The app starts its local engine; no account is needed.
 3. If the banner says the engine has stopped, open **Settings** and click **Restart**.
 

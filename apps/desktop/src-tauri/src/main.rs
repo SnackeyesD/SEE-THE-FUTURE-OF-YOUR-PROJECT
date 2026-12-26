@@ -11,6 +11,7 @@ fn main() {
     match args.get(1).map(String::as_str) {
         Some("mcp") => std::process::exit(app_lib::run_mcp_bridge()),
         Some("cli") => std::process::exit(app_lib::run_cli(&args[2..])),
+        Some("self-test") => std::process::exit(app_lib::run_self_test()),
         _ => app_lib::run(),
     }
 }
