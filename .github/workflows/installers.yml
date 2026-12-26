@@ -49,7 +49,7 @@ jobs:
           timeout 25 dbus-run-session -- xvfb-run -a see-the-future-desktop || test $? -eq 124
           grep -rh "démarrage v" ~/.local/share/com.seethefuture.desktop/logs
           sudo apt-get remove -y see-the-future
-          ! command -v see-the-future-desktop
+          test ! -e /usr/bin/see-the-future-desktop
 
       - name: Installer, contrôler, désinstaller (macOS)
         if: runner.os == 'macOS'
