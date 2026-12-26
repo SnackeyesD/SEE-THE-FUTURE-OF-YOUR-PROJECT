@@ -11,14 +11,14 @@ from __future__ import annotations
 import base64
 import re
 import unicodedata
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import ValidationError
-from see_reporting import ReportInput, build_markdown
+from see_reporting import ReportInput, build_markdown, build_pptx, build_xlsx
 from see_reporting import build_pdf as render_pdf
 from see_storage import (
     ProjectStore,
-    ScenarioRecord,
     SimulationRun,
     StorageValidationError,
 )
@@ -47,13 +47,32 @@ def build(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
 def build_pdf(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
     """Rend le même dossier en PDF local (donnée dérivée, aucun recalcul)."""
 
+    return _binary(store, params, "pdf", render_pdf)
+
+
+OFFICE_FORMATS: dict[str, Callable[[ReportInput], bytes]] = {
+    "xlsx": build_xlsx, "pptx": build_pptx
+}
+
+
+def build_office(store: ProjectStore, params: dict[str, Any]) -> dict[str, Any]:
+    """Classeur Excel ou pitch PowerPoint : mêmes faits, aucun recalcul (ADR 0029)."""
+
+    kind = params.get("format")
+    if not isinstance(kind, str) or kind not in OFFICE_FORMATS:
+        raise ReportServiceError(f"format inconnu; formats : {', '.join(OFFICE_FORMATS)}")
+    return _binary(store, params, kind, OFFICE_FORMATS[kind])
+
+
+def _binary(store: ProjectStore, params: dict[str, Any], kind: str,
+            render: Callable[[ReportInput], bytes]) -> dict[str, Any]:
     report, project_name, run, generated_at = _assemble(store, params)
-    content = render_pdf(report)
+    content = render(report)
     return {
-        "format": "pdf",
+        "format": kind,
         "contentBase64": base64.b64encode(content).decode("ascii"),
         "byteLength": len(content),
-        "filename": _filename(project_name, generated_at, "pdf"),
+        "filename": _filename(project_name, generated_at, kind),
         "generatedAt": generated_at,
         "runId": run.id,
         "seed": run.seed,
@@ -75,16 +94,16 @@ def _assemble(
         raise ReportServiceError(
             "seul un run final terminé peut produire un dossier"
         )
-    if not run.result_path:
-        raise ReportServiceError("ce run ne contient pas de résultat détaillé")
     try:
         result = store.load_run_detail(project_id, run.id)
     except StorageValidationError as error:
         raise ReportServiceError(str(error)) from error
 
-    scenario = _scenario_for_run(store, project_id, run.scenario_id)
+    # Des hypothèses modifiées depuis n'expliqueraient pas ces chiffres.
+    scenario = project_service.scenario_at_run(store, run)
     generated_at = _optional_text(params, "generatedAt") or utc_now()
     branches = project_service.list_branches(store, {"projectId": project_id})["branches"]
+    brief = store.briefs.latest(project_id)
     versions = project_service.list_versions(store, {"projectId": project_id})["versions"]
 
     payload = {
@@ -94,10 +113,18 @@ def _assemble(
             "description": project.description,
             "sector": project.sector,
         },
-        "scenario": scenario.scenario if scenario is not None else None,
+        "scenario": scenario,
+        "scenarioChanged": scenario is None,
         "result": result,
         "branches": branches,
         "versions": versions,
+        "brief": brief.content if brief is not None else None,
+        # Un avis sur un autre run citerait des chiffres absents de ce dossier.
+        "opinions": [
+            {**opinion.content, "createdAt": opinion.created_at}
+            for opinion in store.opinions.list(project_id)
+            if opinion.seed is None or opinion.run_id == run.id
+        ],
         "generatedAt": generated_at,
     }
     try:
@@ -117,25 +144,13 @@ def _select_run(store: ProjectStore, project_id: str, run_id: Any) -> Simulation
         return run
     runs = store.runs.list(project_id, limit=50)
     for candidate in runs:
-        if (
-            candidate.quality == "final"
-            and candidate.status == "complete"
-            and candidate.result_path
+        if candidate.quality == "final" and candidate.status == "complete" and (
+            candidate.result is not None or candidate.result_path
         ):
             return candidate
     raise ReportServiceError(
         "aucun run final terminé avec résultat détaillé pour ce projet"
     )
-
-
-def _scenario_for_run(
-    store: ProjectStore, project_id: str, scenario_id: str | None
-) -> ScenarioRecord | None:
-    if scenario_id:
-        record = store.scenarios.get(scenario_id)
-        if record is not None and record.project_id == project_id:
-            return record
-    return store.scenarios.default(project_id)
 
 
 def _filename(project_name: str, generated_at: str, extension: str) -> str:

@@ -54,6 +54,29 @@ class ReportVersion(ReportModel):
     created_at: str | None = None
 
 
+class ReportOpinion(ReportModel):
+    """Avis d'un acteur simulé (ADR 0025), jamais présenté comme un fait."""
+
+    actor: str
+    summary: str
+    objections: list[str] = Field(default_factory=list)
+    questions: list[str] = Field(default_factory=list)
+    to_test: list[str] = Field(default_factory=list)
+    created_at: str | None = None
+
+
+class ReportBrief(ReportModel):
+    """Texte du brief, écrit par l'utilisateur ou proposé par un agent."""
+
+    problem: str | None = None
+    customer: str | None = None
+    value_proposition: str | None = None
+    revenue_model: str | None = None
+    cost_structure: str | None = None
+    geography: str | None = None
+    competitors: str | None = None
+
+
 class ReportInput(ReportModel):
     """Faits nécessaires au dossier, tous déjà produits ailleurs.
 
@@ -64,9 +87,13 @@ class ReportInput(ReportModel):
     schema_version: Literal["1.0.0"] = "1.0.0"
     project: ReportProject
     scenario: Scenario | None = None
+    scenario_changed: bool = False
+    """Vrai si le scénario du run n'existe plus tel quel : ses hypothèses sont alors omises."""
     result: SimulationResult
     branches: list[ReportBranch] = Field(default_factory=list)
     versions: list[ReportVersion] = Field(default_factory=list)
+    brief: ReportBrief | None = None
+    opinions: list[ReportOpinion] = Field(default_factory=list)
     generated_at: str
     narration: str | None = None
 

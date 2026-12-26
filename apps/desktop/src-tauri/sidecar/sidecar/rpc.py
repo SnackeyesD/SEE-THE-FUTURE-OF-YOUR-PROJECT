@@ -539,6 +539,11 @@ def report_build_pdf(params: dict[str, Any], _context: RequestContext) -> dict[s
 
 
 @_storage_handler
+def report_build_office(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
+    return report_service.build_office(get_store(), params)
+
+
+@_storage_handler
 def project_open(params: dict[str, Any], _context: RequestContext) -> dict[str, Any]:
     return _project_result(get_store().open_project(_require_text(params, "projectId")))
 
@@ -686,6 +691,13 @@ def project_version_restore(
     params: dict[str, Any], _context: RequestContext
 ) -> dict[str, Any]:
     return project_service.restore_version(get_store(), params)
+
+
+@_storage_handler
+def project_opinion_delete(
+    params: dict[str, Any], _context: RequestContext
+) -> dict[str, Any]:
+    return project_service.delete_opinion(get_store(), params)
 
 
 @_storage_handler
@@ -1035,6 +1047,7 @@ def default_handlers() -> dict[str, Handler]:
         "template.list": template_list,
         "report.build": report_build,
         "report.buildPdf": report_build_pdf,
+        "report.buildOffice": report_build_office,
         "project.open": project_open,
         "project.rename": project_rename,
         "project.duplicate": project_duplicate,
@@ -1061,6 +1074,7 @@ def default_handlers() -> dict[str, Handler]:
         "project.version.list": project_version_list,
         "project.version.restore": project_version_restore,
         "project.version.delete": project_version_delete,
+        "project.opinion.delete": project_opinion_delete,
         "project.simulate": project_simulate,
         "simulation.start": simulation_start,
         "simulation.cancel": simulation_cancel,

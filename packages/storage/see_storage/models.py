@@ -149,6 +149,35 @@ class ScenarioVersion(Model):
 
 
 @dataclass(frozen=True, slots=True)
+class ActorOpinion(Model):
+    """Avis simulé d'un acteur ; jamais une étude ni une hypothèse (ADR 0025)."""
+
+    id: str
+    project_id: str
+    run_id: str | None
+    actor: str
+    author: str
+    content: dict[str, Any]
+    seed: int | None
+    engine_version: str | None
+    created_at: str
+
+    @classmethod
+    def from_row(cls, row: Any) -> ActorOpinion:
+        return cls(
+            id=row["id"],
+            project_id=row["project_id"],
+            run_id=row["run_id"],
+            actor=row["actor"],
+            author=row["author"],
+            content=json_loads(row["content_json"], {}),
+            seed=row["seed"],
+            engine_version=row["engine_version"],
+            created_at=row["created_at"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class SimulationRun(Model):
     id: str
     project_id: str

@@ -10,7 +10,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_core import EXTERNAL_ROLES, PROMPT_VERSION, ExternalRole, external_role_prompt
+from agent_core import (
+    ACTOR_ROLES,
+    EXTERNAL_ROLES,
+    PROMPT_VERSION,
+    ExternalRole,
+    external_role_prompt,
+)
 
 from .gateway_tools import _parse, _schema
 from .mcp_server import CallContext, Prompt, Tool
@@ -23,14 +29,19 @@ _TITLES: dict[ExternalRole, tuple[str, str]] = {
                 "Turns the brief into quantified assumptions, then runs the simulation."),
     "narrator": ("Explain the results",
                  "Explains the latest final run using only the engine's figures."),
+    "client": ("Hear a simulated customer",
+               "Plays a customer who reacts to the project and raises objections."),
+    "banker": ("Hear a simulated banker",
+               "Plays a banker who questions cash, guarantees and risks."),
+    "competitor": ("Hear a simulated competitor",
+                   "Plays an established competitor who reacts to the project."),
 }
 
 
 def get_role_guide(arguments: dict[str, Any],
                    _context: CallContext | None = None) -> dict[str, Any]:
     params = _parse(GatewayToolGetRoleGuideInput, arguments)
-    index = EXTERNAL_ROLES.index(params.role)
-    following = EXTERNAL_ROLES[index + 1] if index + 1 < len(EXTERNAL_ROLES) else None
+    following = dict(zip(EXTERNAL_ROLES, EXTERNAL_ROLES[1:], strict=False)).get(params.role)
     return {
         "role": params.role,
         "version": PROMPT_VERSION,
@@ -45,7 +56,8 @@ ROLE_TOOLS: tuple[Tool, ...] = (
         title="Read a role guide",
         description="Guide to follow to lead a project end to end: interviewer, then "
         "modeler, then narrator. Read before helping the user describe, "
-        "quantify or understand a project.",
+        "quantify or understand a project. Also client, banker and competitor, "
+        "for simulated opinions.",
         input_schema=_schema("GatewayToolGetRoleGuideInput"),
         handler=get_role_guide,
     ),
@@ -56,5 +68,5 @@ def role_prompts() -> tuple[Prompt, ...]:
     return tuple(
         Prompt(name=role, title=_TITLES[role][0], description=_TITLES[role][1],
                text=external_role_prompt(role))
-        for role in EXTERNAL_ROLES
+        for role in (*EXTERNAL_ROLES, *ACTOR_ROLES)
     )

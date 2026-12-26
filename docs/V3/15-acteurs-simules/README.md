@@ -22,26 +22,26 @@ les formuler ; il ne sait pas les chiffrer.
 
 ## 3. Livrables
 
-- [ ] Consignes des trois acteurs.
-- [ ] Avis conservés avec le projet, étiquetés « avis simulé ».
-- [ ] Écran de lecture des avis.
+- [x] Consignes des trois acteurs.
+- [x] Avis conservés avec le projet, étiquetés « avis simulé ».
+- [x] Écran de lecture des avis.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Consignes
 
-- [ ] Client : besoin, prix, freins. Banquier : trésorerie, garanties, risques. Concurrent : réaction, différenciation.
-- [ ] Tout chiffre cité vient d'un run final, avec sa graine.
+- [x] Client : besoin, prix, freins. Banquier : trésorerie, garanties, risques. Concurrent : réaction, différenciation.
+- [x] Tout chiffre cité vient d'un run final, avec sa graine.
 
 ### Lot B — Données
 
-- [ ] Migration de stockage dédiée, avec test sur base réelle et sauvegarde.
-- [ ] Un avis peut mener à `propose_hypotheses` ou `propose_events`, validés comme les autres.
+- [x] Migration de stockage dédiée, avec test sur base réelle et sauvegarde.
+- [x] Un avis peut mener à `propose_hypotheses` ou `propose_events`, validés comme les autres.
 
 ## 5. Critères d'acceptation
 
-- [ ] Chaque avis porte la mention « simulé » dans l'app et dans les exports.
-- [ ] Un avis ne modifie jamais une hypothèse directement.
+- [x] Chaque avis porte la mention « simulé » dans l'app et dans les exports.
+- [x] Un avis ne modifie jamais une hypothèse directement.
 
 ## 6. Tests
 
@@ -60,4 +60,22 @@ les formuler ; il ne sait pas les chiffrer.
 
 ## 8. Definition of Done
 
-- [ ] Tests verts ; guide à jour.
+- [x] Tests verts ; guide à jour.
+
+## 9. Réalisation
+
+- **Outil** `propose_opinions` : un à trois avis, un par acteur, dans une seule
+  validation. Chaque avis a une position et au moins une objection ; questions et
+  points à vérifier sont facultatifs. Migration `0009`, protocole `1.32.0`.
+- **Chiffres** : tout nombre écrit doit venir du run final cité ou de ses
+  hypothèses, arrondi à 0,5 % près. Sans run final, aucun nombre n'est accepté.
+  Les nombres écrits en toutes lettres ne sont pas contrôlés.
+- **Accord de parcours** : il ne couvre pas les avis (ADR 0024 inchangé).
+- **Lecture** : carte « Avis simulés » de l'écran Résultats, où chaque avis peut être
+  supprimé. Le dossier ne reprend que les avis donnés sur le run exporté ou sans run.
+- **Essai réel** (25 décembre 2026, Linux) : Claude Code a joué les trois acteurs sur
+  un projet de food truck à Mexico, en une validation. Il recopiait les montants avec
+  toutes leurs décimales : la consigne et le contrôle acceptent désormais l'arrondi.
+  Ce correctif est testé, mais n'a pas été rejoué avec un agent.
+
+Reste à faire : essai avec d'autres agents, sous Windows et macOS.

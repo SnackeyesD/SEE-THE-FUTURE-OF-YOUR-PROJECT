@@ -1,3 +1,4 @@
+import type { OpinionRecord } from "@see/protocol";
 import { t } from "@see/i18n";
 import type { AgentSession, ProjectDataResult, ScenarioRecord, SimulationRunRecord } from "@see/protocol";
 import type { ReactNode } from "react";
@@ -12,6 +13,13 @@ import { ResultsScreen } from "../src/screens/ResultsScreen";
 import { SettingsScreen } from "../src/screens/SettingsScreen";
 import { SimulationScreen } from "../src/screens/SimulationScreen";
 import { project, runRecord, scenarioRecord, simulationResult } from "../src/test/fixtures";
+
+const opinions: OpinionRecord[] = [{
+  id: "o1", author: "Claude Code", runId: null, seed: null, engineVersion: null,
+  createdAt: "2026-12-25T09:00:00+00:00",
+  content: { actor: "competitor", summary: "Je baisserais mes prix dès votre ouverture.",
+    objections: ["Mes clients sont fidèles."], questions: ["Qui livre ?"], toTest: ["La fidélité"] },
+}];
 
 const nothing = () => undefined;
 const later = async () => undefined;
@@ -103,8 +111,8 @@ export const screens: Record<string, () => ReactNode> = {
       onRun={later} onOpenResults={nothing} onBack={nothing} />
   ),
   résultats: () => (
-    <ResultsScreen run={run} narration="" narrationBusy={false} reportBusy={false} error=""
-      onNarrate={later} onExportReport={later} onExportPdf={later} onBack={nothing} />
+    <ResultsScreen run={run} opinions={opinions} narration="" narrationBusy={false} reportBusy={false} error=""
+      onNarrate={later} onExportReport={later} onExportPdf={later} onExportOffice={later} onBack={nothing} />
   ),
   cockpit: () => (
     <CockpitScreen project={project} scenario={scenario} run={run} branchKey={null} onBack={nothing}

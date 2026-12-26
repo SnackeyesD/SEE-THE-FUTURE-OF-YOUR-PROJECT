@@ -25,7 +25,8 @@ nom, la source, les annotations et la permission par défaut.
 | `create_project_from_template` | 05 | `project.createFromTemplate` | non | non | non | `ask` |
 | `create_project` | 11 | `project.create` | non | non | non | `ask` |
 | `propose_brief` | 11 | `project.brief.save` (brouillon) | non | non | non | `ask` |
-| `export_report` | 05 | `report.build`, `report.buildPdf` | non | non | non | `ask` |
+| `propose_opinions` | 15 | stockage (`actor_opinions`) | non | non | non | `ask` |
+| `export_report` | 05 | `report.build`, `report.buildPdf`, `report.buildOffice` | non | non | non | `ask` |
 
 `run_simulation` n'est pas en lecture seule : un run `final` est persisté.
 

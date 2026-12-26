@@ -28,7 +28,7 @@ from test_gateway_proposals import (
 )
 from test_gateway_tools import _final_run
 
-from sidecar import gateway_proposals, gateway_service, storage_service
+from sidecar import gateway_opinions, gateway_proposals, gateway_service, storage_service
 from sidecar.gateway_journey import JOURNEY_WRITES, journeys
 from sidecar.mcp_server import McpServer
 
@@ -78,6 +78,7 @@ def _trap(store: ProjectStore) -> str:
     project_id, scenario_id = _project(store)
     store.rename_project(project_id, INJECTION[:80])
     store.briefs.add_version(project_id, {"summary": INJECTION, "risks": [INJECTION]})
+    store.opinions.add_many(project_id, [("client", {"summary": INJECTION})], author=INJECTION)
     record = store.scenarios.get(scenario_id)
     scenario = dict(record.scenario)
     scenario["events"] = [{**EVENT, "label": INJECTION[:60]}]
@@ -123,7 +124,8 @@ def test_trapped_project_stays_data(store: ProjectStore) -> None:
 
 
 @pytest.mark.parametrize("decision", ["refuse", "timeout"])
-@pytest.mark.parametrize("tool", [tool.name for tool in gateway_proposals.PROPOSAL_TOOLS])
+@pytest.mark.parametrize("tool", [
+    tool.name for tool in gateway_proposals.PROPOSAL_TOOLS + gateway_opinions.OPINION_TOOLS])
 def test_refused_or_expired_proposals_write_nothing(
     store: ProjectStore, monkeypatch: pytest.MonkeyPatch, tool: str, decision: str,
 ) -> None:
@@ -137,6 +139,8 @@ def test_refused_or_expired_proposals_write_nothing(
         "propose_brief": {"projectId": project_id, "problem": "Ruptures de stock"},
         "create_project_from_template": {"templateId": TEMPLATE_ID, "name": "Piège"},
         "export_report": {"projectId": project_id, "format": "pdf"},
+        "propose_opinions": {"projectId": project_id, "opinions": [
+            {"actor": "client", "summary": "Trop cher.", "objections": ["Le prix."]}]},
     }[tool]
     if decision == "timeout":
         monkeypatch.setattr(gateway_proposals.broker, "timeout", 0.2)

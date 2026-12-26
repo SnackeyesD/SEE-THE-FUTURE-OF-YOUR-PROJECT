@@ -80,6 +80,8 @@ import type {
   ProjectSimulateResult,
   ProjectVersionCreateParams,
   ProjectVersionCreateResult,
+  ProjectOpinionDeleteParams,
+  ProjectOpinionDeleteResult,
   ProjectVersionDeleteParams,
   ProjectVersionDeleteResult,
   ProjectVersionListParams,
@@ -97,6 +99,8 @@ import type {
   ProviderUsageResult,
   ReportBuildParams,
   ReportBuildResult,
+  ReportOfficeParams,
+  ReportOfficeResult,
   ReportPdfResult,
   RoleAssignment,
   RoleAssignmentResult,
@@ -404,6 +408,10 @@ export function buildReportPdf(params: ReportBuildParams): Promise<ReportPdfResu
   return invoke("report_build_pdf", { params });
 }
 
+export function buildReportOffice(params: ReportOfficeParams): Promise<ReportOfficeResult> {
+  return invoke("report_build_office", { params });
+}
+
 export function getProjectData(params: ProjectDataParams): Promise<ProjectDataResult> {
   return invoke("project_data", { params });
 }
@@ -496,6 +504,12 @@ export function restoreVersion(
   params: ProjectVersionRestoreParams,
 ): Promise<ProjectVersionRestoreResult> {
   return projectCall("project.version.restore", params);
+}
+
+export function deleteOpinion(
+  params: ProjectOpinionDeleteParams,
+): Promise<ProjectOpinionDeleteResult> {
+  return projectCall("project.opinion.delete", params);
 }
 
 export function deleteVersion(

@@ -1,3 +1,5 @@
+import type { ReportOfficeFormat } from "@see/protocol";
+
 /** Téléchargement local d'un texte, sans réseau ni dépendance Tauri. */
 export function downloadText(
   filename: string,
@@ -6,6 +8,11 @@ export function downloadText(
 ): boolean {
   return downloadBlob(filename, new Blob([content], { type: mime }));
 }
+
+export const OFFICE_MIME: Record<ReportOfficeFormat, string> = {
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
 
 /** Décode une charge base64 (export binaire validé par le sidecar) et la télécharge. */
 export function downloadBase64(filename: string, contentBase64: string, mime: string): boolean {

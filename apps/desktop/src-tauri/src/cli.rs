@@ -92,7 +92,7 @@ pub const COMMANDS: &[Command] = &[
         words: &["role"],
         tool: "get_role_guide",
         positionals: &["role"],
-        summary: "Guide for a role: interviewer, modeler or narrator",
+        summary: "Guide for a role: interviewer, modeler, narrator, client, banker, competitor",
     },
     Command {
         words: &["models", "list"],
@@ -141,6 +141,12 @@ pub const COMMANDS: &[Command] = &[
         tool: "propose_events",
         positionals: &["projectId"],
         summary: "Propose events (approved in the app)",
+    },
+    Command {
+        words: &["propose", "opinions"],
+        tool: "propose_opinions",
+        positionals: &["projectId"],
+        summary: "Save simulated opinions (approved in the app)",
     },
     Command {
         words: &["export"],

@@ -21,7 +21,7 @@ from pydantic import BaseModel, ValidationError
 from see_storage import ProjectStore, StorageError
 from see_storage.models import Project, SimulationRun
 
-from . import benchmark_service, template_service
+from . import benchmark_service, project_service, template_service
 from .gateway_ui import RUN_RESULTS_URI
 from .mcp_server import CallContext, Tool, ToolError
 from .protocol_models import (
@@ -223,6 +223,11 @@ def get_project(arguments: dict[str, Any], _context: OptionalContext = None) -> 
         finals = _final_runs(store, project.id)
         item = _project_item(project)
         item["userText"]["brief"] = brief.content if brief is not None else None
+        item["userText"]["simulatedOpinions"] = [
+            {"actor": opinion.actor, "runId": opinion.run_id,
+             **{key: opinion.content.get(key) for key in ("summary", "toTest")}}
+            for opinion in store.opinions.list(project.id, limit=3)
+        ]
         item["briefStatus"] = brief.status if brief is not None else UNAVAILABLE
         definition, written = (
             _split_user_text(scenario.scenario) if scenario is not None else ({}, {})
@@ -425,14 +430,7 @@ def get_results(arguments: dict[str, Any], _context: OptionalContext = None) -> 
 
 
 def _scenario_at_run(store: ProjectStore, run: SimulationRun) -> Scenario:
-    snapshot: dict[str, Any] | None = None
-    if run.scenario_version_id is not None:
-        version = store.versions.get(run.scenario_version_id)
-        snapshot = version.scenario if version is not None else None
-    if snapshot is None and run.scenario_id is not None:
-        record = store.scenarios.get(run.scenario_id)
-        if record is not None and record.updated_at <= run.created_at:
-            snapshot = record.scenario
+    snapshot = project_service.scenario_at_run(store, run)
     if snapshot is None:
         raise ToolError(
             "les hypothèses ont changé depuis ce run : provenance non disponible ; "

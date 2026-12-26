@@ -2,7 +2,7 @@
 
 > **Objectif** : un classeur `.xlsx` complet, généré par l'application depuis un run final.
 
-**Références** : [`PLAN-V4.1-V4.2.md`](../PLAN-V4.1-V4.2.md) ; ADR sur la génération Office à écrire en lot A.
+**Références** : [`PLAN-V4.1-V4.2.md`](../PLAN-V4.1-V4.2.md) ; [ADR 0029](../../adr/0029-generation-office.md).
 **Dépend de** : 10.
 **Débloque** : 17.
 **Profil** : intermédiaire Python ; 3–4 jours.
@@ -22,26 +22,26 @@ chiffres et peut se tromper.
 
 ## 3. Livrables
 
-- [ ] Décision documentée : bibliothèque ou écriture directe du format.
-- [ ] Générateur dans `packages/reporting`.
-- [ ] Format `xlsx` dans l'écran Résultats et `export_report`.
+- [x] Décision documentée : bibliothèque ou écriture directe du format.
+- [x] Générateur dans `packages/reporting`.
+- [x] Format `xlsx` dans l'écran Résultats et `export_report`.
 
 ## 4. Tâches détaillées
 
 ### Lot A — Décision
 
-- [ ] Comparer taille, licence et maintenance ; la dépendance éventuelle reste hors du moteur.
+- [x] Comparer taille, licence et maintenance ; la dépendance éventuelle reste hors du moteur.
 
 ### Lot B — Contenu
 
-- [ ] Feuilles : Résumé, Hypothèses, Trésorerie P10/P50/P90, Événements, Provenance.
-- [ ] Cellules numériques typées ; « non disponible » plutôt que 0.
-- [ ] Texte de l'utilisateur jamais interprété comme une formule.
+- [x] Feuilles : Résumé, Hypothèses, Trésorerie P10/P50/P90, Événements, Provenance.
+- [x] Cellules numériques typées ; « non disponible » plutôt que 0.
+- [x] Texte de l'utilisateur jamais interprété comme une formule.
 
 ## 5. Critères d'acceptation
 
-- [ ] Chaque chiffre du classeur est égal à celui du run.
-- [ ] Le fichier s'ouvre sans alerte dans Excel et LibreOffice.
+- [x] Chaque chiffre du classeur est égal à celui du run.
+- [ ] Le fichier s'ouvre sans alerte dans Excel et LibreOffice (LibreOffice vérifié, Excel à essayer).
 
 ## 6. Tests
 
@@ -60,4 +60,19 @@ chiffres et peut se tromper.
 
 ## 8. Definition of Done
 
-- [ ] Tests verts ; guide et CHANGELOG à jour.
+- [x] Tests verts ; guide et CHANGELOG à jour.
+
+## 9. Réalisation
+
+- **Écriture directe** du format, sans dépendance : le sidecar n'embarque aucune
+  bibliothèque de plus.
+- **Essai réel** : export demandé par Claude Code et par `see`, accepté dans l'application,
+  sur un projet de food truck. Les 133 valeurs du run comparées sont toutes dans le classeur.
+- **Défauts plus anciens révélés par l'essai, corrigés** :
+  - un run lancé depuis l'application garde son détail en base ; le dossier ne le cherchait
+    que dans un fichier et refusait donc l'export, PDF et Markdown compris ;
+  - après une modification des hypothèses, le dossier les affichait à côté des anciens
+    résultats ;
+  - la langue pouvait ne pas atteindre le moteur local au démarrage : l'envoi est
+    maintenant confirmé et répété. La cause exacte n'a pas été reproduite.
+- **Non inclus** : les avis simulés (phase 15) restent dans le dossier Markdown et PDF.

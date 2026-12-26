@@ -3,7 +3,7 @@
   "$id": "https://seethefuture.local/protocol/messages.schema.json",
   "title": "See The Future IPC protocol",
   "description": "Source unique des messages JSON-RPC 2.0 échangés entre le shell Tauri et le sidecar Python.",
-  "version": "1.31.0",
+  "version": "1.34.0",
   "$defs": {
     "RequestId": {
       "description": "Identifiant de requête JSON-RPC (entier ou chaîne).",
@@ -81,10 +81,12 @@
         "project.version.list",
         "project.version.restore",
         "project.version.delete",
+        "project.opinion.delete",
         "project.simulate",
         "template.list",
         "report.build",
         "report.buildPdf",
+        "report.buildOffice",
         "simulation.start",
         "simulation.cancel",
         "simulation.surface",
@@ -845,6 +847,43 @@
         "engineVersion": { "type": "string" }
       }
     },
+    "ReportOfficeFormat": { "enum": ["xlsx", "pptx"] },
+    "ReportOfficeParams": {
+      "description": "Dossier au format Office (ADR 0029), depuis un run final.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "format"],
+      "properties": {
+        "projectId": { "type": "string" },
+        "format": { "$ref": "#/$defs/ReportOfficeFormat" },
+        "runId": { "type": "string" },
+        "generatedAt": { "type": "string" }
+      }
+    },
+    "ReportOfficeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "contentBase64",
+        "byteLength",
+        "filename",
+        "generatedAt",
+        "runId",
+        "seed",
+        "engineVersion"
+      ],
+      "properties": {
+        "format": { "$ref": "#/$defs/ReportOfficeFormat" },
+        "contentBase64": { "type": "string" },
+        "byteLength": { "type": "integer" },
+        "filename": { "type": "string" },
+        "generatedAt": { "type": "string" },
+        "runId": { "type": "string" },
+        "seed": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+        "engineVersion": { "type": "string" }
+      }
+    },
     "ProjectRenameParams": {
       "type": "object",
       "additionalProperties": false,
@@ -1030,7 +1069,8 @@
         },
         "run": {
           "anyOf": [{ "$ref": "#/$defs/SimulationRunRecord" }, { "type": "null" }]
-        }
+        },
+        "opinions": { "type": "array", "items": { "$ref": "#/$defs/OpinionRecord" } }
       }
     },
     "ProjectBriefSaveParams": {
@@ -1403,6 +1443,48 @@
         "projectId": { "type": "string" },
         "versionId": { "type": "string" }
       }
+    },
+    "OpinionContent": {
+      "description": "Avis simulé d'un acteur (ADR 0025) : aucun chiffre hors du run cité.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "summary", "objections", "questions", "toTest"],
+      "properties": {
+        "actor": { "enum": ["client", "banker", "competitor"] },
+        "summary": { "type": "string" },
+        "objections": { "type": "array", "items": { "type": "string" } },
+        "questions": { "type": "array", "items": { "type": "string" } },
+        "toTest": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "OpinionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "author", "content", "runId", "seed", "engineVersion", "createdAt"],
+      "properties": {
+        "id": { "type": "string" },
+        "author": { "type": "string", "description": "Agent qui a joué l'acteur." },
+        "content": { "$ref": "#/$defs/OpinionContent" },
+        "runId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "seed": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+        "engineVersion": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "createdAt": { "type": "string" }
+      }
+    },
+    "ProjectOpinionDeleteParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "opinionId"],
+      "properties": {
+        "projectId": { "type": "string" },
+        "opinionId": { "type": "string" }
+      }
+    },
+    "ProjectOpinionDeleteResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deleted"],
+      "properties": { "deleted": { "type": "boolean" } }
     },
     "ProjectVersionDeleteResult": {
       "type": "object",
@@ -2546,6 +2628,34 @@
         "sector": { "type": "string", "minLength": 1, "maxLength": 80 }
       }
     },
+    "GatewayToolProposeOpinionsInput": {
+      "description": "Gateway MCP tool input (ADR 0025).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "opinions"],
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Final run being discussed (latest by default)." },
+        "opinions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "One per actor.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actor", "summary", "objections"],
+            "properties": {
+              "actor": { "enum": ["client", "banker", "competitor"] },
+              "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+              "objections": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "string", "minLength": 1, "maxLength": 600 } },
+              "questions": { "type": "array", "maxItems": 6, "items": { "type": "string", "minLength": 1, "maxLength": 600 } },
+              "toTest": { "type": "array", "maxItems": 6, "items": { "type": "string", "minLength": 1, "maxLength": 600 }, "description": "What to check in the field or turn into an assumption." }
+            }
+          }
+        }
+      }
+    },
     "GatewayToolProposeBriefInput": {
       "description": "Gateway MCP tool input (ADR 0022). Empty: field cleared.",
       "type": "object",
@@ -2575,7 +2685,7 @@
       "required": ["projectId"],
       "properties": {
         "projectId": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "format": { "enum": ["markdown", "pdf"], "description": "markdown by default." },
+        "format": { "enum": ["markdown", "pdf", "xlsx", "pptx"], "description": "markdown by default." },
         "runId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Final run; defaults to the latest." }
       }
     },
@@ -2588,7 +2698,7 @@
         "approvalId": { "type": "string" },
         "client": { "type": "string" },
         "tool": { "type": "string" },
-        "kind": { "enum": ["scenario", "project", "brief", "export"] },
+        "kind": { "enum": ["scenario", "project", "brief", "opinions", "export"] },
         "title": { "type": "string" },
         "expiresInMs": { "type": "integer", "minimum": 0 },
         "journeyAvailable": { "type": "boolean", "description": "Un accord de parcours peut être donné (ADR 0024)." },
@@ -2612,12 +2722,13 @@
         "briefBefore": { "type": "object", "description": "Contenu du brief avant la proposition." },
         "briefWasValidated": { "type": "boolean", "description": "Le brief validé repassera en brouillon." },
         "briefAfter": { "type": "object", "description": "Contenu du brief si elle est acceptée." },
+        "opinions": { "type": "array", "items": { "$ref": "#/$defs/OpinionContent" } },
         "description": { "type": "string" },
         "currency": { "type": "string" },
         "sector": { "type": "string" },
         "templateId": { "type": "string" },
         "templateName": { "type": "string" },
-        "format": { "enum": ["markdown", "pdf"] },
+        "format": { "enum": ["markdown", "pdf", "xlsx", "pptx"] },
         "runId": { "type": "string" }
       }
     },
@@ -2638,7 +2749,7 @@
       "required": ["projectId", "change", "client"],
       "properties": {
         "projectId": { "type": "string" },
-        "change": { "enum": ["run", "scenario", "brief", "project"] },
+        "change": { "enum": ["run", "scenario", "brief", "opinions", "project"] },
         "client": { "type": "string" },
         "scenarioId": { "type": "string" },
         "runId": { "type": "string" }
@@ -2932,7 +3043,7 @@
       "additionalProperties": false,
       "required": ["role"],
       "properties": {
-        "role": { "enum": ["interviewer", "modeler", "narrator"], "description": "interviewer (describe), modeler (quantify) or narrator (explain)." }
+        "role": { "enum": ["interviewer", "modeler", "narrator", "client", "banker", "competitor"], "description": "Describe, quantify, explain; the last three are simulated actors." }
       }
     },
     "GatewayToolListTemplatesInput": {

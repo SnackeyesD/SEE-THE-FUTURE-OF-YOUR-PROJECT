@@ -110,7 +110,16 @@ fenêtre de validation : rien n'est écrit et l'agent refait sa proposition.
 Dans **Résultats** :
 
 - **Exporter le dossier** produit un Markdown ;
-- **Exporter en PDF** produit le même contenu, paginé, hors ligne.
+- **Exporter en PDF** produit le même contenu, paginé, hors ligne ;
+- **Exporter en Excel** produit un classeur : résumé, hypothèses, trésorerie mois par mois,
+  événements et provenance. Il contient les chiffres du moteur, sans formule : modifier une
+  cellule ne relance pas la simulation ;
+- **Exporter en PowerPoint** produit un pitch de dix diapositives au plus, tirées du brief,
+  du run et des avis simulés. Une diapositive sans donnée est omise. Un texte trop long est
+  coupé, et repris en entier dans les notes de l'orateur.
+
+Si vous avez modifié le scénario depuis le run, le dossier omet les hypothèses et le dit :
+relancez une simulation pour les retrouver.
 
 Le dossier contient les hypothèses, les résultats, les branches, la
 méthodologie, la traçabilité et l'avertissement de transparence. Il ne contient
@@ -176,6 +185,11 @@ et proposer des changements. Les chiffres viennent toujours du moteur local.
    signale celles qui sont une **estimation de l'agent**, sans source : vérifiez-les
    avant de vous fier aux résultats. Dans Claude Code, les commandes
    `/mcp__see-the-future__interviewer`, `…__modeler` et `…__narrator` lancent chaque étape.
+6. **Entendre des objections** : « joue le client, le banquier et le concurrent de mon
+   projet ». Vous validez les avis avant leur enregistrement ; ils apparaissent dans
+   l'écran Résultats et dans le dossier avec la mention « simulé ». Ce ne sont ni une étude
+   de marché ni l'accord d'une banque : vérifiez-les sur le terrain. Aucune hypothèse ne
+   change, et vous pouvez supprimer un avis.
 
 Le même écran règle chaque outil (Autoriser, Demander, Refuser), liste les
 autorisations permanentes, affiche le journal des 100 derniers appels (sans

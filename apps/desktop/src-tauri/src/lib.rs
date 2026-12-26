@@ -230,6 +230,7 @@ const PROJECT_CALL_METHODS: &[&str] = &[
     "project.version.list",
     "project.version.restore",
     "project.version.delete",
+    "project.opinion.delete",
 ];
 
 async fn allowed_call(
@@ -376,6 +377,11 @@ async fn gateway_journal_clear(state: ManagerState<'_>) -> Result<Value, IpcErro
 #[tauri::command]
 async fn report_build_pdf(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
     sidecar_request(&state, "report.buildPdf", params).await
+}
+
+#[tauri::command]
+async fn report_build_office(state: ManagerState<'_>, params: Value) -> Result<Value, IpcError> {
+    sidecar_request(&state, "report.buildOffice", params).await
 }
 
 #[tauri::command]
@@ -997,6 +1003,7 @@ pub fn run() {
             template_list,
             report_build,
             report_build_pdf,
+            report_build_office,
             project_data,
             project_brief_save,
             project_scenario_save,

@@ -105,7 +105,8 @@ def test_creation_and_export_are_always_asked(store: ProjectStore) -> None:
     assert _asks("export_report", {"projectId": project_id})
     assert _asks("create_project", {"name": "Nouveau", "currency": "XOF"})
     known = {tool.name for tool in gateway_service.catalog() if tool.approval}
-    assert JOURNEY_TOOLS == {name for name in known if name.startswith("propose_")}
+    assert JOURNEY_TOOLS == {name for name in known if name.startswith("propose_")
+                             and name != "propose_opinions"}
 
 
 def test_a_validated_brief_is_never_reopened_silently(store: ProjectStore) -> None:

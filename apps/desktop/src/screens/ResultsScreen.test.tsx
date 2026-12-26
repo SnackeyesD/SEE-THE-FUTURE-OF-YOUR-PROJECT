@@ -1,3 +1,4 @@
+import type { OpinionRecord } from "@see/protocol";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -15,6 +16,7 @@ function renderScreen(overrides: Partial<Parameters<typeof ResultsScreen>[0]> = 
     onNarrate: vi.fn().mockResolvedValue(undefined),
     onExportReport: vi.fn().mockResolvedValue(undefined),
     onExportPdf: vi.fn().mockResolvedValue(undefined),
+    onExportOffice: vi.fn().mockResolvedValue(undefined),
     onBack: vi.fn(),
     ...overrides,
   };
@@ -22,7 +24,43 @@ function renderScreen(overrides: Partial<Parameters<typeof ResultsScreen>[0]> = 
   return props;
 }
 
+const opinion: OpinionRecord = {
+  id: "o1",
+  author: "Claude Code",
+  content: {
+    actor: "banker",
+    summary: "La trésorerie m'inquiète.",
+    objections: ["Aucune garantie."],
+    questions: [],
+    toTest: ["Le délai de paiement"],
+  },
+  runId: runRecord.id,
+  seed: 42,
+  engineVersion: "0.7.0",
+  createdAt: "2026-12-25T09:00:00+00:00",
+};
+
 describe("ResultsScreen", () => {
+  it("étiquette un avis comme simulé et permet de le supprimer", async () => {
+    const onDeleteOpinion = vi.fn().mockRejectedValue(new Error("base verrouillée"));
+    renderScreen({ opinions: [opinion], onDeleteOpinion });
+
+    expect(screen.getByText("Banquier simulé")).toBeInTheDocument();
+    expect(screen.getByText(/ni étude de marché/)).toBeInTheDocument();
+    expect(screen.getByText("Aucune garantie.")).toBeInTheDocument();
+    expect(screen.queryByText("Questions")).not.toBeInTheDocument();
+    expect(screen.getByText(/sur les résultats affichés/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Supprimer cet avis" }));
+    expect(onDeleteOpinion).toHaveBeenCalledWith("o1");
+    expect(await screen.findByText("Action impossible")).toBeInTheDocument();
+  });
+
+  it("signale un avis donné sur un autre run, même sans résultat affiché", () => {
+    renderScreen({ run: null, opinions: [{ ...opinion, runId: "ancien" }] });
+    expect(screen.getByText("Aucun résultat à afficher")).toBeInTheDocument();
+    expect(screen.getByText(/sur un autre run \(graine 42\)/)).toBeInTheDocument();
+  });
+
   it("affiche les agrégats calculés par le moteur", () => {
     renderScreen();
 
@@ -84,6 +122,10 @@ describe("ResultsScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Exporter en PDF" }));
     expect(props.onExportPdf).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en Excel" }));
+    expect(props.onExportOffice).toHaveBeenCalledWith("xlsx");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en PowerPoint" }));
+    expect(props.onExportOffice).toHaveBeenLastCalledWith("pptx");
   });
 
   it("affiche un état vide sans run", () => {

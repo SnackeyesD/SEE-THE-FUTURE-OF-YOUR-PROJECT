@@ -81,9 +81,15 @@ scenario and its results stay as they are.
 
 ## 5. Export a report
 
-In **Results**, export a Markdown or PDF report, offline, in the app's language. It holds
+In **Results**, export a Markdown, PDF, Excel or PowerPoint report, offline, in the app's language. It holds
 the assumptions, results, branches, methodology and traceability. It contains no key, no
 local path and no personal data other than the texts you typed.
+
+The Excel workbook holds the engine's figures, month by month, without any formula: editing a
+cell does not run the simulation again. The PowerPoint pitch has ten slides at most: a slide
+without data is left out, and a text that is too long is cut and kept whole in the speaker
+notes. If you changed the scenario after the run, the report
+leaves the assumptions out and says so.
 
 ## 6. AI provider (optional)
 
@@ -110,6 +116,10 @@ the models able to call tools. The free quota resets every day at 00:00 UTC.
 5. **Start from an idea**: "create a bike repair project in Lyon and help me describe it".
    Values the agent estimated without a source are flagged: check them before relying on
    the results.
+6. **Hear objections**: "play the customer, the banker and the competitor for my project".
+   You approve the opinions before they are saved; they appear in Results and in the report,
+   labelled "simulated". They are neither market research nor a bank's approval: check them
+   in the field. No assumption changes, and you can delete an opinion.
 
 The same screen sets each tool to allow, ask or deny, shows the last 100 calls (without
 their content) and disconnects every agent in one click. An agent sends what it reads to

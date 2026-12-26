@@ -454,4 +454,28 @@ def clone_project(
             ),
         )
 
+    for opinion in source.execute(
+        "SELECT * FROM actor_opinions WHERE project_id = ? ORDER BY created_at, rowid",
+        (source_project_id,),
+    ).fetchall():
+        target.execute(
+            """
+            INSERT INTO actor_opinions (
+                id, project_id, run_id, actor, author, content_json, seed,
+                engine_version, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                opinion["id"] if preserve_ids else new_id(),
+                project_id,
+                result.runs.get(opinion["run_id"]) if opinion["run_id"] else None,
+                opinion["actor"],
+                opinion["author"],
+                opinion["content_json"],
+                opinion["seed"],
+                opinion["engine_version"],
+                now if reset_timestamps else opinion["created_at"],
+            ),
+        )
+
     return result

@@ -1,57 +1,48 @@
 # See The Future — desktop
 
-**Français** · [English](README.en.md)
+**English** · [Français](README.fr.md)
 
-Application desktop **local-first** de simulation de projets d'entreprise. On
-décrit son projet (brief, hypothèses, événements), un **moteur Monte-Carlo
-local** calcule des fourchettes P10/P50/P90 de profit et de trésorerie, et une
-IA **au choix de l'utilisateur** (clé API personnelle ou modèle local) aide à
-cadrer le projet et à expliquer les résultats. L'IA comprend et explique, mais
-c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
+A **local-first** desktop app that simulates business projects. You describe your
+project (brief, assumptions, events), a **local Monte Carlo engine** computes
+P10/P50/P90 ranges for profit and cash, and an AI **of your choice** (your own API key
+or a local model) helps you frame the project and understand the results. The AI
+understands and explains; the engine computes. No simulation figure comes from an LLM.
 
-> **État** : pré-release [`v3.0.0-beta.1`](https://github.com/SnackeyesD/SEE-THE-FUTURE-OF-YOUR-PROJECT/releases/tag/v3.0.0-beta.1)
-> (cockpit interactif V3). **V4 — agents externes** : fonctionnalités livrées
-> (passerelle MCP locale, 20 outils, commande `see`, Skill, vue MCP Apps,
-> paquet `.mcpb`) ; validation des parcours clients et publication en cours
-> (jalon D). Voir [`docs/V3`](docs/V3/README.md), la
-> [compatibilité des clients MCP](docs/V3/09-durcissement-distribution/compatibilite.md)
-> et [`CHANGELOG.md`](CHANGELOG.md) pour les nouveautés et limites connues.
+> **Status**: pre-release [`v3.0.0-beta.2`](https://github.com/SnackeyesD/SEE-THE-FUTURE-OF-YOUR-PROJECT/releases/tag/v3.0.0-beta.2),
+> source code only, no installer yet. Tried by hand on Linux; Windows and macOS are
+> covered by automated tests. See [`CHANGELOG.md`](CHANGELOG.md) (in French) for what is
+> new and known limits.
+> The French documentation is the reference; this page is a translation.
 
-## Ce que fait l'application
+## What the app does
 
-- **Cockpit interactif** : hypothèses, événements datés, éventail P10–P90,
-  surface 2D, recherche d'objectif et vue 3D (avec un repli 2D).
-- **Simulation reproductible** : drafts réactifs, puis runs finaux de 5 000
-  tirages avec graine et version du moteur. Annulation possible, et seuls les
-  runs finaux sont enregistrés.
-- **Projets locaux** : SQLite, branches, versions nommées, archives `.simproj`.
-  Quatre projets d'exemple sont importables (`data/examples`) : un dépôt de revente,
-  un salon de coiffure, un logiciel par abonnement et un atelier de biscuits.
-- **Assistant IA « bring your own AI »** :
-  - fournisseurs possibles : OpenAI, Anthropic, Gemini, Mistral, DeepSeek,
-    Groq, OpenRouter, Together, NVIDIA, Cloudflare Workers AI, tout service
-    compatible OpenAI, ou un modèle local (Ollama, LM Studio, vLLM) ;
-  - réponse affichée au fil de l'eau, bouton Annuler ;
-  - outils validés par schéma ;
-  - les clés restent dans le trousseau du système.
-- **« D'où vient ce chiffre ? »** : provenance de chaque métrique et
-  explication vérifiée numériquement. Hors ligne, un repli déterministe prend
-  le relais.
-- **Dossier de pitch** Markdown et PDF, généré hors ligne depuis un run final,
-  sans recalcul.
-- **Agents externes (V4)** : Claude Code, Claude Desktop, Codex CLI, Gemini
-  CLI, Cursor ou tout client MCP stdio consultent les projets, lancent des
-  simulations et *proposent* des changements, que l'utilisateur valide dans
-  l'application. Passerelle locale désactivée par défaut (socket `0600`, jeton
-  du trousseau, aucun port réseau), 20 outils de lecture, de calcul et de
-  proposition, commande `see` pour les agents avec terminal, Skill et vue MCP
-  Apps. Voir [Connecter un agent IA](#connecter-un-agent-ia).
-- **Hors ligne d'abord** : sans fournisseur IA, tout fonctionne (brief,
-  simulation, résultats, exports, explication déterministe).
+- **Four calculation models**: resale, service (capacity-limited), subscription, and
+  production or food service. Loans and late payments are optional in all of them.
+  The AI suggests one and says why; you decide.
+- **Interactive cockpit**: assumptions, dated events, P10–P90 fan chart, 2D surface,
+  goal seeking and a 3D view with a 2D fallback.
+- **Reproducible simulation**: responsive drafts, then final runs of 5,000 draws with
+  their seed and engine version. Only final runs are saved.
+- **Local projects**: SQLite, branches, named versions, `.simproj` archives, and four
+  example projects (`data/examples`).
+- **Bring your own AI**: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, OpenRouter,
+  Together, NVIDIA, Cloudflare Workers AI, any OpenAI-compatible service, or a local
+  model (Ollama, LM Studio, vLLM). Keys stay in the system keychain.
+- **"Where does this figure come from?"**: provenance of every metric, with an
+  explanation whose figures are checked. Offline, a deterministic text takes over.
+- **Pitch report** in Markdown, PDF, Excel and PowerPoint, produced offline from a final run.
+- **External agents**: Claude Code, Claude Desktop, Codex CLI, Gemini CLI, Cursor or any
+  stdio MCP client can read your projects, run simulations and *propose* changes that
+  you approve in the app.
+- **Simulated stakeholders**: an agent can play a customer, a banker and a competitor.
+  Their opinions are labelled "simulated" and change no assumption.
+- **Five languages**: English, Spanish, French, German and Brazilian Portuguese.
+  Translations are in beta until a native speaker has reviewed them.
+- **Offline first**: without an AI provider, everything else works.
 
-## Prérequis
+## Requirements
 
-| Outil | Version |
+| Tool | Version |
 |---|---|
 | Node.js | 22 LTS |
 | npm | 11 |
@@ -59,11 +50,10 @@ c'est le moteur qui calcule : aucun chiffre de simulation ne vient d'un LLM.
 | uv | 0.4+ |
 | Rust | stable |
 
-**Windows** : Visual Studio Build Tools (C++ et Windows SDK) et WebView2
-(déjà présent sur Windows 10/11).
+**Windows**: Visual Studio Build Tools (C++ and Windows SDK) and WebView2 (already on
+Windows 10/11).
 
-**Linux (Ubuntu, Pop!_OS)** : dépendances de Tauri 2 (WebKitGTK, GTK) et
-en-têtes D-Bus pour le trousseau (Secret Service, GNOME Keyring) :
+**Linux (Ubuntu, Pop!_OS)**:
 
 ```bash
 sudo apt install build-essential pkg-config libdbus-1-dev libgtk-3-dev \
@@ -71,12 +61,11 @@ sudo apt install build-essential pkg-config libdbus-1-dev libgtk-3-dev \
   libssl-dev libxdo-dev patchelf
 ```
 
-Le trousseau doit être déverrouillé : il stocke les clés API et le jeton de la
-passerelle des agents externes.
+The keychain must be unlocked: it stores API keys and the external agents token.
 
-**macOS** : Xcode Command Line Tools (`xcode-select --install`).
+**macOS**: Xcode Command Line Tools (`xcode-select --install`).
 
-## Démarrage rapide
+## Quick start
 
 ```bash
 npm install
@@ -86,162 +75,114 @@ npm run sandbox:sync
 npm run dev
 ```
 
-- `npm run dev` lance l'application complète : UI React, shell Rust (Tauri)
-  et sidecar Python.
-- `npm run dev:web` lance l'UI seule dans un navigateur. L'IPC Tauri n'y est
-  pas disponible et un avertissement l'indique.
-- `npm run sandbox:sync` copie Pyodide, `numpy` et `pandas` dans
-  `apps/desktop/public/pyodide/`. Ce sont des fichiers locaux, ignorés par Git.
+`npm run dev` starts the full app: React UI, Rust shell (Tauri) and Python sidecar.
+`npm run dev:web` starts the UI alone in a browser, without the engine.
+`npm run sandbox:sync` copies Pyodide, `numpy` and `pandas` into
+`apps/desktop/public/pyodide/`; these local files are ignored by Git.
 
-## Scripts utiles
+## Useful scripts
 
-| Commande | Rôle |
+| Command | Purpose |
 |---|---|
-| `npm run dev` / `npm run dev:web` | Application complète / UI seule |
-| `npm run build` / `npm run build:web` | Installateur desktop / build web |
-| `npm test` | Tests UI (Vitest) et protocole |
-| `npm run typecheck` | TypeScript strict |
-| `npm run ui:check` | Garde-fous du design system (tokens, polices, styles morts) |
-| `npm run protocol:generate` / `protocol:check` | Types TS et Python générés depuis le schéma / vérification |
-| `npm run catalog:generate` / `catalog:check` | Catalogues d'événements et de modèles exportés depuis le moteur / vérification |
-| `npm run mcp-app:build` / `mcp-app:check` | Vue MCP Apps autonome / vérification (à jour, sans URL externe, ≤ 150 kB gzip) |
-| `npm run secrets:check` | Aucun secret dans les fichiers suivis |
-| `npm run <paquet>:sync` / `:test` / `:lint` | Pour `sidecar`, `engine`, `providers`, `storage`, `agent`, `sandbox`, `benchmarks`, `reporting` |
-| `npm run bench` | Bancs moteur, sidecar, IPC et UI (budgets dans [`docs/perf`](docs/perf)) |
-| `npm run icons` | Régénère les icônes Tauri |
+| `npm run dev` / `npm run dev:web` | Full app / UI only |
+| `npm run build` / `npm run build:web` | Desktop installer / web build |
+| `npm test` | UI (Vitest) and protocol tests |
+| `npm run typecheck` | Strict TypeScript |
+| `npm run ui:check` / `layout:check` | Design system rules / layout with 40% longer texts |
+| `npm run i18n:check` | Missing or unused translations |
+| `npm run protocol:generate` / `protocol:check` | Generate TypeScript and Python types from the schema / check them |
+| `npm run catalog:generate` / `catalog:check` | Export the engine's event and model catalogs / check them |
+| `npm run mcp-app:build` / `mcp-app:check` | Build the MCP Apps view / check it |
+| `npm run secrets:check` | No secret in tracked files |
+| `npm run <package>:sync`, `:test`, `:lint` | Python packages: `sidecar`, `engine`, `providers`, `storage`, `agent`, `sandbox`, `benchmarks`, `reporting` |
+| `npm run bench` | Performance benchmarks |
 
-Côté Rust : `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`
-et `cargo test` dans `apps/desktop/src-tauri`.
+## Connect an AI agent
 
-## Connecter un agent IA
-
-1. Dans l'application : **Réglages → Agents externes → Activer**. La
-   passerelle est désactivée par défaut, n'ouvre aucun port réseau et n'écoute
-   que sur une socket locale réservée à l'utilisateur (jeton de 256 bits dans
-   le trousseau). **L'application doit rester ouverte** : sinon le pont renvoie
-   une erreur lisible et le code de sortie `3`.
-2. Copier la ligne affichée pour votre agent, par exemple pour Claude Code :
+1. In the app: **Settings → External agents → Enable**. This is off by default, opens no
+   network port and listens only on a local socket reserved for your user account. **Keep
+   the app open** while the agent works; otherwise it gets a clear error and exit code `3`.
+2. Copy the line shown for your agent. For Claude Code:
    ```bash
-   claude mcp add see-the-future -- "<chemin de l'exécutable>" mcp
+   claude mcp add see-the-future -- "<path to the executable>" mcp
    ```
-   L'écran donne aussi la configuration Codex (`config.toml`) et la
-   configuration JSON générique (Claude Desktop, Gemini CLI, Cursor, ou tout
-   autre client MCP stdio). Ces lignes ne contiennent aucun secret.
-3. Sur macOS et Windows, **Installer dans Claude Desktop** crée un paquet
-   `.mcpb` local (sans secret) et l'ouvre dans Claude Desktop. Sous Linux,
-   utiliser la ligne `claude mcp add` ou la configuration JSON.
-4. Pour les agents qui ont un terminal, **Installer la commande see** crée un
-   lien sans droits administrateur (`~/.local/bin/see` sur macOS et Linux,
-   `%LOCALAPPDATA%\SeeTheFuture\bin` sur Windows). Exemples :
-   `see help`, `see projects list`, `see results <projet>`,
-   `see compare <projet> <runA> <runB>`. Hors terminal, la sortie JSON est
-   identique au `structuredContent` de l'outil MCP. Le Skill
-   [`skills/see-the-future/SKILL.md`](skills/see-the-future/SKILL.md) explique
-   à l'agent quand et comment s'en servir ; le copier dans le dossier de
-   Skills de l'agent.
+   The screen also gives the Codex and generic JSON configurations. None contains a secret.
+3. On macOS and Windows, **Install in Claude Desktop** builds a local `.mcpb` package.
+4. For agents with a terminal, **Install the see command**, then try `see help` or
+   `see projects list`. The Skill
+   [`skills/see-the-future/SKILL.md`](skills/see-the-future/SKILL.md) tells the agent how
+   to use it.
 
-Les 20 outils exposés couvrent la lecture (projets, scénarios, runs finaux,
-résultats P10/P50/P90, provenance, benchmarks, modèles), le calcul
-(simulations draft ou finales, comparaison, recherche d'objectif, sensibilité,
-avec progression et annulation) et les propositions (hypothèses, événements,
-projet depuis un modèle, export du dossier). La CLI et le serveur MCP partagent
-le même catalogue, les mêmes permissions et le même journal.
+Every write needs your approval in the app and goes to a separate branch; refusing writes
+nothing. You can also approve one project for an hour, set each tool to allow, ask or
+deny, read the local log (it never keeps the content of calls), and disconnect every
+agent in one click. Creating a project and exporting are always approved one by one,
+unless you chose to always allow that tool. Tool names and
+descriptions are in English; the agent answers in your language.
 
-Ce qui encadre les agents :
-- **Validation** : toute écriture passe par une fenêtre de validation dans
-  l'app (diff calculé par l'application, refus automatique après 2 minutes).
-  Si l'utilisateur accepte, une branche « proposée par … » est créée sans
-  changer la branche active ; s'il refuse, rien n'est écrit.
-- **Permissions** : elles se règlent outil par outil (Autoriser, Demander,
-  Refuser), avec « Rétablir ».
-- **Journal** : il est local et ne garde jamais le contenu des appels.
-- **Révocation** : un clic coupe tous les agents et fait tourner le jeton.
-- **Graphiques** : les clients compatibles MCP Apps (Claude Desktop, par
-  exemple) affichent l'éventail P10–P90 et les indicateurs dans la
-  conversation, sans réseau ni recalcul.
-- **Réponses filtrées** : clés, chemins et courriels sont retirés ; les textes
-  saisis par l'utilisateur sont balisés comme données (`userText`).
-
-Détails : [guide utilisateur §6](docs/guide-utilisateur.md), ADR
-[0022](docs/adr/0022-passerelle-agents-externes.md) et
-[0023](docs/adr/0023-securite-agents-externes.md), [modèle de menace et tests
-de sécurité](docs/V3/09-durcissement-distribution/securite.md).
+An agent sends what it reads to **its own** AI provider, outside the app's control.
 
 ## Architecture
 
 ```
-UI React ──invoke/events──▶ shell Rust (Tauri 2) ──JSON-RPC 2.0 (NDJSON, stdio)──▶ sidecar Python
+React UI ──invoke/events──▶ Rust shell (Tauri 2) ──JSON-RPC 2.0 (NDJSON, stdio)──▶ Python sidecar
                                    ▲                                                  │
-   agent externe ── stdio MCP ─▶ see-the-future mcp / see ── socket locale + jeton ───┘
-                                                                     moteur, stockage, agent, fournisseurs
+  external agent ── stdio MCP ─▶ see-the-future mcp / see ── local socket + token ────┘
+                                                                engine, storage, agent, providers
 ```
 
-- **Protocole** : il est défini une seule fois dans
-  `packages/protocol/schema/messages.schema.json` (version courante `1.31.0`).
-  Les types TypeScript et Python en sont générés.
-- **Moteur** : il est le seul à produire des chiffres. Il dépend uniquement de
-  numpy et pydantic, et ses tirages sont reproductibles par préfixe
-  (ADR 0010).
-- **Fournisseurs IA** : tous les appels passent par `packages/providers`.
-- **Clés API** : elles ne sont stockées que dans le trousseau du système.
-- **Passerelle des agents** : socket locale réservée à l'utilisateur (`0600`
-  sur Unix, named pipe sur Windows), jeton de 256 bits dans le trousseau,
-  aucun port TCP ; toute écriture passe par une validation dans l'app
-  (ADR 0022, 0023).
+- **Protocol**: defined once in `packages/protocol/schema/messages.schema.json`; the
+  TypeScript and Python types are generated from it.
+- **Engine**: the only source of figures. It depends on numpy and pydantic only.
+- **AI providers**: every call goes through `packages/providers`.
+- **Texts**: the French text in the code is the key; translations live in
+  `packages/i18n/locales`, checked by `npm run i18n:check`.
 
-## Structure
+## Repository layout
 
 ```
-apps/desktop/                 Tauri 2 + UI React
-  src/                        UI (écrans, cockpit, réglages, vue MCP Apps dans src/mcp-app)
-  src-tauri/src/              shell Rust : supervision du sidecar, passerelle, pont MCP, CLI see
-  src-tauri/sidecar/          sidecar Python (JSON-RPC, serveur MCP de la passerelle)
-packages/protocol/            schéma unique → types TS et Python
-packages/ui/                  design system « Ink & Signal » et dataviz (@see/ui/viz)
-packages/engine/              moteur Monte-Carlo (sans dépendance UI ni réseau)
-packages/storage/             SQLite, migrations, repositories, archives .simproj
-packages/agent-core/          orchestration LLM, outils validés, permissions, traces
-packages/providers/           adaptateurs des fournisseurs IA
-packages/sandbox/             analyse et exécution isolée (Pyodide) des scripts générés
-packages/benchmarks/          référentiels signés : chargement, vérification, lookup
-packages/reporting/           dossier de pitch déterministe
-data/benchmark-packs/         packs sourcés, schéma, clés publiques
-data/examples/                projets d'exemple importables
-skills/see-the-future/        Skill de la commande see
-docs/                         ADR, guide utilisateur, plans V1 à V4, perf, release, légal
-infra/scripts/                copie des assets Pyodide, génération des icônes
-scripts/                      vérifications, bancs de performance
+apps/desktop/src/               React UI
+apps/desktop/src-tauri/src/     Rust shell: sidecar supervision, agent gateway, MCP bridge, see command
+apps/desktop/src-tauri/sidecar/ Python sidecar
+packages/protocol/              single schema, generated TypeScript and Python types
+packages/i18n/                  languages and translation catalogs
+packages/ui/                    design system and charts
+packages/engine/                Monte Carlo engine (no UI or network dependency)
+packages/storage/               SQLite, migrations, .simproj archives
+packages/agent-core/            LLM orchestration, validated tools, permissions
+packages/providers/             AI provider adapters
+packages/sandbox/               isolated execution of generated scripts (Pyodide)
+packages/benchmarks/            signed reference data
+packages/reporting/             Markdown, PDF, Excel and PowerPoint reports
+data/                           reference data packs and example projects
+skills/see-the-future/          Skill for the see command
+docs/                           decisions, user guide, plans, performance, release, legal
 ```
+
+Contributors: the repository rules are in [`CLAUDE.md`](CLAUDE.md) and the decisions in
+[`docs/adr`](docs/adr), both in French. Issues and pull requests in English are welcome.
 
 ## Documentation
 
-- [Guide utilisateur](docs/guide-utilisateur.md) ([anglais](docs/user-guide.en.md))
-- [Décisions d'architecture (ADR 0001 à 0028)](docs/adr)
-- Plans d'implémentation : [V1](docs/V1), [V3 — cockpit](docs/V2),
-  [V4 — agents externes](docs/V3/README.md)
-- [Sécurité de la passerelle](docs/V3/09-durcissement-distribution/securite.md)
-  et [compatibilité des clients MCP](docs/V3/09-durcissement-distribution/compatibilite.md)
-- [Performance](docs/perf), [publication et rollback](docs/release),
-  [confidentialité et CGU provisoires](docs/legal)
-- [Journal des modifications](CHANGELOG.md), [architecture desktop](ARCHITECTURE-DESKTOP.md)
-- Règles du dépôt pour les contributeurs et les agents : [`CLAUDE.md`](CLAUDE.md)
+- [User guide](docs/user-guide.en.md)
+- [Security of the agent gateway](docs/V3/09-durcissement-distribution/securite.md) (French)
+- [Provisional privacy policy and terms](docs/legal) (French; the French version prevails)
 
-## Dépannage
+## Troubleshooting
 
-| Symptôme | Action |
+| Symptom | What to do |
 |---|---|
-| Bandeau « Moteur local arrêté » | Il redémarre seul. Sinon : `npm run sidecar:sync`, vérifier `apps/desktop/src-tauri/sidecar/.venv` (ou définir `SIDECAR_PYTHON`), puis exporter le diagnostic |
-| La clé API disparaît au redémarrage | Déverrouiller le trousseau. Vérifier les backends de `keyring` avec `cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml -e features -i keyring` |
-| `protocol:check` ou `mcp-app:check` échoue | Lancer `npm run protocol:generate` ou `npm run mcp-app:build`, puis committer les fichiers générés |
-| L'agent ne se connecte pas | Ouvrir l'application et activer Réglages → Agents externes (code de sortie 3 sinon) |
-| La passerelle ne s'active pas | Déverrouiller le trousseau Secret Service (GNOME Keyring), puis réessayer ; le détail est dans le journal technique |
-| `see` lance une visionneuse au lieu de la CLI | `/usr/bin/see` (run-mailcap) masque le lien : vérifier que `~/.local/bin` précède `/usr/bin` dans le `PATH`, puis `which see` |
-| Tauri ne compile pas sous Linux | Installer les paquets système de la section Prérequis (WebKitGTK, GTK, D-Bus, etc.) |
-| Rust ne compile pas sous Windows | Vérifier Visual Studio Build Tools (C++ et Windows SDK) |
+| "Local engine stopped" banner | It restarts by itself. Otherwise run `npm run sidecar:sync`, check `apps/desktop/src-tauri/sidecar/.venv` (or set `SIDECAR_PYTHON`), then export the diagnostic |
+| The API key is gone after a restart | Unlock the system keychain |
+| `protocol:check` or `mcp-app:check` fails | Run `npm run protocol:generate` or `npm run mcp-app:build`, then commit the generated files |
+| The agent does not connect | Open the app and turn on Settings → External agents |
+| The gateway does not turn on | Unlock the Secret Service keychain (GNOME Keyring) and try again |
+| `see` opens a viewer instead of the CLI | `/usr/bin/see` hides the link: put `~/.local/bin` before `/usr/bin` in your `PATH` |
+| Tauri does not build on Linux | Install the system packages listed under Requirements |
+| Rust does not build on Windows | Check Visual Studio Build Tools (C++ and Windows SDK) |
 
-Journal technique : `desktop.log` dans le dossier de logs de l'application.
-Il est nettoyé des clés et inclus dans l'export de diagnostic.
+The technical log, `desktop.log`, is in the app's log folder. Keys are removed from it.
 
-## Licence
+## License
 
 MIT.

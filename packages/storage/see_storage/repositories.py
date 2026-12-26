@@ -8,6 +8,7 @@ from typing import Any
 
 from .errors import ProjectNotFound, StorageValidationError
 from .models import (
+    ActorOpinion,
     AgentSession,
     AgentTraceEntry,
     BenchmarkPack,
@@ -30,6 +31,7 @@ from .utils import ensure_text, json_dumps, new_id, safe_relative_path, utc_now
 
 PROJECT_STATUSES = ("active", "archived", "trashed")
 MESSAGE_ROLES = ("system", "user", "assistant", "tool")
+ACTORS = ("client", "banker", "competitor")
 BRIEF_STATUSES = ("draft", "validated", "archived")
 PERMISSION_DECISIONS = ("allow", "ask", "deny")
 ROLE_NAMES = ("interviewer", "modeler", "narrator", "delegate", "coder")
@@ -380,6 +382,62 @@ class BriefRepository:
         if cursor.rowcount == 0:
             raise StorageValidationError(f"brief introuvable: {brief_id}")
         return self.get(brief_id)  # type: ignore[return-value]
+
+
+class ActorOpinionRepository:
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.conn = conn
+
+    def add_many(
+        self,
+        project_id: str,
+        opinions: list[tuple[str, dict[str, Any]]],
+        *,
+        author: str,
+        run_id: str | None = None,
+        seed: int | None = None,
+        engine_version: str | None = None,
+    ) -> list[ActorOpinion]:
+        """Enregistre ``(acteur, contenu)`` en une transaction : tous les avis ou aucun."""
+
+        if any(actor not in ACTORS for actor, _ in opinions):
+            raise StorageValidationError("acteur inconnu")
+        now = utc_now()
+        rows = [
+            (new_id(), project_id, run_id, actor, author, json_dumps(content), seed,
+             engine_version, now)
+            for actor, content in opinions
+        ]
+        with _immediate(self.conn):
+            self.conn.executemany(
+                """
+                INSERT INTO actor_opinions (
+                    id, project_id, run_id, actor, author, content_json, seed,
+                    engine_version, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                rows,
+            )
+        saved = {row[0] for row in rows}
+        return [item for item in self.list(project_id) if item.id in saved]
+
+    def list(self, project_id: str, *, limit: int = 100) -> list[ActorOpinion]:
+        rows = self.conn.execute(
+            """
+            SELECT * FROM actor_opinions WHERE project_id = ?
+            ORDER BY created_at DESC, rowid ASC LIMIT ?
+            """,
+            (project_id, max(1, limit)),
+        ).fetchall()
+        return [ActorOpinion.from_row(row) for row in rows]
+
+    def delete(self, project_id: str, opinion_id: str) -> bool:
+        with _write(self.conn):
+            cursor = self.conn.execute(
+                "DELETE FROM actor_opinions WHERE id = ? AND project_id = ?",
+                (opinion_id, project_id),
+            )
+        return cursor.rowcount > 0
 
 
 class ScenarioRepository:

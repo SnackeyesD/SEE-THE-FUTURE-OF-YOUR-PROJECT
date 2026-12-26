@@ -40,6 +40,7 @@ from .models import (
 )
 from .permissions import ALWAYS_ASK, DEFAULT_PERMISSIONS, PermissionResolver
 from .roles import (
+    ACTOR_ROLES,
     EXTERNAL_ROLES,
     PROMPT_VERSION,
     ExternalRole,
@@ -65,6 +66,7 @@ from .trace import TraceEvent, TraceRecorder
 __version__ = "0.1.0"
 
 __all__ = [
+    "ACTOR_ROLES",
     "EXTERNAL_ROLES",
     "ExternalRole",
     "external_role_prompt",

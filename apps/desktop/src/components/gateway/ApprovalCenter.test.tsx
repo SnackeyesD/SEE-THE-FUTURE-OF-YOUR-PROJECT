@@ -13,11 +13,16 @@ const ipc = vi.hoisted(() => ({
   respondToApproval: vi.fn(),
   requestAttention: vi.fn(),
   buildReport: vi.fn(),
+  buildReportOffice: vi.fn(),
   buildReportPdf: vi.fn(),
 }));
 vi.mock("../../lib/ipc", () => ipc);
 
-const download = vi.hoisted(() => ({ downloadText: vi.fn(), downloadBase64: vi.fn() }));
+const download = vi.hoisted(() => ({
+  downloadText: vi.fn(),
+  downloadBase64: vi.fn(),
+  OFFICE_MIME: { xlsx: "mime/xlsx", pptx: "mime/pptx" },
+}));
 vi.mock("../../lib/download", () => download);
 
 let emit: (event: GatewayApprovalEvent) => void = () => undefined;
@@ -166,6 +171,25 @@ describe("ApprovalCenter", () => {
     );
   });
 
+  it.each(["xlsx", "pptx"] as const)("exporte le fichier Office demandé par l'agent (%s)", async (format) => {
+    ipc.buildReportOffice.mockResolvedValue({ filename: `d.${format}`, contentBase64: "UEs=" });
+    download.downloadBase64.mockReturnValue(true);
+    render(<ApprovalCenter />);
+    await showRequest(
+      scenarioRequest({
+        tool: "export_report", kind: "export", before: undefined, after: undefined,
+        format, runId: "r1",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Accepter" }));
+    await waitFor(() =>
+      expect(download.downloadBase64).toHaveBeenCalledWith(`d.${format}`, "UEs=", `mime/${format}`),
+    );
+    expect(ipc.buildReportOffice).toHaveBeenCalledWith({
+      projectId: "p1", runId: "r1", format,
+    });
+  });
+
   it("signale un export impossible à l'agent comme un échec", async () => {
     ipc.buildReport.mockResolvedValue({ filename: "dossier.md", content: "# Dossier" });
     download.downloadText.mockReturnValue(false);
@@ -301,6 +325,39 @@ describe("ApprovalCenter", () => {
         remember: false,
         model: "service",
       }),
+    );
+  });
+
+  it("montre le texte complet d'un avis simulé avant de l'enregistrer", async () => {
+    ipc.respondToApproval.mockResolvedValue({ recorded: true });
+    render(<ApprovalCenter />);
+    await waitFor(() => expect(ipc.onGatewayApproval).toHaveBeenCalled());
+    act(() =>
+      emit({
+        method: "gateway.approval.request",
+        params: scenarioRequest({
+          kind: "opinions",
+          tool: "propose_opinions",
+          before: undefined,
+          after: undefined,
+          opinions: [
+            {
+              actor: "client",
+              summary: "Je ne changerais pas de fournisseur.",
+              objections: ["Le prix."],
+              questions: ["Livrez-vous le soir ?"],
+              toTest: [],
+            },
+          ],
+        }),
+      }),
+    );
+    expect(screen.getByText("Client simulé")).toBeInTheDocument();
+    expect(screen.getByText("Livrez-vous le soir ?")).toBeInTheDocument();
+    expect(screen.getByText(/aucune hypothèse ne change/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Accepter" }));
+    expect(ipc.respondToApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ approvalId: "a1", decision: "accept" }),
     );
   });
 });
