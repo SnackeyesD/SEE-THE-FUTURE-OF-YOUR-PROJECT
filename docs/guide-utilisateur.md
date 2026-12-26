@@ -6,7 +6,7 @@
 
 ## 1. Installer et démarrer
 
-1. Lancez l'installateur Windows (ou l'AppImage Linux) de la version `3.0.0`.
+1. Installez l'application : voir [Installer See The Future](installation.md).
 2. Ouvrez See The Future. L'application démarre son moteur local ; aucun compte
    n'est demandé.
 3. Si le bandeau indique « Sidecar arrêté », ouvrez **Réglages** et cliquez sur

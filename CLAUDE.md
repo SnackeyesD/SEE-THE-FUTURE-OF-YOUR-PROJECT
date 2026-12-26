@@ -47,6 +47,8 @@
 ```powershell
 npm install
 npm run sidecar:sync
+npm run sidecar:build
+npm run installers
 npm run protocol:generate
 npm run dev
 npm run dev:web
