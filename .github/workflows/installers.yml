@@ -54,7 +54,7 @@ jobs:
       - name: Installer, contrôler, désinstaller (macOS)
         if: runner.os == 'macOS'
         run: |
-          hdiutil attach dist/installers/*.dmg -nobrowse -mountpoint /tmp/see
+          yes | hdiutil attach dist/installers/*.dmg -nobrowse -mountpoint /tmp/see
           cp -R "/tmp/see/See The Future.app" /Applications/
           hdiutil detach /tmp/see
           APP="/Applications/See The Future.app"
