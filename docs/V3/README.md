@@ -11,7 +11,7 @@ moteur calcule ».
 | [`PLAN-IMPLEMENTATION-V4.md`](PLAN-IMPLEMENTATION-V4.md) | **Document maître** : recherche et conséquences, 9 phases, graphe de dépendances, jalons, budgets, risques. |
 | [`PLAN-V4.1-V4.2.md`](PLAN-V4.1-V4.2.md) | Suite : projet de bout en bout, acteurs simulés, Excel et PowerPoint (phases 10 à 17). |
 | [`PLAN-V4.101.md`](PLAN-V4.101.md) | Étape suivante, avant la V4.2 : modèles de calcul, choix par l'IA, cinq langues (phases 18 à 24). |
-| `01-…` à `24-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
+| `01-…` à `25-…` | Une phase = un dossier = un `README.md` exécutable (livrables, lots, contrats, tests, critères d'acceptation). |
 
 Décisions associées : [ADR 0022](../adr/0022-passerelle-agents-externes.md)
 (architecture) et [ADR 0023](../adr/0023-securite-agents-externes.md)
@@ -59,6 +59,7 @@ V4.101 : [ADR 0026](../adr/0026-modeles-de-calcul.md) (modèles de calcul),
 | 22 — Cinq langues | **fait** (2026-12-24), protocole `1.29.0` ; relecture native à faire | [`README.md`](22-cinq-langues/README.md) |
 | 23 — Production, emprunt, retards | **terminée** (2026-12-25), protocole `1.30.0`, moteur `0.7.0` | [`README.md`](23-modele-production/README.md) |
 | 24 — Remarques des essais | **code terminé** (2026-12-25), protocole `1.31.0` ; essais Codex, Gemini, Claude Desktop, Windows, macOS et mesure de #9 à faire | [`README.md`](24-remarques-des-essais/README.md) |
+| 25 — Installeurs | en cours, [ADR 0030](../adr/0030-installeurs.md) ; Windows et macOS à vérifier en CI | [`README.md`](25-installeurs/README.md) |
 
 ## Règle d'or
 

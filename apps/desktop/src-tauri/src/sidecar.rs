@@ -107,6 +107,7 @@ struct ProcessState {
     benchmark_dir: Option<PathBuf>,
     examples_dir: Option<PathBuf>,
     locales_dir: Option<PathBuf>,
+    bundled: Option<PathBuf>,
 }
 
 impl ProcessState {
@@ -119,6 +120,7 @@ impl ProcessState {
             benchmark_dir: None,
             examples_dir: None,
             locales_dir: None,
+            bundled: None,
         }
     }
 }
@@ -331,6 +333,12 @@ impl SidecarHandle {
         }
     }
 
+    pub fn set_bundled(&self, executable: PathBuf) {
+        if let Ok(mut state) = self.state.lock() {
+            state.bundled = Some(executable);
+        }
+    }
+
     pub fn supervision_enabled(&self) -> bool {
         self.supervised.load(Ordering::SeqCst)
     }
@@ -408,6 +416,11 @@ impl SidecarHandle {
         process.stdin(Stdio::piped());
         process.stdout(Stdio::piped());
         process.stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            process.creation_flags(CREATE_NO_WINDOW);
+        }
         if let Some(cwd) = &cwd {
             process.current_dir(cwd);
         }
@@ -667,7 +680,22 @@ fn timeout_for(method: &str) -> Duration {
     }
 }
 
-fn command(_state: &ProcessState) -> (String, Vec<String>, Option<PathBuf>) {
+/// Le moteur est un programme console : sans ce drapeau, Windows ouvre une
+/// fenêtre noire à côté de l'application installée.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Moteur embarqué dans les ressources de l'application installée.
+pub fn bundled_executable(resource_dir: &Path) -> PathBuf {
+    let name = if cfg!(windows) {
+        "sidecar.exe"
+    } else {
+        "sidecar"
+    };
+    resource_dir.join("sidecar").join(name)
+}
+
+fn command(state: &ProcessState) -> (String, Vec<String>, Option<PathBuf>) {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let sidecar_dir = manifest.join("sidecar");
     let module_args = vec!["-m".to_string(), "sidecar".to_string()];
@@ -697,15 +725,13 @@ fn command(_state: &ProcessState) -> (String, Vec<String>, Option<PathBuf>) {
         return ("python".to_string(), module_args, Some(sidecar_dir));
     }
 
-    let executable = if cfg!(windows) {
-        "sidecar.exe"
-    } else {
-        "sidecar"
-    };
-    let path = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join(executable)))
-        .unwrap_or_else(|| PathBuf::from(executable));
+    let path = state.bundled.clone().unwrap_or_else(|| {
+        let directory = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf))
+            .unwrap_or_default();
+        bundled_executable(&directory)
+    });
 
     (path.to_string_lossy().into_owned(), Vec::new(), None)
 }
@@ -752,6 +778,21 @@ impl SidecarManager {
 
     pub fn set_locales_dir(&self, locales_dir: PathBuf) {
         self.handle.set_locales_dir(locales_dir);
+    }
+
+    /// Branche les données et le moteur livrés avec l'application.
+    pub fn use_resources(&self, resource_dir: &Path) {
+        let existing = |name: &str| Some(resource_dir.join(name)).filter(|dir| dir.is_dir());
+        if let Some(dir) = existing("benchmark-packs") {
+            self.set_benchmark_dir(dir);
+        }
+        if let Some(dir) = existing("examples") {
+            self.set_examples_dir(dir);
+        }
+        if let Some(dir) = existing("locales") {
+            self.set_locales_dir(dir);
+        }
+        self.handle.set_bundled(bundled_executable(resource_dir));
     }
 
     pub fn ensure_running(&self) -> Result<(), String> {

@@ -1,6 +1,6 @@
 {
   "name": "see-the-future",
-  "version": "0.1.0",
+  "version": "3.0.0-beta.3",
   "private": true,
   "description": "Application desktop local-first « bring your own AI » pour simuler son idée de business.",
   "workspaces": [
@@ -42,6 +42,8 @@
     "agent:sync": "uv sync --project packages/agent-core",
     "agent:lint": "uv run --project packages/agent-core ruff check packages/agent-core",
     "agent:test": "uv run --project packages/agent-core pytest packages/agent-core/tests",
+    "sidecar:build": "node infra/scripts/build-sidecar.mjs",
+    "installers": "node infra/scripts/build-installers.mjs",
     "sandbox:sync": "node infra/scripts/sync-pyodide.mjs",
     "sandbox:lint": "uv run --project packages/sandbox ruff check packages/sandbox",
     "sandbox:test": "uv run --project packages/sandbox pytest packages/sandbox/tests",
