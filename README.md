@@ -159,7 +159,7 @@ skills/see-the-future/          Skill for the see command
 docs/                           decisions, user guide, plans, performance, release, legal
 ```
 
-Contributors: the repository rules are in [`CLAUDE.md`](CLAUDE.md) and the decisions in
+Contributors: start with [`CONTRIBUTING.md`](CONTRIBUTING.md). The repository rules are in [`CLAUDE.md`](CLAUDE.md) and the decisions in
 [`docs/adr`](docs/adr), both in French. Issues and pull requests in English are welcome.
 
 ## Documentation
