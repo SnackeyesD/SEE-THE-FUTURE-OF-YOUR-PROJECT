@@ -229,6 +229,7 @@ scripts/                      vérifications, bancs de performance
 - [Performance](docs/perf), [publication et rollback](docs/release),
   [confidentialité et CGU provisoires](docs/legal)
 - [Journal des modifications](CHANGELOG.md), [architecture desktop](ARCHITECTURE-DESKTOP.md)
+- Contribuer : [`CONTRIBUTING.md`](CONTRIBUTING.md) (en anglais)
 - Règles du dépôt pour les contributeurs et les agents : [`CLAUDE.md`](CLAUDE.md)
 
 ## Dépannage
